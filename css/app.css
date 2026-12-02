@@ -569,3 +569,7 @@ input[type=radio], input[type=checkbox] { width: 24px !important; height: 24px !
 .hallgrid { grid-template-columns: repeat(auto-fit, minmax(150px, 220px)); justify-content: center; }
 .hallgrid.one { grid-template-columns: minmax(0, 300px); }
 .hallgrid.one .hallcard { padding: 22px 14px; }
+/* Toppraden är alltid låst överst och scrollas aldrig bort */
+html, body { overflow-x: clip; }
+.topbar { position: fixed; top: 0; left: 0; right: 0; }
+body { padding-top: calc(52px + env(safe-area-inset-top, 0px)); }
