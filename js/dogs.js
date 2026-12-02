@@ -1,5 +1,5 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto, setActiveDog, compressImage } from './core.js';
+  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto, setActiveDog, compressImage, addMics } from './core.js';
 import { rate } from './pass.js';
 import { openGuide } from './ovning.js';
 import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
@@ -222,8 +222,18 @@ export async function viewDog(app, id, tabArg) {
   filesBlock($('#dfiles', body), { dog_id: id }, { dog_id: id, kind: 'vaccination' });
 }
 // ============ meriter: tävlingar, prov, titlar ============
-const RK = { tavling: 'Tävling', prov: 'Prov', titel: 'Titel eller utmärkelse', utstallning: 'Utställning', ovrigt: 'Övrigt' };
+const RK = { tavling: 'Tävling', prov: 'Prov', utstallning: 'Utställning', titel: 'Titel eller championat', ovrigt: 'Annat' };
 const RI = { tavling: '🏆', prov: '📋', titel: '🎖️', utstallning: '🎀', ovrigt: '⭐' };
+const RD = { tavling: 'Lydnad, rallylydnad, agility, nose work, bruks och annan sport', prov: 'Viltspår, jaktprov, anlagsprov, MH och BPH',
+  utstallning: 'Exteriör på utställning eller exteriörbedömning', titel: 'Championat och titlar, t.ex. SE UCH eller LP1', ovrigt: 'Diplom, kurser och annat ni är stolta över' };
+// SKK:s klasser och priser på utställning
+const UT_KLASS = ['Valpklass 4 till 6 mån', 'Valpklass 6 till 9 mån', 'Juniorklass 9 till 18 mån', 'Unghundsklass 15 till 24 mån', 'Öppen klass', 'Bruksklass', 'Jaktklass', 'Championklass', 'Veteranklass'];
+const UT_KVAL = ['Excellent', 'Very good', 'Good', 'Sufficient', 'Disqualified', 'Cannot be judged', 'Hp (valp)'];
+const UT_UTM = ['Ck', 'Cert', 'Reservcert', 'CACIB', 'Reserv CACIB', 'Bästa hane eller tik', 'BIR', 'BIM', 'BIG', 'BIS', 'Bästa valp', 'Bästa veteran'];
+const meritLine = x => x.kind === 'utstallning'
+  ? [x.outcome, x.placement ? `${x.placement}:a i klassen` : '', ...(x.awards || [])].filter(Boolean).join(' · ')
+  : [x.points != null ? x.points + (x.max_points ? ' av ' + x.max_points : '') + ' p' : '', x.placement ? `${x.placement}:a` : '', x.outcome].filter(Boolean).join(' · ');
+
 async function results(app, body, d) {
   const [{ data, error }, prog] = await Promise.all([sb.from('dog_results').select('*').eq('dog_id', d.id).order('date', { ascending: false }),
     sb.from('dog_progress').select('behavior_id, level').eq('dog_id', d.id)]);
@@ -231,29 +241,35 @@ async function results(app, body, d) {
   if (error) { body.innerHTML = `<div class="empty">${esc(friendlyError(error))}</div>`; return; }
   const titles = data.filter(x => x.kind === 'titel');
   const starts = data.filter(x => x.kind === 'tavling' || x.kind === 'prov');
+  const shows = data.filter(x => x.kind === 'utstallning');
   const ok = starts.filter(x => /godk|uppfl|1:a|cert|pris/i.test(x.outcome || '') || x.placement === 1).length;
   const goals = (d.comp_goals || []).map(gl => readiness(gl, levels)).filter(Boolean);
-  const goalHtml = `<h2 style="margin-top:4px">🎯 Tävlingsmål</h2>
-    ${goals.map(r => `<div class="card"><div class="row between"><b>${discIcon(r.c.disc)} ${esc(shortDisc(r.c.disc))}: ${esc(r.c.namn)}</b><span class="pill ${r.pct >= 100 ? 'green' : 'orange'}">${r.pct} % redo</span></div>
+  const row = x => `<div class="item link" data-r="${x.id}"><span class="ico">${RI[x.kind]}</span><div class="grow">
+      <b>${esc(x.event_name || RK[x.kind])}</b>
+      <div class="sub">${fmtDate(x.date)}${x.discipline_id && x.kind !== 'utstallning' ? ' · ' + discIcon(x.discipline_id) + ' ' + esc(shortDisc(x.discipline_id)) : ''}${x.klass ? ' · ' + esc(x.klass) : ''}</div>
+      ${meritLine(x) ? `<div class="sub"><b>${esc(meritLine(x))}</b></div>` : ''}</div><span class="chev">›</span></div>`;
+  const section = (title, list, open) => list.length ? `<details class="box fold" ${open ? 'open' : ''}><summary><span>${title} <small class="muted">${list.length} st</small></span></summary>
+    <div class="list" style="margin-top:6px">${list.map(row).join('')}</div></details>` : '';
+  const goalHtml = `<details class="box fold" ${goals.length ? 'open' : ''}><summary><span>🎯 Tävlingsmål <small class="muted">${goals.length ? goals.map(r => `${esc(r.c.namn)} ${r.pct} %`).join(', ') : 'Välj en klass ni siktar på'}</small></span></summary>
+    ${goals.map(r => `<div class="card" style="margin-top:8px"><div class="row between"><b>${discIcon(r.c.disc)} ${esc(shortDisc(r.c.disc))}: ${esc(r.c.namn)}</b><span class="pill ${r.pct >= 100 ? 'green' : 'orange'}">${r.pct} % redo</span></div>
       <div class="bar" style="margin:6px 0"><i style="width:${r.pct}%"></i></div>
       <ul class="small" style="margin:6px 0 0;padding-left:18px">${r.c.krav.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
       <div class="small muted" style="margin:6px 0 2px">Källa: <a href="${r.c.gren.url}" target="_blank" rel="noopener">${esc(r.c.gren.kalla)}</a>. Regler ändras, kontrollera alltid aktuell regelbok.</div>
       <div class="list" style="margin-top:8px">${r.rows.map(x => `<div class="item link" data-ovg="${x.b.id}"><span class="ico">${x.ok ? '✅' : '⬜'}</span><div class="grow"><b class="small">${esc(x.name)}</b>
-        <div class="sub">Nu nivå ${x.have || 0} · appen föreslår nivå ${x.need} för klassen</div></div></div>`).join('')}</div>
+        <div class="sub">Nu steg ${x.have || 0}, klassen kräver ungefär steg ${x.need}</div></div></div>`).join('')}</div>
       <div class="btns">${r.rows.some(x => !x.ok) ? `<a class="btn small" href="#/pass/ny?hund=${d.id}&ovning=${r.rows.filter(x => !x.ok).slice(0, 3).map(x => `${x.b.id}:${Math.max(1, x.have)}`).join(',')}">Träna det som saknas</a>` : ''}
         <button class="btn secondary small" data-rmgoal="${r.c.disc}:${r.c.id}">Ta bort målet</button></div></div>`).join('')}
-    <div class="btns"><button class="btn secondary" id="addGoal">＋ Lägg till tävlingsmål</button></div>`;
-  body.innerHTML = `${goalHtml}
-    <h2>Resultat</h2>
+    <div class="btns"><button class="btn secondary" id="addGoal">＋ Lägg till tävlingsmål</button></div></details>`;
+  body.innerHTML = `
+    <div class="btns" style="margin-top:4px"><button class="btn" id="addR">＋ Lägg till merit</button></div>
     ${data.length ? `<div class="stats" style="margin:0 0 10px"><div class="stat card" style="margin:0"><b>${starts.length}</b><span>starter</span></div>
-      <div class="stat card" style="margin:0"><b>${ok}</b><span>godkända eller vinster</span></div><div class="stat card" style="margin:0"><b>${titles.length}</b><span>titlar</span></div></div>` : ''}
-    <div class="list">${data.map(x => `<div class="item link" data-r="${x.id}"><span class="ico">${RI[x.kind]}</span><div class="grow">
-        <div class="row between"><b class="small">${esc(x.event_name || RK[x.kind])}</b>${x.placement ? `<span class="pill ${x.placement <= 3 ? 'green' : ''}">${x.placement}:a</span>` : ''}</div>
-        <div class="sub">${fmtDate(x.date)}${x.discipline_id ? ' · ' + discIcon(x.discipline_id) + ' ' + esc(shortDisc(x.discipline_id)) : ''}${x.klass ? ' · ' + esc(x.klass) : ''}</div>
-        ${x.moments?.length ? `<div class="sub">${x.moments.map(m => `${esc(m.name)} ${m.score ?? '?'}${m.max ? '/' + m.max : ''}`).join(' · ')}</div>` : ''}
-        ${x.points != null || x.outcome ? `<div class="sub"><b>${x.points != null ? x.points + (x.max_points ? ' av ' + x.max_points : '') + ' p' : ''}${x.points != null && x.outcome ? ' · ' : ''}${esc(x.outcome || '')}</b></div>` : ''}</div></div>`).join('')
-      || `<div class="item muted small">Inga meriter ännu. Lägg in tävlingar, prov, titlar och utmärkelser för ${esc(d.name)}.</div>`}</div>
-    <div class="btns"><button class="btn" id="addR">＋ Lägg till merit</button></div>`;
+      <div class="stat card" style="margin:0"><b>${ok}</b><span>godkända eller vinster</span></div><div class="stat card" style="margin:0"><b>${shows.length + titles.length}</b><span>utställningar och titlar</span></div></div>` : ''}
+    ${section('🏆 Tävlingar och prov', starts, true)}
+    ${section('🎀 Utställningar', shows, !starts.length)}
+    ${section('🎖️ Titlar och championat', titles, !starts.length && !shows.length)}
+    ${section('⭐ Annat', data.filter(x => x.kind === 'ovrigt'), false)}
+    ${data.length ? '' : `<div class="card small muted center">Inga meriter ännu. Tryck ＋ Lägg till merit för att lägga in tävlingar, prov, utställningar och titlar för ${esc(d.name)}.</div>`}
+    ${goalHtml}`;
   $('#addR', body).onclick = () => resultForm(app, d);
   const saveGoals = async list => { const r = await sb.from('dogs').update({ comp_goals: list }).eq('id', d.id); if (r.error) return toast(friendlyError(r.error)); await reloadDogs(); viewDog(app, d.id, 'meriter'); };
   $$('[data-rmgoal]', body).forEach(b => b.onclick = () => saveGoals((d.comp_goals || []).filter(x => x !== b.dataset.rmgoal)));
@@ -270,15 +286,29 @@ async function results(app, body, d) {
   };
   $$('[data-r]', body).forEach(r => r.onclick = () => resultForm(app, d, data.find(x => x.id === r.dataset.r)));
 }
+
+// Steg 1: välj vad som ska läggas in. Steg 2: bara de fält som hör till just det.
 function resultForm(app, d, x = null) {
-  const v = JSON.parse(JSON.stringify(x || { kind: 'tavling', date: todayISO(), discipline_id: d.disciplines?.[0] || '', moments: [] }));
+  if (!x) return openModal(`<h2>Vad vill du lägga in?</h2><div class="list">${Object.keys(RK).map(k => `<div class="item link" data-kind="${k}" style="min-height:64px"><span class="ico" style="font-size:26px">${RI[k]}</span>
+      <div class="grow"><b>${RK[k]}</b><div class="sub">${RD[k]}</div></div><span class="chev">›</span></div>`).join('')}</div>
+    <div class="btns"><button class="btn secondary" id="cl">Avbryt</button></div>`, s => {
+    $('#cl', s).onclick = closeModal;
+    $$('[data-kind]', s).forEach(r => r.onclick = () => meritForm(app, d, null, r.dataset.kind));
+  });
+  meritForm(app, d, x, x.kind);
+}
+
+function meritForm(app, d, x, kind) {
+  const v = JSON.parse(JSON.stringify(x || { kind, date: todayISO(), discipline_id: kind === 'utstallning' || kind === 'ovrigt' ? '' : (d.disciplines?.[0] || ''), moments: [], awards: [] }));
+  v.kind = kind; v.moments ||= []; v.awards ||= [];
   const pending = [];
-  v.moments ||= [];
+  const sport = kind === 'tavling' || kind === 'prov', show = kind === 'utstallning';
   const discs = [...new Set([...(d.disciplines || []), ...(v.discipline_id ? [v.discipline_id] : [])])];
   const bOpts = state.behaviors.filter(b => (d.disciplines || []).includes(b.discipline_id));
   const read = s => {
     const f = Object.fromEntries(new FormData($('#rf', s)));
-    for (const k of ['event_name', 'date', 'discipline_id', 'klass', 'place', 'points', 'max_points', 'placement', 'outcome', 'judge', 'feedback', 'notes']) v[k] = f[k] ?? v[k];
+    for (const k of ['event_name', 'date', 'discipline_id', 'klass', 'place', 'points', 'max_points', 'placement', 'outcome', 'judge', 'feedback', 'notes']) if (k in f) v[k] = f[k];
+    if (show) { v.outcome = $('[data-kv].on', s)?.dataset.kv || ''; v.awards = $$('[data-aw].on', s).map(b => b.dataset.aw); }
     v.moments = $$('.mrow', s).map(r => ({ name: $('.mn', r).value.trim(), score: $('.ms', r).value === '' ? null : +$('.ms', r).value,
       max: $('.mx', r).value === '' ? null : +$('.mx', r).value, coef: $('.mc', r).value === '' ? null : +$('.mc', r).value,
       behavior_id: $('.mb', r).value || null, comment: $('.mk2', r).value.trim() || null })).filter(m => m.name);
@@ -288,44 +318,58 @@ function resultForm(app, d, x = null) {
       <input class="mx" type="number" step="0.5" inputmode="decimal" value="${m.max ?? ''}" placeholder="Max"><input class="mc" type="number" step="0.5" inputmode="decimal" value="${m.coef ?? ''}" placeholder="Koef"></div>
     <div class="mgrid2"><select class="mb"><option value="">Koppla till övning</option>${bOpts.map(b => `<option value="${b.id}" ${m.behavior_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
       <input class="mk2" value="${esc(m.comment || '')}" placeholder="Domarens kommentar"><button type="button" class="btn ghost small mdel">✕</button></div></div>`;
-  const render = () => openModal(`<h2>${x ? 'Ändra merit' : 'Ny merit'}</h2>
-    <div class="scanbox"><b>Läs in protokollet</b>
+  const klassOpts = () => { const k = KLASSER[v.discipline_id]; return k ? k.klasser.map(c => c.namn) : []; };
+  const names = { tavling: ['Tävlingens namn eller arrangör', 't.ex. Eskilstuna BK lydnadstävling'], prov: ['Provets namn eller arrangör', 't.ex. SBK Sörmland viltspårprov'],
+    utstallning: ['Utställning', 't.ex. SKK nationell utställning Eskilstuna'], titel: ['Titel', 't.ex. SE UCH, SE VCH eller LP1'], ovrigt: ['Vad', 't.ex. Valpkurs klar'] };
+  const outc = kind === 'prov' ? ['1:a pris', '2:a pris', '3:e pris', 'Godkänd', 'Ej godkänd', 'Bryter'] : ['Godkänd', 'Ej godkänd', 'Uppflyttad', 'Certifikat', 'Diskvalificerad', 'Bryter'];
+  const render = () => openModal(`<div class="row between"><h2 style="margin:0">${RI[kind]} ${x ? 'Ändra' : 'Ny'} ${RK[kind].toLowerCase()}</h2>${x ? '' : '<button class="btn ghost small" id="back">‹ Byt typ</button>'}</div>
+    ${sport ? `<div class="scanbox" style="margin-top:10px"><b>Har du protokollet? Läs in det</b>
       <div class="grid2" style="margin-top:8px"><label class="btn secondary" style="margin:0">📷 Fota<input type="file" id="scan" accept="image/*" capture="environment" hidden></label>
         <label class="btn secondary" style="margin:0">🖼️ Från bilder<input type="file" id="scan2" accept="image/*" hidden></label></div>
-      <div class="small muted" id="scanInfo">Fota domarprotokollet eller välj en bild du redan har. Appen fyller i moment, poäng och kommentarer. Kontrollera innan du sparar.</div></div>
+      <div class="small muted" id="scanInfo">Appen fyller i moment, poäng och kommentarer. Kontrollera innan du sparar.</div></div>` : ''}
     <form id="rf">
-    <div class="chips" id="rk">${Object.entries(RK).map(([k, t]) => `<button type="button" class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${RI[k]} ${t.split(' ')[0]}</button>`).join('')}</div>
-    <label>Namn på tävling, prov eller titel</label><input name="event_name" value="${esc(v.event_name || '')}" placeholder="t.ex. SBK Sörmland viltspårprov">
+    <label>${names[kind][0]}</label><input name="event_name" value="${esc(v.event_name || '')}" placeholder="${names[kind][1]}">
     <div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${v.date}"></div>
-      <div><label>Gren</label><select name="discipline_id"><option value="">Ingen</option>${(discs.length ? discs : state.disciplines.map(z => z.id)).map(id => `<option value="${id}" ${v.discipline_id === id ? 'selected' : ''}>${esc(shortDisc(id))}</option>`).join('')}</select></div>
-      <div><label>Klass</label><input name="klass" value="${esc(v.klass || '')}" placeholder="t.ex. Anlagsklass"></div>
-      <div><label>Ort</label><input name="place" value="${esc(v.place || '')}"></div>
-      <div><label>Poäng totalt</label><input type="number" step="0.5" inputmode="decimal" name="points" value="${v.points ?? ''}"></div>
-      <div><label>Av max</label><input type="number" step="0.5" inputmode="decimal" name="max_points" value="${v.max_points ?? ''}"></div>
-      <div><label>Placering</label><input type="number" inputmode="numeric" name="placement" value="${v.placement ?? ''}"></div>
-      <div><label>Resultat</label><input name="outcome" list="outc" value="${esc(v.outcome || '')}" placeholder="t.ex. Godkänd"></div></div>
-    <datalist id="outc"><option>Godkänd</option><option>Ej godkänd</option><option>1:a pris</option><option>2:a pris</option><option>3:e pris</option><option>Uppflyttad</option><option>Certifikat</option><option>Bryter</option><option>Anmäld</option></datalist>
-    <label>Domare</label><input name="judge" value="${esc(v.judge || '')}">
-    <h3 style="margin-top:14px">Moment</h3>
-    <div class="small muted" style="margin-bottom:6px">Moment med låg poäng blir förslag på träning. Koppla gärna momentet till en övning.</div>
-    <div id="moms">${v.moments.map(momentRow).join('')}</div>
-    <button type="button" class="btn secondary small" id="addM">＋ Moment</button>
-    <label>Domarens sammanfattning</label><textarea name="feedback" placeholder="Vad sa domaren?">${esc(v.feedback || '')}</textarea>
-    <label>Egen anteckning</label><textarea name="notes" placeholder="Vad gick bra, vad tränar vi på nu?">${esc(v.notes || '')}</textarea>
-    <h3 style="margin-top:14px">Bilagor</h3>
-    <div id="rfiles">${x ? '' : `${pending.map(p => `<div class="item"><span class="ico">${(FK[p.meta.kind] || FK.ovrigt)[0]}</span><div class="grow small">${esc(p.meta.title)}</div></div>`).join('')}
-      <div class="btns"><button type="button" class="btn secondary small" id="addPf">📎 Bifoga protokoll eller bild</button></div>`}</div>
-    <div class="small muted" style="margin-top:6px">Lägger du in en tävling med datum framåt räknas den som kommande och påverkar förslagen.</div>
+      ${sport || kind === 'titel' ? `<div><label>Gren</label><select name="discipline_id" id="disc">${kind === 'titel' ? '<option value="">Ingen</option>' : ''}${(discs.length ? discs : state.disciplines.map(z => z.id)).map(id => `<option value="${id}" ${v.discipline_id === id ? 'selected' : ''}>${esc(shortDisc(id))}</option>`).join('')}</select></div>` : `<div><label>Ort</label><input name="place" value="${esc(v.place || '')}"></div>`}
+    </div>
+    ${sport ? `<div class="grid2"><div><label>Klass</label><input name="klass" list="kls" value="${esc(v.klass || '')}" placeholder="Välj eller skriv"><datalist id="kls">${klassOpts().map(n => `<option>${esc(n)}</option>`).join('')}</datalist></div>
+      <div><label>Ort</label><input name="place" value="${esc(v.place || '')}"></div></div>
+      <h3 style="margin-top:14px">Resultat</h3>
+      <div class="grid2"><div><label>Poäng</label><input type="number" step="0.5" inputmode="decimal" name="points" value="${v.points ?? ''}"></div>
+        <div><label>Av max</label><input type="number" step="0.5" inputmode="decimal" name="max_points" value="${v.max_points ?? ''}"></div>
+        <div><label>Placering</label><input type="number" inputmode="numeric" name="placement" value="${v.placement ?? ''}" placeholder="t.ex. 1"></div>
+        <div><label>Pris eller resultat</label><input name="outcome" list="outc" value="${esc(v.outcome || '')}" placeholder="Välj eller skriv"></div></div>
+      <datalist id="outc">${outc.map(o => `<option>${o}</option>`).join('')}</datalist>
+      <label>Domare</label><input name="judge" value="${esc(v.judge || '')}">
+      <details class="box fold" style="margin-top:12px" ${v.moments.length ? 'open' : ''}><summary><span>Moment och poäng <small class="muted">${v.moments.length ? v.moments.length + ' moment' : 'Valfritt. Låga poäng blir träningsförslag'}</small></span></summary>
+        <div id="moms">${v.moments.map(momentRow).join('')}</div>
+        <button type="button" class="btn secondary small" id="addM">＋ Moment</button></details>
+      <label>Domarens sammanfattning</label><textarea name="feedback" placeholder="Vad sa domaren?">${esc(v.feedback || '')}</textarea>` : ''}
+    ${show ? `<div class="grid2"><div><label>Klass</label><select name="klass"><option value="">Välj klass</option>${UT_KLASS.map(k => `<option ${v.klass === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div><label>Placering i klassen</label><input type="number" inputmode="numeric" name="placement" value="${v.placement ?? ''}" placeholder="t.ex. 1"></div></div>
+      <label>Domare</label><input name="judge" value="${esc(v.judge || '')}">
+      <label>Kvalitetspris</label><div class="chips wrap">${UT_KVAL.map(k => `<button type="button" class="chip ${v.outcome === k ? 'on' : ''}" data-kv="${k}">${k}</button>`).join('')}</div>
+      <label>Utmärkelser <small class="muted">(tryck på alla som stämmer)</small></label><div class="chips wrap">${UT_UTM.map(k => `<button type="button" class="chip ${v.awards.includes(k) ? 'on' : ''}" data-aw="${k}">${k}</button>`).join('')}</div>
+      <label>Domarens kritik</label><textarea name="feedback" placeholder="Skriv av kritiken eller prata in den">${esc(v.feedback || '')}</textarea>` : ''}
+    <label>Egen anteckning</label><textarea name="notes" placeholder="${sport ? 'Vad gick bra, vad tränar vi på nu?' : 'Valfritt'}">${esc(v.notes || '')}</textarea>
+    <details class="box fold" style="margin-top:12px"><summary><span>📎 Bilagor <small class="muted">Protokoll, kritik, diplom eller bild</small></span></summary>
+      <div id="rfiles">${x ? '' : `${pending.map(p => `<div class="item"><span class="ico">${(FK[p.meta.kind] || FK.ovrigt)[0]}</span><div class="grow small">${esc(p.meta.title)}</div></div>`).join('')}
+        <div class="btns"><button type="button" class="btn secondary small" id="addPf">📎 Bifoga</button></div>`}</div></details>
     <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="cl">Avbryt</button></div>
     ${x ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort</button></div>' : ''}</form>`, s => {
-    $$('#rk [data-k]', s).forEach(b => b.onclick = () => { v.kind = b.dataset.k; $$('#rk [data-k]', s).forEach(z => z.classList.toggle('on', z === b)); });
+    addMics(s);
+    const back = $('#back', s); if (back) back.onclick = () => resultForm(app, d);
     $('#cl', s).onclick = closeModal;
-    $('#addM', s).onclick = () => { read(s); v.moments.push({}); render(); };
+    const dsel = $('#disc', s); if (dsel && sport) dsel.onchange = () => { read(s); render(); };
+    $$('[data-kv]', s).forEach(b => b.onclick = () => { const on = !b.classList.contains('on'); $$('[data-kv]', s).forEach(z => z.classList.remove('on')); b.classList.toggle('on', on); });
+    $$('[data-aw]', s).forEach(b => b.onclick = () => b.classList.toggle('on'));
+    const am = $('#addM', s); if (am) am.onclick = () => { read(s); v.moments.push({}); render(); };
     if (x) filesBlock($('#rfiles', s), { result_id: x.id }, { dog_id: d.id, result_id: x.id, kind: 'protokoll' });
     else $('#addPf', s).onclick = () => { read(s); addFileDialog({ dog_id: d.id, lockDog: true, kind: 'protokoll', deferred: true }, p => { if (p) pending.push(p); render(); }); };
     $$('.mdel', s).forEach((b, i) => b.onclick = () => { read(s); v.moments.splice(i, 1); render(); });
-    $('#scan2', s).onchange = e => $('#scan', s).onchange(e);
-    $('#scan', s).onchange = async e => {
+    const sc = $('#scan', s);
+    if (sc) { $('#scan2', s).onchange = e => sc.onchange(e);
+    sc.onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
       read(s); const info = $('#scanInfo', s); const t0 = Date.now();
       const tick = setInterval(() => { info.textContent = `Läser protokollet… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
@@ -338,19 +382,19 @@ function resultForm(app, d, x = null) {
         if (error || data?.error) throw new Error(data?.error || error.message);
         if (!x) pending.push({ file, meta: { dog_id: d.id, kind: 'protokoll', title: 'Protokoll ' + (data.event_name || v.event_name || '') } });
         for (const k of ['event_name', 'date', 'klass', 'place', 'points', 'max_points', 'placement', 'outcome', 'judge', 'feedback']) if (data[k] != null && data[k] !== '') v[k] = data[k];
-        if (data.kind && RK[data.kind]) v.kind = data.kind;
         if (Array.isArray(data.moments) && data.moments.length) v.moments = data.moments;
         clearInterval(tick); render(); toast(`Protokollet inläst på ${Math.round((Date.now() - t0) / 1000)} s. Kontrollera uppgifterna.${data.uncertain?.length ? ' Osäkert: ' + data.uncertain.join(', ') : ''}`, 5000);
       } catch (err) { clearInterval(tick); info.textContent = /inte aktiverad|not configured|API/i.test(err.message) ? 'Skanning är inte aktiverad ännu.' : 'Kunde inte läsa protokollet: ' + err.message; }
-    };
+    }; }
     if (x) $('#del', s).onclick = async () => { closeModal(); if (!await confirmBox('Ta bort meriten?', 'Ta bort')) return;
       await sb.from('dog_results').delete().eq('id', x.id); viewDog(app, d.id, 'meriter'); };
     $('#rf', s).onsubmit = async e => {
       e.preventDefault(); read(s);
       const num = k => v[k] === '' || v[k] == null ? null : +v[k];
       const t = k => (v[k] || '').toString().trim() || null;
-      const row = { dog_id: d.id, kind: v.kind, date: v.date, discipline_id: v.discipline_id || null, event_name: t('event_name'), klass: t('klass'), place: t('place'),
-        points: num('points'), max_points: num('max_points'), placement: num('placement'), outcome: t('outcome'), judge: t('judge'), feedback: t('feedback'), notes: t('notes'), moments: v.moments };
+      const row = { dog_id: d.id, kind, date: v.date, discipline_id: v.discipline_id || null, event_name: t('event_name'), klass: t('klass'), place: t('place'),
+        points: num('points'), max_points: num('max_points'), placement: num('placement'), outcome: t('outcome'), judge: t('judge'), feedback: t('feedback'), notes: t('notes'),
+        moments: sport ? v.moments : [], awards: show ? v.awards : [] };
       if (row.points == null && v.moments.length && v.moments.every(m => m.score != null)) {
         row.points = v.moments.reduce((a, m) => a + m.score * (m.coef || 1), 0);
         if (v.moments.every(m => m.max != null)) row.max_points = v.moments.reduce((a, m) => a + m.max * (m.coef || 1), 0);

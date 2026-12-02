@@ -386,3 +386,4 @@ details.fold > summary span { white-space: normal; }
 .lvbtn { flex: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 16px; background: var(--soft); }
 .ladder.big li { font-size: 16px; padding: 12px 4px; min-height: 48px; align-items: center; }
 .ladder.big .n { width: 30px; height: 30px; font-size: 15px; }
+.chips.wrap { flex-wrap: wrap; overflow: visible; }

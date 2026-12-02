@@ -36,7 +36,9 @@ const KAP = [
     ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
   ]],
   ['🏆', 'Meriter och mål', [
-    ['Lägg in ett resultat', 'Gå till hunden, fliken <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Fyll i tävlingen och poängen för varje moment.'],
+    ['Lägg in en merit', 'Gå till hunden, fliken <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Välj först vad det är: <b>Tävling</b>, <b>Prov</b>, <b>Utställning</b>, <b>Titel</b> eller <b>Annat</b>. Sedan visas bara de rutor som hör till just det.'],
+    ['Utställning', 'Välj klass, tryck på kvalitetspriset (t.ex. Excellent) och på alla utmärkelser hunden fick (t.ex. Ck, Cert, BIR). Skriv av eller prata in domarens kritik.'],
+    ['Moment och poäng', 'På tävlingar och prov kan du fylla i varje moment under <b>Moment och poäng</b>. Moment med låga poäng blir förslag på träning.'],
     ['Läs in protokollet', 'Tryck <b>📷 Fota</b> för att fota domarprotokollet, eller <b>🖼️ Från bilder</b> om du redan har en bild på det. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
     ['Mål', 'Under fliken <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
     ['Förslag på träning', 'På startsidan visas förslag utifrån resultat, svaga moment och tidigare pass.'],
