@@ -6,6 +6,7 @@ import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
 import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 import { buildSuggestions, suggestionsHtml } from './forslag.js';
+import { viewExercise, openGuide } from './ovning.js';
 
 const app = $('#app');
 
@@ -20,6 +21,7 @@ const routes = [
   [/^#\/spar\/([\w-]+)\/ga$/, (p, m) => viewRun(app, m[1]), 'pass'],
   [/^#\/spar\/([\w-]+)$/, (p, m) => viewTrack(app, m[1], p), 'pass'],
   [/^#\/spar$/, () => viewTracks(app), 'pass'],
+  [/^#\/ovning\/([\w-]+)$/, (p, m) => viewExercise(app, m[1]), 'uppgifter'],
   [/^#\/uppgifter$/, () => viewDetails(app), 'uppgifter'],
   [/^#\/hundar\/ny$/, () => viewDogForm(app, null), 'uppgifter'],
   [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'uppgifter'],
@@ -110,7 +112,7 @@ async function viewHome(app) {
   const unreadG = Object.values(dots.g).reduce((a, b) => a + b, 0), unreadF = dots.f.total;
   const progRows = (prog.data || []).map(p => { const b = state.behaviors.find(x => x.id === p.behavior_id); if (!b) return '';
     const max = b.levels.length || 1; const cur = b.levels.find(l => l.nr === p.level);
-    return `<div class="item link" data-go="#/hundar/${d.id}"><span class="ico">${discIcon(b.discipline_id)}</span><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b><span class="small muted">Nivå ${p.level}/${max}</span></div>
+    return `<div class="item link" data-ovg="${b.id}"><span class="ico">${discIcon(b.discipline_id)}</span><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b><span class="small muted">Nivå ${p.level}/${max}</span></div>
       <div class="bar"><i style="width:${Math.round(p.level / max * 100)}%"></i></div><div class="sub">${esc(cur?.text || '')}</div></div></div>`; }).join('');
 
   app.innerHTML = `
@@ -151,9 +153,10 @@ async function viewHome(app) {
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
       : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
-  if (d.disciplines?.length) buildSuggestions(d).then(sg => { const el = $('#forslag', app); if (el) el.innerHTML = suggestionsHtml(d, sg); }).catch(e => console.warn(e));
+  if (d.disciplines?.length) buildSuggestions(d).then(sg => { const el = $('#forslag', app); if (el) { el.innerHTML = suggestionsHtml(d, sg); $$('[data-ov]', el).forEach(r => r.onclick = () => openGuide(r.dataset.ov)); } }).catch(e => console.warn(e));
   $$('.list [data-id]', app).forEach(c => c.onclick = () => openSession(c));
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+  $$('[data-ovg]', app).forEach(c => c.onclick = () => openGuide(c.dataset.ovg));
 }
 
 // ============ uppgifter: hundar och jag ============

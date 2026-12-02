@@ -1,8 +1,9 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto, setActiveDog, compressImage } from './core.js';
 import { rate } from './pass.js';
+import { openGuide } from './ovning.js';
 
-export const shortDisc = id => discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, '');
+export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 // ============ hundar ============
 export function viewDogs(app) {
@@ -128,12 +129,13 @@ export async function viewDog(app, id, tabArg) {
       return `<h2>${discIcon(dc)} ${esc(shortDisc(dc))}</h2><div class="list">${bs.map(b => {
         const lv = progMap[b.id] || 0, max = b.levels.length || 1, rr = rate(per[b.id]);
         const cur = b.levels.find(l => l.nr === Math.max(lv, 1));
-        return `<div class="item"><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b>
+        return `<div class="item link" data-ov="${b.id}"><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b>
           <span class="small muted">${lv ? `Nivå ${lv}/${max}` : 'Ej påbörjad'}${rr !== null ? ` · ${rr}%` : ''}</span></div>
           <div class="bar"><i style="width:${Math.round(lv / max * 100)}%"></i></div>
           <div class="sub">${esc(cur?.text || '')}</div></div></div>`;
       }).join('') || '<div class="item muted small">Inga övningar ännu.</div>'}</div>`;
     }).join('');
+    $$('[data-ov]', body).forEach(r => r.onclick = () => openGuide(r.dataset.ov, () => viewDog(app, id, 'niva')));
     return;
   }
   if (tab === 'meriter') return results(app, body, d);
@@ -309,12 +311,10 @@ export function viewLibrary(app, params) {
   setTitle(`${discIcon(disc)} ${shortDisc(disc)}`, true);
   const list = state.behaviors.filter(b => b.discipline_id === disc);
   app.innerHTML = `${dd?.classes?.length ? `<div class="chips">${dd.classes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}
-    ${list.map(b => `<details class="box"><summary><span><b>${esc(b.name)}</b> <span class="muted small">${b.levels.length} nivåer</span></span></summary>
-      ${b.description ? `<div class="small">${esc(b.description)}</div>` : ''}
-      ${b.technique ? `<div class="small muted">Teknik: ${esc(b.technique)}</div>` : ''}
-      <ul class="ladder">${b.levels.map(l => `<li><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>
-      ${b.owner_id ? `<div class="btns" style="margin-top:8px"><a class="btn secondary small" href="#/bibliotek/${b.id}">Ändra</a></div>` : ''}</details>`).join('') || '<div class="empty">Inga övningar ännu.</div>'}
+    ${list.length ? `<div class="list">${list.map(b => `<div class="item link" data-ov="${b.id}"><div class="grow"><b>${esc(b.name)}</b>
+      <div class="sub">${b.levels.length} nivåer${b.description ? ' · ' + esc(b.description) : ''}</div></div><span class="chev">›</span></div>`).join('')}</div>` : '<div class="empty">Inga övningar ännu.</div>'}
     <div class="btns"><a class="btn secondary" href="#/bibliotek/ny?gren=${disc}">＋ Egen övning i grenen</a></div>`;
+  $$('[data-ov]', app).forEach(r => r.onclick = () => { location.hash = `#/ovning/${r.dataset.ov}`; });
 }
 
 export function viewBehaviorForm(app, id, params) {

@@ -1,5 +1,6 @@
 import { activeDog } from './core.js';
 import { MK, applyLaid, pickLaidTrack } from './spar.js';
+import { openGuide } from './ovning.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar, personAvatar } from './core.js';
 
@@ -416,6 +417,7 @@ function bindEx(app, card) {
   tap(q('.bigbtns .n'), () => { e.trials.push(false); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); });
   tap(q('.bigbtns .u'), () => { e.trials.pop(); autoDecision(e); re(); });
   tap(q('.lvlbtn'), () => { e._lvl = !e._lvl; refreshEx(app, i); });
+  tap(q('[data-ov]'), () => openGuide(q('[data-ov]').dataset.ov));
   $$('[data-lv]', card).forEach(li => tap(li, () => { e.level = +li.dataset.lv; e.trials = []; e.decision = null; e.manual = false; e._lvl = false; re(); }));
   $$('.decision button', card).forEach(b => tap(b, () => { e.decision = e.decision === b.dataset.d ? null : b.dataset.d; e.manual = true; re(); }));
   tap(q('.notesbtn'), () => { e._notes = true; refreshEx(app, i); });
@@ -424,6 +426,7 @@ function bindEx(app, card) {
   tap(q('.rm'), async () => { if (!e.trials.length || await confirmBox(`Ta bort ${e.title} från passet?`, 'Ta bort')) { ed.exercises.splice(i, 1); saveDraft(); renderEditor(app); } });
 }
 
+const capDisc = id => { const t = (state.disciplines.find(x => x.id === id)?.name || id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 // Inbyggd väljare: först gren, sedan grenens övningar med hundens nivå
 function picker() {
   const dog = state.dogs.find(d => d.id === ed.session.dog_id);
@@ -437,11 +440,11 @@ function picker() {
     <h2 style="margin-top:4px">Lägg till övning</h2>
     ${!mine.length && !ed.showAll ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
       <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
-    ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(state.disciplines.find(x => x.id === id)?.name.replace(/^Bruks: /, '').replace(/ \(.*\)$/, '') || id)}</button>`).join('')}
+    ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}
       ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler…</button>' : ''}</div>` : ''}
     ${disc ? `<div class="list">${list.map(b => {
       const lv = ed.progressMap[b.id] || 1, cur = b.levels.find(l => l.nr === lv);
-      return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><div class="grow"><b>${esc(b.name)}</b>
+      return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><button type="button" class="info" data-info="${b.id}" aria-label="Om övningen">i</button><div class="grow"><b>${esc(b.name)}</b>
         <div class="sub">Nivå ${lv}/${b.levels.length} · ${esc(cur?.text || '')}</div></div><span class="addbtn">${inPass.has(b.id) ? '✓' : '＋'}</span></div>`;
     }).join('') || '<div class="item small muted">Inga övningar i grenen.</div>'}</div>` : ''}
     <div class="btns">${ed.exercises.length ? '<button class="btn secondary" id="closePick">Klar</button>' : ''}<button class="btn secondary" id="addFree">＋ Egen övning</button></div></div>`;
@@ -452,6 +455,7 @@ function bindPicker(app) {
   $$('[data-disc]', p).forEach(t => t.onclick = () => { ed.pickDisc = t.dataset.disc; cacheSet('lastDisc', ed.pickDisc); renderEditor(app); });
   $$('#showAll', p).forEach(x => x.onclick = () => { ed.showAll = true; renderEditor(app); });
   const close = $('#closePick', p); if (close) close.onclick = () => { ed.picking = false; saveDraft(); renderEditor(app); };
+  $$('[data-info]', p).forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); openGuide(x.dataset.info); }));
   $$('[data-add]', p).forEach(r => r.onclick = () => {
     const b = behavior(r.dataset.add);
     if (ed.exercises.some(e => e.behavior_id === b.id)) return toast('Övningen finns redan i passet');
@@ -477,7 +481,7 @@ function exerciseCard(e, i, planned) {
   const ok = e.trials.filter(Boolean).length, n = e.trials.length;
   const showNotes = e._notes || e.reward || e.notes;
   return `<div class="card ex" data-i="${i}">
-    <div class="exhead">${b ? `<span>${discIcon(b.discipline_id)}</span>` : ''}<strong class="grow">${esc(e.title)}</strong>
+    <div class="exhead">${b ? `<span>${discIcon(b.discipline_id)}</span>` : ''}<strong class="grow"${b ? ` data-ov="${b.id}" style="cursor:pointer"` : ''}>${esc(e.title)}${b ? ' <span class="muted small">ⓘ</span>' : ''}</strong>
       ${levels.length ? `<button class="badge lvlbtn" style="border:0;cursor:pointer">Nivå ${e.level}/${levels.length} ▾</button>` : ''}
       <button class="btn ghost small rm" title="Ta bort">✕</button></div>
     ${lv && !e._lvl ? `<div class="crit">🎯 ${esc(lv.text)}</div>` : ''}

@@ -1,0 +1,146 @@
+# Förklaringar till övningarna. Nyckel: (gren, namn). Fält: vad, varfor, utrustning, steg, fel, tips, varning (valfri)
+G = {}
+def g(d, n, vad, varfor, utr, steg, fel, tips, varning=None):
+    G[(d, n)] = dict(vad=vad, varfor=varfor, utrustning=utr, steg=steg, fel=fel, tips=tips, **({'varning': varning} if varning else {}))
+
+# ---------------- vardag ----------------
+g('vardag', 'Kontakt och namn',
+  'Hunden vänder sig mot dig och tittar upp när du säger namnet, och väljer självmant att ta kontakt med dig.',
+  'Kontakt är grunden för all annan träning. Utan uppmärksamhet når inga signaler fram.',
+  ['Godis i fickan eller godisväska', 'Klicker eller ett markörord som "bra"'],
+  ['Börja inne utan störningar. Säg namnet en gång med glad röst.',
+   'I samma ögonblick hunden tittar på dig: markera och belöna direkt vid din kropp.',
+   'Belöna också när hunden tittar på dig utan att du sagt något. Det bygger frivillig kontakt.',
+   'Flytta träningen till trädgården, sedan promenaden, sedan platser med lite mer att titta på.',
+   'Öka avståndet till störningar långsamt. Gå hellre längre bort än att tjata.'],
+  ['Att säga namnet flera gånger i rad. Hunden lär sig då att det inte behöver svara första gången.',
+   'Att använda namnet före något tråkigt, som att avbryta lek eller klippa klor.',
+   'Att höja svårigheten för fort.'],
+  ['Ha höga belöningar ute, lägre inne.', 'Säg namnet hellre för sällan än för ofta, och se till att det lönar sig.'])
+
+g('vardag', 'Inkallning',
+  'Hunden kommer direkt hela vägen in till dig på signal, oavsett vad den håller på med.',
+  'En säker inkallning är den viktigaste säkerhetsövningen och ger hunden mer frihet.',
+  ['Långlina 10 till 15 meter med sele', 'Mycket bra belöning: korv, ost, leksak', 'Visselpipa om du vill ha en tydlig signal'],
+  ['Välj en signal som bara används för inkallning, till exempel "hit" eller en vissling.',
+   'Säg signalen när hunden redan är på väg mot dig och fira stort när den kommer fram.',
+   'Kalla in på kort avstånd inne, belöna och släpp iväg hunden igen. Inkallning ska inte betyda att det roliga är slut.',
+   'Gå ut med långlina. Kalla när hunden är lätt distraherad, inte mitt i det mest spännande.',
+   'Öka avstånd och störning ett steg i taget. Byt belöning så att den alltid är värd att komma för.'],
+  ['Att kalla när du inte kan få hunden att lyckas. Varje miss lär hunden att signalen kan ignoreras.',
+   'Att skälla på en hund som kommer sent. Den lär sig då att det är obehagligt att komma.',
+   'Att bara kalla in när promenaden är slut.'],
+  ['Jackpott: ge flera godisbitar i rad vid riktigt bra inkallningar.', 'Ha alltid långlina på i nya miljöer tills inkallningen sitter.'],
+  'Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt.')
+
+g('vardag', 'Koppelgång',
+  'Hunden går med slakt koppel vid din sida eller framför dig utan att dra.',
+  'Promenader blir trevligare och säkrare, och hundens nacke skonas.',
+  ['Sele med ringen på bröstet eller ryggen', 'Koppel 2 till 3 meter', 'Små godisbitar'],
+  ['Belöna hunden när kopplet är slakt, vid ditt ben, ofta i början.',
+   'När kopplet spänns: stanna helt. Gå vidare först när kopplet är slakt igen.',
+   'Byt riktning om hunden drar, och belöna när den följer med.',
+   'Öka antalet steg mellan belöningarna successivt.',
+   'Träna i lugna miljöer först och ha korta pass. Låt hunden få sniffa som belöning.'],
+  ['Att ibland följa med när hunden drar. Då lönar det sig att dra.',
+   'Att rycka i kopplet. Det skapar obehag utan att lära hunden vad du vill.',
+   'Att kräva perfekt fot på en vanlig promenad.'],
+  ['Säg "varsågod" och låt hunden sniffa som belöning för slakt koppel.', 'Ha en sele för träning och en annan för fria promenader om du inte hinner träna varje gång.'])
+
+g('vardag', 'Sitt och ligg kvar',
+  'Hunden stannar kvar i sitt eller ligg tills du släpper den, även när du rör dig eller det händer saker runt omkring.',
+  'Ger lugn i vardagen, vid dörrar, vid bilen och är en grund för många tävlingsmoment.',
+  ['Godis', 'Ett tydligt släppord, till exempel "varsågod"'],
+  ['Be hunden sitta eller ligga och belöna medan den sitter kvar, i lugn takt.',
+   'Lär ut släppordet. Hunden ska alltid få lov att gå, inte bara bryta själv.',
+   'Bygg en sak i taget: först tid, sedan avstånd, sedan störning.',
+   'Gå tillbaka till hunden och belöna i positionen innan du släpper.',
+   'Om hunden reser sig: gör det lättare nästa gång i stället för att upprepa samma sak.'],
+  ['Att öka tid, avstånd och störning samtidigt.', 'Att kalla in hunden från kvarligg för ofta. Den börjar då förutse och resa sig.', 'Att glömma släppordet.'],
+  ['Belöna ofta i början, även var tredje sekund.', 'Lägg en filt eller matta som tydlig plats.'])
+
+g('vardag', 'Lämna och byt',
+  'Hunden lämnar något den vill ha, eller släpper något den har i munnen, på signal och får något bättre i stället.',
+  'Förhindrar resursvaktande och kan rädda livet om hunden hittar något farligt.',
+  ['Godis i två värden', 'Leksaker', 'Tuggben för byten'],
+  ['Visa godis i stängd hand. När hunden slutar försöka: säg "lämna", markera och belöna från andra handen.',
+   'Lägg godis på golvet med handen redo att täcka. Belöna när hunden tittar på dig i stället.',
+   'För byt: erbjud något bättre vid nosen när hunden har en leksak. Säg "byt" när den släpper.',
+   'Ge oftast tillbaka det hunden släppte. Då lönar det sig att släppa.',
+   'Öka svårigheten till saker på promenaden, med koppel på.'],
+  ['Att jaga hunden för att ta saker. Den lär sig springa iväg.', 'Att alltid ta ifrån hunden det den hade.', 'Att träna med det mest värdefulla först.'],
+  ['Gör det till en lek med många byten.', 'Om hunden spänner sig eller stelnar över saker: kontakta en etologiskt utbildad instruktör.'])
+
+g('vardag', 'Lugn på filt',
+  'Hunden går till sin filt och lägger sig avslappnat där en längre stund.',
+  'Ger hunden en plats att varva ner på hemma, på restaurang, på träning och i bilen.',
+  ['En filt eller matta', 'Lugna belöningar som tuggben eller små bitar'],
+  ['Belöna allt intresse för filten: titta, kliva på, lägga sig.',
+   'Lägg belöningar mellan tassarna när hunden ligger, långsamt och lugnt.',
+   'Belöna avslappning: ligger på höften, huvudet ner, långa andetag.',
+   'Öka tiden och sitt själv ner och läs eller fika.',
+   'Ta med filten till nya platser och börja om med lägre krav.'],
+  ['Att belöna i hög takt med glad röst. Det väcker hunden i stället för att lugna.', 'Att bara använda filten när hunden ska vara utanför.'],
+  ['Ge ett tuggben på filten för lugn sysselsättning.', 'Träna efter promenaden när hunden redan är lite trött.'])
+
+g('vardag', 'Ensamträning',
+  'Hunden klarar att vara ensam hemma utan stress, skall eller förstörelse.',
+  'Gör vardagen möjlig och skonar hunden från panik och stress.',
+  ['Kamera eller mobil för att se hunden', 'Aktivering som slickmatta eller kong'],
+  ['Börja med att gå ut ur rummet några sekunder och kom tillbaka innan hunden blir orolig.',
+   'Gör avfärder tråkiga: inga långa farväl och inga stora välkomnanden.',
+   'Öka tiden i små steg. Filma och titta på hundens kroppsspråk.',
+   'Låt hunden vara rastad och trött innan längre stunder.',
+   'Om hunden visar panik: backa till kortare tider.'],
+  ['Att öka tiden för fort.', 'Att lämna hunden för länge innan den klarar det. Ett panikpass kan sätta tillbaka träningen veckor.', 'Att straffa förstörelse i efterhand.'],
+  ['Variera hur länge du är borta så att hunden inte väntar ut dig.', 'Kraftig separationsångest kan behöva veterinär eller beteendekonsult.'])
+
+g('vardag', 'Hanteringsträning',
+  'Hunden står still och accepterar att du tittar i öron, mun, tassar, klipper klor och borstar.',
+  'Underlättar skötsel och veterinärbesök och minskar stress för hunden.',
+  ['Godis', 'Borste, kloklippare, handduk'],
+  ['Börja med att röra ett ben eller en tass en sekund och belöna direkt.',
+   'Lär hunden en startposition, till exempel hakan på din hand. När hunden tar bort hakan slutar du.',
+   'Öka tid och känslighet: hålla, lyfta, titta mellan tårna.',
+   'Visa verktygen och belöna. Rör med verktyget utan att använda det. Klipp sedan en klo i taget.',
+   'Avsluta när hunden fortfarande är bekväm.'],
+  ['Att hålla fast en hund som är rädd.', 'Att göra allt på en gång, till exempel alla klor.'],
+  ['Träna lite varje dag i stället för sällan och länge.', 'Låt veterinären ge godis på mottagningen.'])
+
+g('vardag', 'Socialisering',
+  'Hunden möter människor, hundar, ljud, underlag och miljöer i lagom dos och lär sig att de är ofarliga.',
+  'Valpens känsliga period är kort. Goda erfarenheter tidigt ger en tryggare vuxen hund.',
+  ['Godis', 'Bra sele', 'En lista över saker att möta'],
+  ['Gör en lista: människor i olika åldrar, ljud, underlag, trafik, djur, bilar, besök.',
+   'Låt hunden titta på avstånd och belöna. Den får själv välja att gå närmare.',
+   'Håll mötena korta och lugna. Kvalitet är viktigare än antal.',
+   'Låt hunden vila efteråt. Ny miljö är tröttande.',
+   'Om hunden är rädd: öka avståndet och gå därifrån i lugn takt.'],
+  ['Att tvinga fram möten eller låta främlingar klappa en hund som vill undan.', 'Att överösa valpen med intryck en och samma dag.'],
+  ['Ett möte där hunden bara observerar räknas som socialisering.', 'Valpkurs med fri lek bör vara lugn och övervakad.'])
+
+# ---------------- beteende ----------------
+g('beteende', 'Titta på det (reaktivitet)',
+  'Hunden får titta på det som brukar trigga den, till exempel andra hundar, och belönas för att titta lugnt och sedan vända sig mot dig.',
+  'Minskar utfall och skall genom att ändra hundens känsla inför triggern i stället för att undertrycka den.',
+  ['Mycket bra godis', 'Sele och koppel', 'Platser där du kan hålla avstånd'],
+  ['Hitta avståndet där hunden ser triggern men fortfarande kan äta och lyssna. Det är under tröskeln.',
+   'När hunden tittar på triggern: markera ("bra") och belöna direkt.',
+   'Efter några gånger börjar hunden titta och vända sig mot dig av sig själv. Då har ni ett mönster.',
+   'Minska avståndet lite i taget, bara när hunden är avslappnad på nuvarande avstånd.',
+   'Avsluta i god tid och gå därifrån om hunden blir för spänd.'],
+  ['Att gå för nära. Över tröskeln lär sig hunden inget.', 'Att straffa skall eller utfall. Det kan öka rädslan.', 'Att träna när hunden redan är stressad.'],
+  ['Notera avstånd och reaktioner i loggen så ser du framstegen.', 'Låt hunden vila flera dagar efter en stark reaktion. Stresshormoner sitter i.'],
+  'Svår reaktivitet eller aggression bör utredas av veterinär och beteendekonsult.')
+
+g('beteende', 'Ljudträning',
+  'Hunden vänjer sig vid ljud som skott, fyrverkerier, åska och trafik genom att höra dem svagt först, kopplat till något positivt.',
+  'Förebygger ljudrädsla och gör jakt, bruks och nyårsafton enklare.',
+  ['Högtalare och inspelade ljud', 'Godis eller leksak'],
+  ['Spela ljudet så svagt att hunden knappt reagerar, samtidigt som den äter eller leker.',
+   'Öka volymen lite i taget över många pass.',
+   'Ljudet ska förutsäga godis: ljud på, godis kommer. Ljud av, godiset slutar.',
+   'Byt ljudkälla och rum så att hunden generaliserar.',
+   'För skott: börja långt bort med startpistol och en medhjälpare innan ni går närmare.'],
+  ['Att höja volymen för snabbt.', 'Att träna med ljud nära en riktig händelse när hunden redan är rädd.'],
+  ['Börja tidigt med valpar.', 'Vid stark ljudrädsla finns läkemedel att diskutera med veterinären.'])
