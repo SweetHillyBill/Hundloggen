@@ -1,5 +1,5 @@
 // Hundloggen service worker: appens filer fungerar utan nät, data hämtas alltid från servern.
-const CACHE = 'hundloggen-v6';
+const CACHE = 'hundloggen-v7';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/pass.js', 'js/dogs.js', 'js/groups.js', 'js/friends.js', 'js/config.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

@@ -296,7 +296,7 @@ function renderEditor(app) {
     ${picking ? picker() : `<div class="btns"><button class="btn secondary" id="openPick">＋ Lägg till övning</button></div>`}
 
     ${ed.track ? `<h2>Spår</h2>${trackForm(ed.track, planned)}`
-      : (hasTrackDisc ? `<button class="btn secondary" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
+      : (hasTrackDisc ? `<button class="btn secondary block" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
 
     ${planned ? `<label>Anteckning</label><textarea id="notes" placeholder="Vad ska tränas?">${esc(s.notes)}</textarea>` : `
     <details class="box" ${anyDetail ? 'open' : ''}><summary><span>📝 Hur gick passet?</span></summary>

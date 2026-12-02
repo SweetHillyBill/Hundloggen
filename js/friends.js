@@ -28,6 +28,7 @@ export async function viewFriends(app) {
   let list;
   try { list = await loadFriends(); } catch (e) { app.innerHTML = `<div class="empty">${esc(friendlyError(e))}</div>`; return; }
   const un = await friendUnread();
+  const here = () => location.hash.split('?')[0] === '#/vanner';
   const friends = list.filter(f => f.status === 'van').sort((a, b) => (un.per[b.other.id] || 0) - (un.per[a.other.id] || 0) || a.other.display_name.localeCompare(b.other.display_name, 'sv'));
   const incoming = list.filter(f => f.incoming), outgoing = list.filter(f => f.outgoing);
   // senaste meddelande per vän
@@ -36,6 +37,7 @@ export async function viewFriends(app) {
     const { data } = await sb.from('direct_messages').select('sender, recipient, body, created_at').order('created_at', { ascending: false }).limit(200);
     for (const m of data || []) { const o = m.sender === state.user.id ? m.recipient : m.sender; if (!last[o]) last[o] = m; }
   }
+  if (!here()) return;
   app.innerHTML = `
     <div class="btns"><button class="btn" id="add">＋ Lägg till vän</button><button class="btn secondary" id="mine">Min vänkod</button></div>
     ${incoming.length ? `<h2>Vill bli din vän</h2><div class="list">${incoming.map(f => `<div class="item">${personAvatar(f.other, 40)}<div class="grow"><b>${esc(f.other.display_name)}</b><div class="sub">${fmtDate(f.created_at)}</div></div>
@@ -60,8 +62,8 @@ export async function viewFriends(app) {
   $('#add', app).onclick = () => addFriendDialog(() => viewFriends(app));
   $('#mine', app).onclick = () => myCodeDialog();
   const ch = sb.channel('vanner-' + Date.now())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => viewFriends(app))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages', filter: `recipient=eq.${state.user.id}` }, () => viewFriends(app))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'friendships' }, () => here() && viewFriends(app))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages', filter: `recipient=eq.${state.user.id}` }, () => here() && viewFriends(app))
     .subscribe();
   state.cleanup.push(() => sb.removeChannel(ch));
 }
@@ -123,7 +125,7 @@ export async function viewDirect(app, otherId) {
   draw(); markRead();
   const ch = sb.channel('dm-' + otherId + '-' + Date.now())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'direct_messages', filter: `recipient=eq.${state.user.id}` }, x => {
-      if (x.new.sender !== otherId || msgs.find(m => m.id === x.new.id)) return; msgs.push(x.new); draw(); markRead();
+      if (!location.hash.startsWith('#/vanner/' + otherId) || x.new.sender !== otherId || msgs.find(m => m.id === x.new.id)) return; msgs.push(x.new); draw(); markRead();
     }).subscribe();
   state.cleanup.push(() => sb.removeChannel(ch));
   $('#cf', app).onsubmit = async e => {
