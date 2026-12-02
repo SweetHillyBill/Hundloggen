@@ -1,4 +1,5 @@
 import { requestFriendUser } from './friends.js';
+import { pickPlace, drawPlace, directions } from './karta.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet, discIcon, dogAvatar, personAvatar } from './core.js';
 import { sessionCard } from './pass.js';
@@ -154,6 +155,8 @@ async function events(el, g, subscribe = true) {
         <div class="grow"><b>${discIcon(e.discipline_id)} ${esc(e.title)}</b><div class="small muted">${fmtTime(e.starts_at)}${e.ends_at ? '–' + fmtTime(e.ends_at) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></div>
         ${e.created_by === state.user.id || g.role === 'admin' ? '<button class="btn ghost small" data-edit>Ändra</button>' : ''}</div>
       ${e.description ? `<div class="small" style="margin-top:8px">${nl2br(e.description)}</div>` : ''}
+      ${e.lat != null ? `<details class="placebox"><summary class="small">📍 Visa plats på karta</summary><div class="map placemap" data-pm="${e.lat},${e.lng}"></div></details>
+        <a class="btn secondary small block" style="margin-top:6px" target="_blank" rel="noopener" href="${directions(e.lat, e.lng)}">🧭 Vägbeskrivning</a>` : ''}
       <div class="small" style="margin:8px 0"><b>${coming.length} kommer</b>${e.max_participants ? ` av ${e.max_participants}` : ''}${coming.length ? ': ' + coming.map(x => esc(names[x.user_id] || '') + (x.dog_id ? ` med ${esc(dogs[x.dog_id] || '')}` : '')).join(', ') : ''}
         ${maybe.length ? `<div class="muted">Kanske: ${maybe.map(x => esc(names[x.user_id] || '')).join(', ')}</div>` : ''}</div>
       <div class="decision">${Object.entries(STATUS).map(([k, v]) => `<button data-s="${k}" class="${mine?.status === k ? 'on' : ''}">${v}</button>`).join('')}</div>
@@ -163,6 +166,8 @@ async function events(el, g, subscribe = true) {
     ${up.map(card).join('') || '<div class="card center small muted">Inga kommande träffar.</div>'}
     ${past.length ? `<h2>Tidigare</h2>${past.map(card).join('')}` : ''}`;
   $('#newE', el).onclick = () => eventForm(g, null, () => events(el, g, false));
+  $$('details.placebox', el).forEach(d => d.addEventListener('toggle', () => {
+    if (!d.open || d._drawn) return; d._drawn = 1; const m = d.querySelector('[data-pm]'); const [a, b] = m.dataset.pm.split(',').map(Number); drawPlace(m, a, b); }));
   $$('[data-e]', el).forEach(c => {
     const e = ev.data.find(x => x.id === c.dataset.e);
     $$('[data-s]', c).forEach(b => b.onclick = () => signup(e, b.dataset.s, () => events(el, g, false)));
@@ -195,29 +200,36 @@ function signup(e, status, done) {
 }
 
 function eventForm(g, e, done) {
-  const start = e ? toLocalInput(e.starts_at) : toLocalInput(new Date(Date.now() + 864e5).setHours(18, 0, 0, 0));
-  openModal(`<h2>${e ? 'Ändra träff' : 'Ny träff'}</h2><form id="ef">
+  const isEdit = !!e?.id;
+  const start = e?.starts_at ? toLocalInput(e.starts_at) : toLocalInput(new Date(Date.now() + 864e5).setHours(18, 0, 0, 0));
+  openModal(`<h2>${isEdit ? 'Ändra träff' : 'Ny träff'}</h2><form id="ef">
     <label>Rubrik</label><input name="title" required value="${esc(e?.title || '')}" placeholder="t.ex. Spårträning, vi lägger åt varandra">
     <label>Gren</label><select name="disc"><option value="">Blandat</option>${state.disciplines.map(d => `<option value="${d.id}" ${e?.discipline_id === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
     <div class="grid2"><div><label>Start</label><input type="datetime-local" name="start" required value="${start}"></div>
     <div><label>Slut</label><input type="datetime-local" name="end" value="${e?.ends_at ? toLocalInput(e.ends_at) : ''}"></div></div>
-    <label>Plats</label><input name="place" value="${esc(e?.place || '')}">
+    <label>Plats</label><input name="place" value="${esc(e?.place || '')}" placeholder="t.ex. Klubbstugan">
+    <button type="button" class="btn secondary small block" style="margin-top:6px" id="pin">📍 ${e?.lat != null ? 'Plats på kartan vald · ändra' : 'Sätt plats på kartan'}</button>
     <label>Max antal deltagare</label><input type="number" name="max" value="${e?.max_participants ?? ''}">
     <label>Upplägg och info</label><textarea name="desc" placeholder="Vad ska vi träna, vad ska man ta med, vem lägger spår?">${esc(e?.description || '')}</textarea>
     <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="ec">Avbryt</button>
-    ${e ? '<button type="button" class="btn danger" id="ed">Ställ in</button>' : ''}</div></form>`, s => {
+    ${isEdit ? '<button type="button" class="btn danger" id="ed">Ställ in</button>' : ''}</div></form>`, s => {
     $('#ec', s).onclick = closeModal;
+    const vals = () => { const f = new FormData($('#ef', s)); return { ...e, title: f.get('title'), discipline_id: f.get('disc') || null,
+      starts_at: f.get('start') ? new Date(f.get('start')).toISOString() : e?.starts_at, ends_at: f.get('end') ? new Date(f.get('end')).toISOString() : null,
+      place: f.get('place'), max_participants: f.get('max') ? +f.get('max') : null, description: f.get('desc') }; };
+    $('#pin', s).onclick = () => { const v = vals(); pickPlace(v.lat != null ? { lat: v.lat, lng: v.lng } : null, p => eventForm(g, { ...v, lat: p?.lat ?? null, lng: p?.lng ?? null }, done)); };
     $('#ef', s).onsubmit = async ev => {
       ev.preventDefault(); const f = new FormData(ev.target);
       const row = { group_id: g.id, title: f.get('title').trim(), discipline_id: f.get('disc') || null,
         starts_at: new Date(f.get('start')).toISOString(), ends_at: f.get('end') ? new Date(f.get('end')).toISOString() : null,
-        place: f.get('place') || null, max_participants: f.get('max') ? +f.get('max') : null, description: f.get('desc') || null };
-      const r = e ? await sb.from('group_events').update(row).eq('id', e.id) : await sb.from('group_events').insert({ ...row, created_by: state.user.id });
+        place: f.get('place') || null, max_participants: f.get('max') ? +f.get('max') : null, description: f.get('desc') || null,
+        lat: e?.lat ?? null, lng: e?.lng ?? null };
+      const r = isEdit ? await sb.from('group_events').update(row).eq('id', e.id) : await sb.from('group_events').insert({ ...row, created_by: state.user.id });
       if (r.error) return toast(friendlyError(r.error));
-      if (!e) await sb.from('group_messages').insert({ group_id: g.id, user_id: state.user.id, body: `Ny träff: ${row.title}, ${fmtDate(row.starts_at, true)}${row.place ? ', ' + row.place : ''}. Anmäl dig under Träffar.` });
+      if (!isEdit) await sb.from('group_messages').insert({ group_id: g.id, user_id: state.user.id, body: `Ny träff: ${row.title}, ${fmtDate(row.starts_at, true)}${row.place ? ', ' + row.place : ''}. Anmäl dig under Träffar.` });
       closeModal(); toast('Sparat'); done();
     };
-    if (e) $('#ed', s).onclick = async () => {
+    if (isEdit) $('#ed', s).onclick = async () => {
       if (!await confirmBox('Ställa in och ta bort träffen?', 'Ställ in')) return;
       const r = await sb.from('group_events').delete().eq('id', e.id);
       if (r.error) return toast(friendlyError(r.error));

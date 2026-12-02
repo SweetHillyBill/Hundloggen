@@ -1,3 +1,4 @@
+import { makeMap } from './karta.js';
 import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, cacheGet, cacheSet, cacheDel, activeDog, activeDogs, personAvatar, dogAvatar } from './core.js';
 
 // ============ Spårläggaren: lägg spår med GPS, markera föremål, dela, gå spåret med hund ============
@@ -42,17 +43,6 @@ export async function pickLaidTrack(onPick) {
 }
 
 // ---------- karta med vanlig karta och flygfoto ----------
-function makeMap(el) {
-  const map = L.map(el, { zoomControl: false, attributionControl: true });
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' });
-  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '© Esri' });
-  (cacheGet('mapLayer') === 'sat' ? sat : osm).addTo(map);
-  L.control.layers({ 'Karta': osm, 'Flygfoto': sat }, null, { position: 'topright' }).addTo(map);
-  map.on('baselayerchange', e => cacheSet('mapLayer', e.layer === sat ? 'sat' : 'osm'));
-  L.control.zoom({ position: 'bottomright' }).addTo(map);
-  setTimeout(() => map.invalidateSize(), 200);
-  return map;
-}
 const mkIcon = (m, n) => L.divIcon({ className: 'mk', html: `<span>${MK[m.type]?.i || '📍'}${n ? `<i>${n}</i>` : ''}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
 function drawTrack(map, t, runs = []) {
   const layers = [];

@@ -1,4 +1,5 @@
 import { activeDog } from './core.js';
+import { makeMap, pickPlace, placeHtml, drawPlace } from './karta.js';
 import { MK, applyLaid, pickLaidTrack } from './spar.js';
 import { openGuide } from './ovning.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
@@ -32,8 +33,7 @@ export function drawMap(el, track) {
   const laid = track?.laid_path || [], dog = track?.dog_path || [];
   if (!laid.length && !dog.length) { el.hidden = true; return; }
   el.hidden = false;
-  const map = L.map(el, { zoomControl: true, attributionControl: true });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  const map = makeMap(el);
   const layers = [];
   if (laid.length) layers.push(L.polyline(laid, { color: '#b8742a', weight: 4 }).addTo(map));
   if (dog.length) layers.push(L.polyline(dog, { color: '#2f4a3a', weight: 3, dashArray: '6 6' }).addTo(map));
@@ -104,6 +104,9 @@ export async function viewPassList(app, params) {
   $$('#dogTabs button', app).forEach(b => b.onclick = () => go(tab, b.dataset.d));
 
   if (tab === 'tillmig') return sharedToMe(app);
+  const dr = draftRows(tab === 'planerade' ? 'planerad' : 'genomford');
+  if (dr) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:4px">Utkast</h2><div class="list">${dr}</div><h2>${tab === 'planerade' ? 'Planerade' : 'Genomförda'}</h2>`;
+    $('#list', app).before(box); bindDrafts(box, () => viewPassList(app, params)); }
   let q = sb.from('sessions').select('*, session_exercises(title, trials, decision, level), tracks(kind, length_m)')
     .eq('owner_id', state.user.id);
   if (dogF) q = q.eq('dog_id', dogF);
@@ -178,6 +181,7 @@ export async function viewPassDetail(app, id) {
         ${s.duration_min ? `<span class="pill">${s.duration_min} min</span>` : ''}${s.weather ? `<span class="pill">${esc(s.weather)}</span>` : ''}
         ${s.form ? `<span class="pill">Dagsform ${s.form}/5</span>` : ''}${s.stress ? `<span class="pill">Stress ${s.stress}/5</span>` : ''}</div>` : ''}
       ${s.notes ? `<p class="small">${nl2br(s.notes)}</p>` : ''}</div>
+    ${s.place_lat != null ? `<h2>Plats${s.place ? ': ' + esc(s.place) : ''}</h2><div class="card" style="padding:8px">${placeHtml(s.place_lat, s.place_lng, '', 'pmap')}</div>` : ''}
     ${ex.length ? `<h2>Övningar</h2><div class="list">${ex.map(e => {
       const b = behavior(e.behavior_id); const lv = b?.levels?.find(l => l.nr === e.level); const r = rate(e.trials);
       return `<div class="item"><div class="grow"><div class="row between"><b>${b ? discIcon(b.discipline_id) + ' ' : ''}${esc(e.title)}</b>${r !== null ? `<span class="pill green">${r}%</span>` : ''}</div>
@@ -202,6 +206,7 @@ export async function viewPassDetail(app, id) {
     : `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/ny?fran=${s.id}">▶ Gör passet nu</a><a class="btn secondary" href="#/pass/ny?fran=${s.id}&status=planerad">Lägg i min plan</a></div>
       <div class="small muted center">Övningarna läggs in för din hund på din egen nivå.</div>`}`;
   if (tr) drawMap($('#map', app), tr);
+  if (s.place_lat != null) drawPlace($('#pmap', app), s.place_lat, s.place_lng);
   if (!mine) return;
   $('#del', app).onclick = async () => {
     if (!await confirmBox('Ta bort passet? Det går inte att ångra.', 'Ta bort')) return;
@@ -271,12 +276,10 @@ export async function viewPassEdit(app, id, params) {
       shares: session_shares.filter(x => x.group_id).map(x => x.group_id), userShares: session_shares.filter(x => x.user_id).map(x => x.user_id), isNew: false };
     if (sess.status === 'planerad') { ed.wasPlanned = true; }
   } else {
-    const draft = cacheGet('draft');
-    if (draft && !params.get('fran') && !params.get('traff') && draft.session?.dog_id &&
-        await confirmBox(`Du har ett osparat pass från ${fmtDate(draft.session.date, true)}. Fortsätta med det?`, 'Fortsätt')) {
+    const draft = params.get('utkast') ? getDrafts()[params.get('utkast')] : null;
+    if (draft) {
       ed = draft;
     } else {
-      cacheDel('draft');
       ed = blankSession(params.get('status'));
       if (params.get('hund')) ed.session.dog_id = params.get('hund');
       if (params.get('traff')) {
@@ -292,7 +295,7 @@ export async function viewPassEdit(app, id, params) {
         const { data: src } = await sb.from('sessions').select('*, session_exercises(*), tracks(*)').eq('id', params.get('fran')).maybeSingle();
         if (src) {
           const other = src.owner_id !== state.user.id;
-          ed.session.dog_id = other || !src.dog_id ? (params.get('hund') || activeDog()?.id || null) : src.dog_id; ed.session.place = src.place;
+          ed.session.dog_id = other || !src.dog_id ? (params.get('hund') || activeDog()?.id || null) : src.dog_id; ed.session.place = src.place; ed.session.place_lat = src.place_lat; ed.session.place_lng = src.place_lng;
           if (other) { ed.session.notes = src.notes || ''; ed.session.date = src.date > new Date().toISOString() ? src.date : ed.session.date; ed.fromOther = true; }
           ed.exercises = src.session_exercises.sort((a, b) => a.position - b.position)
             .map(e => ({ behavior_id: e.behavior_id, title: e.title, level: e.level, trials: [], reward: e.reward, notes: '', decision: null }));
@@ -317,7 +320,34 @@ export async function viewPassEdit(app, id, params) {
   renderEditor(app);
 }
 
-function saveDraft() { if (ed?.isNew) cacheSet('draft', ed); }
+// Utkast: varje påbörjat nytt pass sparas i telefonen och syns i passlistan tills det sparas eller kastas
+export function getDrafts() {
+  const d = cacheGet('drafts') || {};
+  const old = cacheGet('draft');
+  if (old?.session?.id) { d[old.session.id] = old; cacheDel('draft'); cacheSet('drafts', d); }
+  return d;
+}
+function delDraft(id) { const d = getDrafts(); delete d[id]; cacheSet('drafts', d); }
+function saveDraft() {
+  if (!ed?.isNew) return;
+  const s = ed.session;
+  const empty = !ed.exercises.length && !s.notes && !ed.track && !s.place;
+  if (empty) return delDraft(s.id);
+  const d = getDrafts(); ed.savedAt = Date.now(); d[s.id] = ed; cacheSet('drafts', d);
+}
+export function draftRows(status) {
+  const list = Object.values(getDrafts()).filter(x => status ? (status === 'planerad') === (x.session.status === 'planerad') : true)
+    .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  return list.map(x => { const dog = state.dogs.find(d => d.id === x.session.dog_id);
+    return `<div class="item link" data-draft="${x.session.id}">${dog ? dogAvatar(dog, 40) : '<span class="ico">📝</span>'}<div class="grow"><b>Utkast · ${esc(fmtDate(x.session.date, true))}</b>
+      <div class="sub">${esc([x.session.for_others ? 'Åt någon annan' : dog?.name, x.exercises.map(e => e.title).join(', ') || x.session.notes].filter(Boolean).join(' · '))}</div></div>
+      <span class="pill">${x.session.status === 'planerad' ? 'Planering' : 'Pass'}</span><button class="btn ghost small" data-deldraft="${x.session.id}">✕</button></div>`; }).join('');
+}
+export function bindDrafts(root, after) {
+  $$('[data-draft]', root).forEach(r => r.onclick = () => { location.hash = `#/pass/ny?utkast=${r.dataset.draft}`; });
+  $$('[data-deldraft]', root).forEach(b => b.onclick = async ev => { ev.stopPropagation();
+    if (await confirmBox('Kasta utkastet?', 'Kasta')) { delDraft(b.dataset.deldraft); after && after(); } });
+}
 
 function renderEditor(app) {
   const s = ed.session;
@@ -339,6 +369,7 @@ function renderEditor(app) {
         <div><label>Datum och tid</label><input type="datetime-local" id="date" value="${toLocalInput(s.date)}"></div>
         <div><label>Plats</label><input id="place" value="${esc(s.place)}" placeholder="t.ex. skogen"></div>
       </div>
+      <button type="button" class="btn secondary small block" style="margin-top:8px" id="pin">📍 ${s.place_lat != null ? 'Plats på kartan vald · ändra' : 'Sätt plats på kartan'}</button>
       <label>Typ av pass</label><select id="status">
         <option value="genomford" ${s.status === 'genomford' ? 'selected' : ''}>Genomfört pass</option>
         <option value="planerad" ${planned ? 'selected' : ''}>Planerat pass</option>
@@ -383,6 +414,8 @@ function renderEditor(app) {
   on('#status', 'onchange', e => { s.status = e.target.value; saveDraft(); renderEditor(app); });
   on('#date', 'onchange', e => { s.date = new Date(e.target.value).toISOString(); saveDraft(); });
   on('#place', 'oninput', e => { s.place = e.target.value; saveDraft(); });
+  on('#pin', 'onclick', () => pickPlace(s.place_lat != null ? { lat: s.place_lat, lng: s.place_lng } : null, p => {
+    s.place_lat = p?.lat ?? null; s.place_lng = p?.lng ?? null; saveDraft(); renderEditor(app); setTimeout(() => { const w = $('#when', app); if (w) w.open = true; }, 0); }));
   on('#weather', 'oninput', e => { s.weather = e.target.value; saveDraft(); });
   on('#dur', 'oninput', e => { s.duration_min = e.target.value ? +e.target.value : null; saveDraft(); });
   on('#notes', 'oninput', e => { s.notes = e.target.value; saveDraft(); });
@@ -394,7 +427,7 @@ function renderEditor(app) {
     ed.track = { id: crypto.randomUUID(), kind: disc === 'viltspar' ? 'viltspar' : disc === 'igp' ? 'igp' : 'bruksspar', laid_path: [], dog_path: [] };
     saveDraft(); renderEditor(app);
   });
-  on('#discard', 'onclick', async () => { if (await confirmBox('Kasta passet utan att spara?', 'Kasta')) { stopRecording(); cacheDel('draft'); location.hash = '#/pass'; } });
+  on('#discard', 'onclick', async () => { if (await confirmBox('Kasta passet utan att spara?', 'Kasta')) { stopRecording(); delDraft(s.id); location.hash = '#/pass'; } });
   on('#save', 'onclick', () => save(app));
   bindPicker(app);
 
@@ -564,14 +597,14 @@ async function save(app) {
   stopRecording();
   try {
     await pushSession(payload);
-    cacheDel('draft');
+    delDraft(s.id);
     const up = progress.filter(p => p.level !== ed.progressMap[p.behavior_id]).length;
     toast(up ? `Sparat. ${up} nivå${up > 1 ? 'er' : ''} uppdaterade.` : 'Sparat');
     if (s.for_others) toast('Passet är skickat', 2500);
     location.hash = s.for_others ? `#/pass/${s.id}` : s.status === 'planerad' ? '#/pass?vy=planerade' : `#/pass/${s.id}`;
   } catch (e) {
     if (isNetErr(e)) {
-      queueSave(payload); cacheDel('draft');
+      queueSave(payload); delDraft(s.id);
       toast('Inget nät. Passet sparas automatiskt när du är uppkopplad igen.', 4000);
       location.hash = '#/pass';
     } else { $('#save', app).disabled = false; toast(friendlyError(e), 4000); }

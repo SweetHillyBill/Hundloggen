@@ -208,9 +208,16 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const canDictate = !!SR;
 let rec = null, recBtn = null;
 function stopDictation() { if (rec) { try { rec.stop(); } catch {} } }
-function startDictation(btn, field) {
+async function micConsent() {
+  if (cacheGet('micOK')) return true;
+  const ok = await confirmBox('Röstinmatning använder webbläsarens taligenkänning. I Chrome skickas ljudet till Google för att göras om till text, om inte telefonen kan göra det själv. Ljudet sparas inte i Hundloggen. Vill du slå på röstinmatning?', 'Slå på');
+  if (ok) cacheSet('micOK', true); return ok;
+}
+async function startDictation(btn, field) {
   if (rec) { const same = recBtn === btn; stopDictation(); if (same) return; }
+  if (!await micConsent()) return;
   rec = new SR(); recBtn = btn;
+  try { if (SR.available && await SR.available({ langs: ['sv-SE'], processLocally: true }) === 'available') rec.processLocally = true; } catch {}
   rec.lang = 'sv-SE'; rec.continuous = true; rec.interimResults = true;
   const base = field.value ? field.value.replace(/\s*$/, ' ') : '';
   let finalText = '';

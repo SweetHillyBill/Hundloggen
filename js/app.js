@@ -1,12 +1,13 @@
-import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon,
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, loadBase, cacheGet, cacheDel, dogName, activeDogs, dogAvatar, discIcon,
   age, activeDog, setActiveDog, personAvatar, uploadMyPhoto, watchMics, canDictate } from './core.js';
-import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate } from './pass.js';
+import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate, getDrafts } from './pass.js';
 import { viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
 import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
+import { viewPrivacy, privacyHtml } from './integritet.js';
 
 const app = $('#app');
 
@@ -37,6 +38,7 @@ const routes = [
   [/^#\/planer\/ny$/, p => viewPlanForm(app, null, p), 'uppgifter'],
   [/^#\/planer\/([\w-]+)$/, (p, m) => viewPlanForm(app, m[1], p), 'uppgifter'],
   [/^#\/planer$/, p => viewPlans(app, p), 'uppgifter'],
+  [/^#\/integritet$/, () => viewPrivacy(app), 'installningar'],
   [/^#\/installningar$/, () => viewSettings(app), 'installningar'],
   [/^#\/mer$/, () => viewSettings(app), 'installningar'],
 ];
@@ -129,6 +131,7 @@ async function viewHome(app) {
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
     ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
+    ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${gifts.count || unreadG || unreadF ? `<div class="list">
       ${gifts.count ? `<div class="item link" data-go="#/pass?vy=tillmig"><span class="ico">🎁</span><div class="grow"><b>${gifts.count} pass till dig</b><div class="sub">Från vänner eller din grupp</div></div><span class="chev">›</span></div>` : ''}
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
@@ -216,6 +219,8 @@ async function viewSettings(app) {
     <h2>Mina uppgifter</h2>
     <div class="list">
       <div class="item link" id="exp"><span class="ico">⬇️</span><div class="grow"><b>Ladda ner mina uppgifter</b><div class="sub">Hundar, pass, spår, meriter och meddelanden som fil</div></div><span class="chev">›</span></div>
+      <div class="item link" data-go="#/integritet"><span class="ico">🔒</span><div class="grow"><b>Integritetspolicy</b><div class="sub">Vad vi sparar och dina rättigheter</div></div><span class="chev">›</span></div>
+      ${cacheGet('micOK') ? '<div class="item link" id="micOff"><span class="ico">🎤</span><div class="grow"><b>Stäng av röstinmatning</b><div class="sub">Återkalla samtycket</div></div><span class="chev">›</span></div>' : ''}
       <div class="item link" id="delAcc"><span class="ico">🗑️</span><div class="grow"><b style="color:var(--bad)">Radera mitt konto</b><div class="sub">Tar bort konto, hundar, pass och spår för gott</div></div><span class="chev">›</span></div>
     </div>
     <h2>Prata in text</h2>
@@ -232,6 +237,8 @@ async function viewSettings(app) {
   $('#out', app).onclick = async () => { await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload(); };
   $('#pw', app).onclick = () => newPasswordDialog();
   $('#exp', app).onclick = exportMyData;
+  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+  const mo = $('#micOff', app); if (mo) mo.onclick = () => { cacheDel('micOK'); toast('Röstinmatning avstängd'); viewSettings(app); };
   $('#delAcc', app).onclick = async () => {
     if (!await confirmBox('Radera kontot och alla dina hundar, pass, spår och meddelanden? Det går inte att ångra.', 'Radera')) return;
     const typed = prompt('Skriv RADERA för att bekräfta');
@@ -309,11 +316,13 @@ function viewAuth(mode = 'in') {
       <label>Mejl</label><input type="email" name="email" required autocomplete="email">
       <label>Lösenord</label><input type="password" name="pw" required minlength="8" autocomplete="${mode === 'ny' ? 'new-password' : 'current-password'}">
       ${mode === 'ny' ? `<label>Inbjudningskod eller gruppkod</label><input name="code" required value="${esc(code)}" style="text-transform:uppercase" autocapitalize="characters">
+        <label class="check small"><input type="checkbox" name="ok" required> Jag är minst 16 år och har läst <a href="#" id="pol">integritetspolicyn</a></label>
         <p class="small muted">Hundloggen är just nu bara för inbjudna.</p>` : ''}
       <div class="btns"><button class="btn block">${mode === 'ny' ? 'Skapa konto' : 'Logga in'}</button></div>
       ${mode === 'in' ? '<button type="button" class="btn ghost small" id="forgot">Glömt lösenordet?</button>' : ''}
     </form></div>`;
   $$('.tabs button', app).forEach(b => b.onclick = () => viewAuth(b.dataset.m));
+  const pol = $('#pol', app); if (pol) pol.onclick = ev => { ev.preventDefault(); openModal(`<div class="row between"><h2 style="margin:0">Integritetspolicy</h2><button class="btn ghost small" id="pc">✕</button></div>${privacyHtml()}<div class="btns"><button class="btn" id="pc2">Stäng</button></div>`, s => { $('#pc', s).onclick = closeModal; $('#pc2', s).onclick = closeModal; }); };
   const fg = $('#forgot', app);
   if (fg) fg.onclick = async () => {
     const email = $('[name=email]', app).value.trim();
