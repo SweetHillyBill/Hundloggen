@@ -40,8 +40,8 @@ export async function notifySection(el, rerender) {
         <div class="btns" style="margin-top:8px"><button class="btn secondary small" id="pOff">Stäng av notiser</button></div></div>`
     : st === 'av' ? `<div class="card"><div>Få en notis när någon skriver till dig, när det finns en ny träff i gruppen eller när ett intyg snart går ut.</div>
         <div class="btns" style="margin-top:10px"><button class="btn" id="pOn">🔔 Slå på notiser</button></div></div>`
-    : st === 'ios' ? `<div class="card">På iPhone fungerar notiser när appen ligger på hemskärmen. Tryck på dela knappen ⬆️ i Safari, välj <b>Lägg till på hemskärmen</b> och öppna Hundloggen därifrån. Slå sedan på notiser här.</div>`
-    : st === 'blockerad' ? `<div class="card">Notiser är blockerade för Hundloggen i webbläsaren. Öppna webbläsarens inställningar, välj webbplatsinställningar och tillåt notiser för sidan.</div>`
+    : st === 'ios' ? `<div class="card">På iPhone fungerar notiser när appen ligger på hemskärmen. Tryck på dela knappen ⬆️ i Safari, välj <b>Lägg till på hemskärmen</b> och öppna Nosboken därifrån. Slå sedan på notiser här.</div>`
+    : st === 'blockerad' ? `<div class="card">Notiser är blockerade för Nosboken i webbläsaren. Öppna webbläsarens inställningar, välj webbplatsinställningar och tillåt notiser för sidan.</div>`
     : `<div class="card">Den här webbläsaren kan inte ta emot notiser. Använd Chrome på Android eller Safari på iPhone.</div>`}`;
   const on = $('#pOn', el); if (on) on.onclick = async () => { on.disabled = true; await enablePush(); rerender(); };
   const off = $('#pOff', el); if (off) off.onclick = async () => { await disablePush(); rerender(); };

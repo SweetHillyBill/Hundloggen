@@ -1,5 +1,5 @@
-// Hundloggen service worker: appens filer fungerar utan nät, data hämtas alltid från servern.
-const CACHE = 'hundloggen-v32';
+// Nosboken service worker: appens filer fungerar utan nät, data hämtas alltid från servern.
+const CACHE = 'hundloggen-v33';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/pass.js', 'js/dogs.js', 'js/groups.js', 'js/friends.js', 'js/spar.js', 'js/forslag.js', 'js/ovning.js', 'js/guider.js', 'js/karta.js', 'js/integritet.js', 'js/filer.js', 'js/klasser.js', 'js/notiser.js', 'js/chattbild.js', 'js/media.js', 'js/vagg.js', 'js/manual.js', 'js/config.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -22,8 +22,8 @@ self.addEventListener('fetch', e => {
 
 // ---------- notiser ----------
 self.addEventListener('push', e => {
-  let d = {}; try { d = e.data.json(); } catch { d = { title: 'Hundloggen', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Hundloggen', {
+  let d = {}; try { d = e.data.json(); } catch { d = { title: 'Nosboken', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Nosboken', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' } }));
 });
 self.addEventListener('notificationclick', e => {

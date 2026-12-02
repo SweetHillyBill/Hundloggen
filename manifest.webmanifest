@@ -1,7 +1,7 @@
 {
-  "name": "Hundloggen",
-  "short_name": "Hundloggen",
-  "description": "Planera, logga och träna hund tillsammans. Alla grenar.",
+  "name": "Nosboken",
+  "short_name": "Nosboken",
+  "description": "Träningsdagbok för alla hundar. Planera, logga och träna tillsammans.",
   "lang": "sv",
   "start_url": "./",
   "scope": "./",

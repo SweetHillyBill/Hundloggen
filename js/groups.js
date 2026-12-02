@@ -323,8 +323,8 @@ async function members(el, g) {
     });
   });
   $$('[data-copy]', el).forEach(b => b.onclick = async () => {
-    const text = `Gå med i ${g.name} i Hundloggen: ${b.dataset.copy}`;
-    try { if (navigator.share) await navigator.share({ title: 'Hundloggen', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}
+    const text = `Gå med i ${g.name} i Nosboken: ${b.dataset.copy}`;
+    try { if (navigator.share) await navigator.share({ title: 'Nosboken', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}
   });
   $$('[data-delinv]', el).forEach(b => b.onclick = async () => { await sb.from('group_invites').delete().eq('code', b.dataset.delinv); members(el, g); });
   const ni = $('#newInv', el); if (ni) ni.onclick = async () => {

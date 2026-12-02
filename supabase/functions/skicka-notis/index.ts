@@ -1,4 +1,4 @@
-// Skickar pushnotiser för Hundloggen. Anropas av databasens triggers och ett dagligt schema.
+// Skickar pushnotiser för Nosboken. Anropas av databasens triggers och ett dagligt schema.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
@@ -48,7 +48,7 @@ Deno.serve(async req => {
         const [g, who] = await Promise.all([groupName(r.group_id), name(r.user_id)]);
         n = await send(await members(r.group_id, r.user_id), 'grupper', g, `${who}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/grupper/${r.group_id}`, 'g' + r.group_id); break; }
       case 'friendships':
-        if (ev.op === 'INSERT' && r.status === 'vantar') n = await send([r.addressee], 'vanner', 'Ny vänförfrågan', `${await name(r.requester)} vill bli din vän i Hundloggen`, '#/vanner');
+        if (ev.op === 'INSERT' && r.status === 'vantar') n = await send([r.addressee], 'vanner', 'Ny vänförfrågan', `${await name(r.requester)} vill bli din vän i Nosboken`, '#/vanner');
         if (ev.op === 'UPDATE' && r.status === 'van' && ev.old?.status !== 'van') n = await send([r.requester], 'vanner', 'Ni är nu vänner', `${await name(r.addressee)} godkände din vänförfrågan`, `#/profil/${r.addressee}`);
         break;
       case 'session_shares': {

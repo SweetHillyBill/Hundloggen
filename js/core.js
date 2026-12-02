@@ -210,7 +210,7 @@ let rec = null, recBtn = null;
 function stopDictation() { if (rec) { try { rec.stop(); } catch {} } }
 async function micConsent() {
   if (cacheGet('micOK')) return true;
-  const ok = await confirmBox('Röstinmatning använder webbläsarens taligenkänning. I Chrome skickas ljudet till Google för att göras om till text, om inte telefonen kan göra det själv. Ljudet sparas inte i Hundloggen. Vill du slå på röstinmatning?', 'Slå på');
+  const ok = await confirmBox('Röstinmatning använder webbläsarens taligenkänning. I Chrome skickas ljudet till Google för att göras om till text, om inte telefonen kan göra det själv. Ljudet sparas inte i Nosboken. Vill du slå på röstinmatning?', 'Slå på');
   if (ok) cacheSet('micOK', true); return ok;
 }
 async function startDictation(btn, field) {

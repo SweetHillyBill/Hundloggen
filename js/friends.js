@@ -77,8 +77,8 @@ export function myCodeDialog() {
     <div class="btns"><button class="btn" id="sh">Dela koden</button><button class="btn secondary" id="cl">Stäng</button></div>`, s => {
     $('#cl', s).onclick = closeModal;
     $('#sh', s).onclick = async () => {
-      const text = `Bli min vän i Hundloggen. Min vänkod är ${code}`;
-      try { if (navigator.share) await navigator.share({ title: 'Hundloggen', text }); else { await navigator.clipboard.writeText(text); toast('Kopierat'); } } catch {}
+      const text = `Bli min vän i Nosboken. Min vänkod är ${code}`;
+      try { if (navigator.share) await navigator.share({ title: 'Nosboken', text }); else { await navigator.clipboard.writeText(text); toast('Kopierat'); } } catch {}
     };
   });
 }

@@ -90,14 +90,14 @@ export async function refreshDots() {
 }
 
 async function viewHome(app) {
-  setTitle('Hundloggen');
+  setTitle('Nosboken');
   const name = (state.profile?.display_name || '').split(' ')[0];
   const now = new Date();
   const greet = `Hej${name ? ' ' + esc(name) : ''} · ${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleString('sv-SE', { month: 'long' })}`;
   const d = activeDog();
   if (!d) {
     app.innerHTML = `<div class="greet">${greet}</div>
-      <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Hundloggen</div>
+      <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Nosboken</div>
         <div class="meta">Allt utgår från din hund. Lägg till den, välj vilka grenar ni tränar och ladda upp en bild.</div></div></div>
       <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till din hund</a></div>`;
     refreshDots(); return;
@@ -276,7 +276,7 @@ async function viewSettings(app) {
       ? 'Tryck 🎤 i ett textfält och prata. Texten skrivs ut medan du pratar. Tryck igen för att sluta. Taligenkänningen görs av telefonens webbläsare.'
       : 'Den här webbläsaren saknar taligenkänning. Använd Chrome på Android eller Safari på iPhone, eller mikrofonen på telefonens tangentbord.'}</div>
     ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
-    <h2>Om Hundloggen</h2>
+    <h2>Om Nosboken</h2>
     <div class="card small">
       <p style="margin-top:0">Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
       <p>Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt, med vissa undantag för jakt och träning.</p>
@@ -321,7 +321,7 @@ async function exportMyData() {
     lagda_spar: laid.data, spargangar: runs.data, meriter: res.data, mal: goals.data, halsa: health.data, nivaer: prog.data, planer: plans.data,
     meddelanden: dm.data, vanner: fr.data, gruppmeddelanden: gm.data };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hundloggen-${new Date().toISOString().slice(0, 10)}.json`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `nosboken-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.appendChild(a); a.click(); a.remove();
 }
 
@@ -343,8 +343,8 @@ async function loadInvites(el) {
     if (error) return toast(friendlyError(error)); loadInvites(el); };
   $$('[data-prof]', el).forEach(r => r.onclick = () => { location.hash = `#/profil/${r.dataset.prof}`; });
   $$('[data-copy]', el).forEach(b => b.onclick = async () => {
-    const text = `Du är inbjuden till Hundloggen: ${b.dataset.copy}`;
-    try { if (navigator.share) await navigator.share({ title: 'Hundloggen', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}
+    const text = `Du är inbjuden till Nosboken: ${b.dataset.copy}`;
+    try { if (navigator.share) await navigator.share({ title: 'Nosboken', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}
   });
 }
 
@@ -361,13 +361,13 @@ function newPasswordDialog() {
 
 // ============ inloggning ============
 function viewAuth(mode = 'in') {
-  $('#tabbar').hidden = true; $('#gearBtn').hidden = true; setTitle('Hundloggen');
+  $('#tabbar').hidden = true; $('#gearBtn').hidden = true; setTitle('Nosboken');
   const q = new URLSearchParams(location.search);
   const code = q.get('inbjudan') || q.get('kod') || '';
   if (code && mode === 'in' && !viewAuth._shown) { viewAuth._shown = true; mode = 'ny'; }
   app.innerHTML = `<div class="auth">
-    <div class="logo">🐾</div><h2 class="center" style="margin-top:.2rem">Hundloggen</h2>
-    <p class="center muted small">Planera, logga och träna tillsammans. Alla hundar, alla grenar.</p>
+    <div class="logo">🐾</div><h2 class="center" style="margin-top:.2rem">Nosboken</h2>
+    <p class="center muted small">Träningsdagbok för alla hundar. Planera, logga och träna tillsammans.</p>
     <div class="tabs" style="justify-content:center"><button data-m="in" class="${mode === 'in' ? 'on' : ''}">Logga in</button><button data-m="ny" class="${mode === 'ny' ? 'on' : ''}">Skapa konto</button></div>
     <form id="af" class="card">
       ${mode === 'ny' ? `<label>Ditt namn</label><input name="name" required autocomplete="name">` : ''}
@@ -375,7 +375,7 @@ function viewAuth(mode = 'in') {
       <label>Lösenord</label><input type="password" name="pw" required minlength="8" autocomplete="${mode === 'ny' ? 'new-password' : 'current-password'}">
       ${mode === 'ny' ? `<label>Inbjudningskod eller gruppkod</label><input name="code" required value="${esc(code)}" style="text-transform:uppercase" autocapitalize="characters">
         <label class="check small"><input type="checkbox" name="ok" required> Jag är minst 16 år och har läst <a href="#" id="pol">integritetspolicyn</a></label>
-        <p class="small muted">Hundloggen är just nu bara för inbjudna.</p>` : ''}
+        <p class="small muted">Nosboken är just nu bara för inbjudna.</p>` : ''}
       <div class="btns"><button class="btn block">${mode === 'ny' ? 'Skapa konto' : 'Logga in'}</button></div>
       ${mode === 'in' ? '<button type="button" class="btn ghost small" id="forgot">Glömt lösenordet?</button>' : ''}
     </form></div>`;

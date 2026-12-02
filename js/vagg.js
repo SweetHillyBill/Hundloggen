@@ -5,7 +5,7 @@ import { pickImage, uploadChatImage, fillImages, imgHtml } from './chattbild.js'
 const discName = id => (state.disciplines.find(d => d.id === id)?.name || id).replace(/^Bruks: /, 'Bruks ');
 const ago = t => { const m = Math.round((Date.now() - new Date(t)) / 60000);
   return m < 1 ? 'nyss' : m < 60 ? `${m} min sedan` : m < 1440 ? `${Math.round(m / 60)} tim sedan` : new Date(t).toLocaleDateString('sv-SE', { day: 'numeric', month: 'short' }); };
-const RULES = 'Alla i Hundloggen kan läsa väggen. Var schysst, skriv inte om andra personer och lägg inte upp bilder på andra utan lov. Anmäl med ⚑ om något är fel.';
+const RULES = 'Alla i Nosboken kan läsa väggen. Var schysst, skriv inte om andra personer och lägg inte upp bilder på andra utan lov. Anmäl med ⚑ om något är fel.';
 
 export async function viewWalls(app) {
   setTitle('Klotterväggar', true);
@@ -15,7 +15,7 @@ export async function viewWalls(app) {
   const row = d => `<a class="item link" href="#/vagg/${d.id}"><span class="ico">${discIcon(d.id)}</span><div class="grow"><b>${esc(discName(d.id))}</b>
     <div class="sub">${cnt[d.id] ? `${cnt[d.id]} nya inlägg i veckan` : 'Inga nya inlägg i veckan'}</div></div><span class="chev">›</span></a>`;
   const others = state.disciplines.filter(d => !mine.includes(d.id));
-  app.innerHTML = `<div class="card small muted">Här kan alla som använder Hundloggen prata om sin gren. Fråga, tipsa och pepp varandra.</div>
+  app.innerHTML = `<div class="card small muted">Här kan alla som använder Nosboken prata om sin gren. Fråga, tipsa och pepp varandra.</div>
     ${mine.length ? `<h2>Dina grenar</h2><div class="list">${state.disciplines.filter(d => mine.includes(d.id)).map(row).join('')}</div>` : ''}
     <h2>${mine.length ? 'Övriga grenar' : 'Alla grenar'}</h2><div class="list">${others.map(row).join('')}</div>`;
 }

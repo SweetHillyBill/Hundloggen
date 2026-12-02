@@ -1,4 +1,4 @@
-/* Hundloggen – gemensam design för alla sidor (mobil först) */
+/* Nosboken – gemensam design för alla sidor (mobil först) */
 [hidden] { display: none !important; }
 :root {
   --bg: #f3f1ec;

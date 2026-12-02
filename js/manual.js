@@ -60,7 +60,7 @@ const KAP = [
     ['Bli vän med en medlem', 'Tryck <b>＋ Vän</b> bredvid medlemmen.'],
   ]],
   ['📌', 'Klotterväggar', [
-    ['Vad är det?', 'En öppen vägg för varje gren. Alla som använder Hundloggen kan läsa och skriva, även om ni inte är vänner.'],
+    ['Vad är det?', 'En öppen vägg för varje gren. Alla som använder Nosboken kan läsa och skriva, även om ni inte är vänner.'],
     ['Skriv', 'Tryck <b>Klotterväggar</b> på startsidan eller under Grupper. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
     ['Svara', 'Skriv i rutan <b>Svara</b> under ett inlägg. Den som skrev får en notis.'],
     ['Anmäl', 'Tryck <b>⚑</b> om något är otrevligt eller fel. Inlägg som flera anmäler döljs.'],

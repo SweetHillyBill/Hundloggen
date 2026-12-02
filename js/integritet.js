@@ -7,7 +7,7 @@ const contact = () => PRIVACY_EMAIL ? `<a href="mailto:${esc(PRIVACY_EMAIL)}">${
 export function privacyHtml() {
   return `
   <div class="card policy">
-    <p style="margin-top:0"><b>Kort sammanfattning.</b> Hundloggen sparar det du själv lägger in för att appen ska fungera. Vi säljer inga uppgifter och visar ingen reklam.
+    <p style="margin-top:0"><b>Kort sammanfattning.</b> Nosboken sparar det du själv lägger in för att appen ska fungera. Vi säljer inga uppgifter och visar ingen reklam.
     Dina pass och GPS spår syns bara för dig tills du själv delar dem. Några av våra leverantörer finns utanför EU (se punkt 6).
     Du kan när som helst ladda ner eller radera dina uppgifter under Inställningar, och du har rätt att klaga till Integritetsskyddsmyndigheten (IMY).</p>
     <div class="small muted">Senast uppdaterad ${POLICY_DATE}</div>
@@ -62,7 +62,7 @@ export function privacyHtml() {
   <div class="card policy">Appen sparar inloggning, utkast, inställningar och appens filer i telefonens webbläsare för att fungera, även utan nät. Det är nödvändigt för tjänsten. Vi använder inga spårningskakor, ingen analys och ingen reklam.</div>
 
   <h2>8. Ålder</h2>
-  <div class="card policy">Hundloggen är till för personer som är minst 16 år. Yngre får använda appen tillsammans med och med godkännande av vårdnadshavare.</div>
+  <div class="card policy">Nosboken är till för personer som är minst 16 år. Yngre får använda appen tillsammans med och med godkännande av vårdnadshavare.</div>
 
   <h2>9. Dina rättigheter</h2>
   <div class="card policy">Du har rätt att få veta vilka uppgifter vi har om dig, att få fel rättade, att få uppgifter raderade, att begränsa behandlingen, att invända mot behandling som bygger på berättigat intresse och att få ut dina uppgifter i ett maskinläsbart format.
