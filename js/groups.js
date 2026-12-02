@@ -85,7 +85,7 @@ export async function viewGroup(app, id, params) {
   app.innerHTML = `<div class="tabs" id="gt">
     ${[['chatt', 'Chatt'], ['traffar', 'Träffar'], ['delat', 'Delat'], ['medlemmar', 'Medlemmar']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div><div id="gbody"></div>`;
-  $$('#gt button', app).forEach(b => b.onclick = () => { location.hash = `#/grupper/${id}?flik=${b.dataset.t}`; });
+  $$('#gt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/grupper/${id}?flik=${b.dataset.t}`); window.dispatchEvent(new HashChangeEvent('hashchange')); });
   const body = $('#gbody', app);
   if (tab === 'chatt') return chat(body, grp);
   if (tab === 'traffar') return events(body, grp);

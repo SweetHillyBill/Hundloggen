@@ -100,7 +100,7 @@ export async function viewPassList(app, params) {
       ${activeDogs().map(d => `<button class="chip ${dogF === d.id ? 'on' : ''}" data-d="${d.id}">${dogAvatar(d, 24)}${esc(d.name)}</button>`).join('')}
     </div>` : ''}
     <div id="list"><p class="muted">Hämtar…</p></div>`;
-  const go = (v, d) => { location.hash = `#/pass?vy=${v}${d ? '&hund=' + d : ''}`; };
+  const go = (v, d) => { history.replaceState(null, '', `#/pass?vy=${v}${d ? '&hund=' + d : ''}`); window.dispatchEvent(new HashChangeEvent('hashchange')); };
   $$('#vyTabs button', app).forEach(b => b.onclick = () => b.dataset.v === 'spar' ? (location.hash = '#/spar') : go(b.dataset.v, dogF));
   $$('#dogTabs button', app).forEach(b => b.onclick = () => go(tab, b.dataset.d));
 

@@ -153,7 +153,7 @@ export async function viewDog(app, id, tabArg) {
     <div class="tabs" id="dt">${DTABS.map(([k, v, subs]) => `<button data-t="${subs ? subs[0][0] : k}" class="${(subs ? subs.some(x => x[0] === tab) : tab === k) ? 'on' : ''}">${v}</button>`).join('')}</div>
     ${(() => { const g = DTABS.find(x => x[2]?.some(y => y[0] === tab)); return g ? `<div class="seg" id="ds">${g[2].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''; })()}
     <div id="db"></div>`;
-  $$('#dt button, #ds button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
+  $$('#dt button, #ds button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); window.dispatchEvent(new HashChangeEvent('hashchange')); });
   const body = $('#db', app);
 
   if (tab === 'niva') {

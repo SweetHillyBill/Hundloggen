@@ -84,16 +84,28 @@ async function route() {
       $('#gearBtn').classList.toggle('on', tab === 'installningar');
       const run = async () => { try { await fn(params, m); addIntro(path); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
       // Mjuk övergång: gamla sidan ligger kvar tills den nya är klar (högst en halv sekund), sedan tonas de över
-      const swap = () => { window.scrollTo(0, 0); const p = run(); return Promise.race([p, new Promise(r => setTimeout(r, 500))]); };
+      // Samma sida med annan flik: behåll var man är på sidan och låt inte sidan krympa medan nya fliken hämtas
+      const base = h => (h || '#/').split('?')[0];
+      const same = state.prevHash != null && base(state.prevHash) === base(state.curHash);
+      const y = window.scrollY;
+      if (same) app.style.minHeight = app.offsetHeight + 'px';
+      const swap = () => { if (!same) window.scrollTo(0, 0); const p = run(); return Promise.race([p, new Promise(r => setTimeout(r, 500))]); };
+      const done = () => { if (same) { window.scrollTo(0, y); setTimeout(() => { app.style.minHeight = ''; }, 400); } };
       if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && state.curHash !== state.prevHash) {
         try { await document.startViewTransition(swap).finished; } catch { }
-      } else { app.classList.remove('fadein'); await swap(); void app.offsetWidth; app.classList.add('fadein'); }
+        done();
+      } else { app.classList.remove('fadein'); await swap(); done(); void app.offsetWidth; app.classList.add('fadein'); }
       return;
     }
   }
   location.hash = '#/';
 }
 window.addEventListener('hashchange', route);
+// Flikar markeras direkt när man trycker, innan nya innehållet hunnit komma
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.tabs button, .seg button'); if (!b || !b.parentElement) return;
+  [...b.parentElement.children].forEach(x => x.classList.toggle('on', x === b));
+}, true);
 $('#backBtn').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
 // ============ översikt: hunden i fokus ============
