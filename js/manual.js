@@ -6,7 +6,7 @@ export const MANUAL_DATUM = '2 december 2026';
 const KAP = [
   ['🚀', 'Kom igång', [
     ['Lägg till din hund', 'Tryck på <b>Uppgifter</b> längst ner och sedan rutan <b>＋ Ny hund</b>. Skriv namnet och tryck på de grenar ni tränar så de blir gröna med en bock. Tryck <b>Spara</b>.'],
-    ['Sätt hundens nivå', 'När du valt grenar visas övningarna. Tryck på den nivå hunden klarar i dag. Då får hunden rätt svårighet direkt.'],
+    ['Sätt hundens nivå', 'Under <b>Var är hunden i dag?</b> trycker du på en gren så fälls övningarna ut. Tryck på den nivå hunden klarar i dag. Då får hunden rätt svårighet direkt.'],
     ['Lägg appen på hemskärmen', 'På Android: tryck på de tre prickarna i webbläsaren och välj <b>Lägg till på startskärmen</b>. På iPhone: tryck på dela knappen och välj <b>Lägg till på hemskärmen</b>. Då fungerar appen som en vanlig app, även utan nät.'],
     ['Större text', 'Tryck på kugghjulet uppe till höger, sedan <b>Textstorlek</b>.'],
   ]],

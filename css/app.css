@@ -373,3 +373,9 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .manual summary span { font-size: 18px; font-weight: 600; }
 .mstep { padding: 10px 2px; border-top: 1px solid var(--soft); }
 .mstep p { margin: 4px 0 0; line-height: 1.5; }
+details.fold { margin-bottom: 10px; }
+details.fold > summary { min-height: 52px; display: flex; align-items: center; cursor: pointer; }
+details.fold > summary small { display: block; font-weight: 400; font-size: 15px; margin-top: 2px; }
+details.fold > summary span { font-size: 18px; font-weight: 600; }
+details.fold > summary { height: auto; padding: 10px 0; }
+details.fold > summary span { white-space: normal; }

@@ -33,11 +33,11 @@ export async function viewDogForm(app, id) {
       </div>
     </div>
 
-    <h2>Grenar ni tränar</h2>
-    <div class="card"><p class="small muted" style="margin-top:0">Bara de här grenarna visas när du loggar och planerar pass för hunden.</p>
+    <details class="box fold" id="discbox" ${chosen.size ? '' : 'open'}><summary><span>🐾 Grenar ni tränar <small class="muted" id="discsum"></small></span></summary>
+      <p class="small muted" style="margin-top:4px">Tryck på grenarna ni tränar. Bara de visas när du loggar och planerar pass.</p>
       ${Object.entries(CATS).map(([c, n]) => `<div class="cat">${n}</div><div class="tiles">${state.disciplines.filter(x => x.category === c)
         .map(x => `<button type="button" class="tile ${chosen.has(x.id) ? 'on' : ''}" data-disc="${x.id}"><span class="ic">${discIcon(x.id)}</span><span class="nm">${esc(shortDisc(x.id))}</span></button>`).join('')}</div>`).join('')}
-    </div>
+    </details>
 
     <div id="exsel"></div>
 
@@ -54,18 +54,25 @@ export async function viewDogForm(app, id) {
   // nivå per övning i valda grenar
   const lv = {}, before = {};
   if (id) { const { data } = await sb.from('dog_progress').select('behavior_id, level').eq('dog_id', id); for (const p of data || []) { lv[p.behavior_id] = p.level; before[p.behavior_id] = p.level; } }
+  const openDc = new Set();
+  const discSum = () => { $('#discsum', app).textContent = chosen.size ? `(${[...chosen].map(shortDisc).join(', ')})` : '(inga valda)'; };
   const renderEx = () => {
     const el = $('#exsel', app);
-    el.innerHTML = [...chosen].map(dc => { const bs = state.behaviors.filter(b => b.discipline_id === dc); if (!bs.length) return '';
-      return `<h2>${discIcon(dc)} ${esc(shortDisc(dc))}: var är ${esc(f_name())} i dag?</h2><div class="list">${bs.map(b => `<div class="item"><div class="grow">
+    el.innerHTML = (chosen.size ? `<h2>Var är ${esc(f_name())} i dag?</h2><p class="small muted" style="margin:-4px 2px 8px">Tryck på en gren för att sätta nivån på övningarna.</p>` : '') +
+      [...chosen].map(dc => { const bs = state.behaviors.filter(b => b.discipline_id === dc); if (!bs.length) return '';
+      const set = bs.filter(b => lv[b.id]).length;
+      return `<details class="box fold" data-dc="${dc}" ${openDc.has(dc) ? 'open' : ''}><summary><span>${discIcon(dc)} ${esc(shortDisc(dc))} <small class="muted">${set ? `${set} av ${bs.length} övningar har nivå` : `${bs.length} övningar, ingen nivå satt`}</small></span></summary>
+        <div class="list" style="margin-top:6px">${bs.map(b => `<div class="item"><div class="grow">
         <b class="small">${esc(b.name)}</b>${lv[b.id] ? `<div class="sub">${esc(b.levels.find(l => l.nr === lv[b.id])?.text || '')}</div>` : ''}
-        <div class="lvchips"><button type="button" data-b="${b.id}" data-l="0" class="${!lv[b.id] ? 'on' : ''}">Ej börjat</button>${b.levels.map(l => `<button type="button" data-b="${b.id}" data-l="${l.nr}" class="${lv[b.id] === l.nr ? 'on' : ''}">${l.nr}</button>`).join('')}</div></div></div>`).join('')}</div>`; }).join('');
+        <div class="lvchips"><button type="button" data-b="${b.id}" data-l="0" class="${!lv[b.id] ? 'on' : ''}">Ej börjat</button>${b.levels.map(l => `<button type="button" data-b="${b.id}" data-l="${l.nr}" class="${lv[b.id] === l.nr ? 'on' : ''}">${l.nr}</button>`).join('')}</div></div></div>`).join('')}</div></details>`; }).join('');
+    $$('details[data-dc]', el).forEach(dt => dt.ontoggle = () => { dt.open ? openDc.add(dt.dataset.dc) : openDc.delete(dt.dataset.dc); });
     $$('[data-b]', el).forEach(x => x.onclick = () => { lv[x.dataset.b] = +x.dataset.l; renderEx(); });
   };
   const f_name = () => ($('[name=name]', app).value || 'hunden').trim();
-  renderEx();
+  renderEx(); discSum();
   $$('.tile[data-disc]', app).forEach(t => t.onclick = () => {
-    const k = t.dataset.disc; chosen.has(k) ? chosen.delete(k) : chosen.add(k); t.classList.toggle('on', chosen.has(k)); renderEx(); });
+    const k = t.dataset.disc; if (chosen.has(k)) { chosen.delete(k); openDc.delete(k); } else chosen.add(k);
+    t.classList.toggle('on', chosen.has(k)); discSum(); renderEx(); });
   $('#photo', app).onchange = e => {
     photoFile = e.target.files[0]; if (!photoFile) return;
     $('#av', app).innerHTML = `<img class="avatar" style="width:72px;height:72px" src="${URL.createObjectURL(photoFile)}">`;
