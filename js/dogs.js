@@ -1,50 +1,79 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors } from './core.js';
+  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto } from './core.js';
 import { rate } from './pass.js';
+
+export const shortDisc = id => discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, '');
 
 // ============ hundar ============
 export function viewDogs(app) {
   setTitle('Hundar');
   const arch = state.dogs.filter(d => d.archived);
   app.innerHTML = `
-    <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till hund</a></div>
-    ${activeDogs().map(dogCard).join('') || '<div class="empty">Inga hundar ännu.</div>'}
-    ${arch.length ? `<details><summary class="muted">Arkiverade (${arch.length})</summary>${arch.map(dogCard).join('')}</details>` : ''}`;
-  $$('.card[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/hundar/${c.dataset.id}`; });
+    <div class="dogs">${activeDogs().map(dogTile).join('')}
+      <div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
+    ${arch.length ? `<h2>Arkiverade</h2><div class="dogs">${arch.map(dogTile).join('')}</div>` : ''}`;
+  $$('[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/hundar/${c.dataset.id}`; });
+  $('[data-new]', app).onclick = () => { location.hash = '#/hundar/ny'; };
 }
-const dogCard = d => `<div class="card link" data-id="${d.id}"><div class="row between"><strong>${esc(d.name)}</strong>
-  <span class="muted small">${esc(age(d.birth_date))}</span></div><div class="small muted">${esc(d.breed || '')}</div></div>`;
+export const dogTile = d => `<div class="dogtile" data-id="${d.id}">${dogAvatar(d, 64)}<b>${esc(d.name)}</b>
+  <span>${esc(age(d.birth_date) || d.breed || '')}</span></div>`;
 
 export function viewDogForm(app, id) {
-  const d = id ? state.dogs.find(x => x.id === id) : {};
+  const d = id ? state.dogs.find(x => x.id === id) : { disciplines: [] };
   if (id && !d) { app.innerHTML = '<div class="empty">Hunden hittades inte.</div>'; return; }
   setTitle(id ? 'Ändra hund' : 'Ny hund', true);
-  app.innerHTML = `<form id="f" class="card">
-    <label>Namn</label><input name="name" required value="${esc(d.name || '')}">
-    <div class="grid2">
-      <div><label>Ras</label><input name="breed" value="${esc(d.breed || '')}"></div>
-      <div><label>Född</label><input type="date" name="birth_date" value="${d.birth_date || ''}"></div>
-      <div><label>Kön</label><select name="sex"><option value="">Välj</option>
-        <option value="hane" ${d.sex === 'hane' ? 'selected' : ''}>Hane</option><option value="tik" ${d.sex === 'tik' ? 'selected' : ''}>Tik</option></select></div>
-      <div><label>Vikt (kg)</label><input type="number" step="0.1" inputmode="decimal" name="weight_kg" value="${d.weight_kg ?? ''}"></div>
+  let photoFile = null;
+  const chosen = new Set(d.disciplines || []);
+  app.innerHTML = `<form id="f">
+    <div class="card">
+      <div class="photo-pick"><span id="av">${dogAvatar(d, 72)}</span>
+        <div class="grow"><label class="btn secondary small" style="margin:0;color:var(--ink);display:inline-flex">📷 ${d.photo_url ? 'Byt bild' : 'Lägg till bild'}
+          <input type="file" id="photo" accept="image/*" hidden></label></div></div>
+      <label>Namn</label><input name="name" required value="${esc(d.name || '')}">
+      <div class="grid2">
+        <div><label>Ras</label><input name="breed" value="${esc(d.breed || '')}"></div>
+        <div><label>Född</label><input type="date" name="birth_date" value="${d.birth_date || ''}"></div>
+        <div><label>Kön</label><select name="sex"><option value="">Välj</option>
+          <option value="hane" ${d.sex === 'hane' ? 'selected' : ''}>Hane</option><option value="tik" ${d.sex === 'tik' ? 'selected' : ''}>Tik</option></select></div>
+        <div><label>Vikt (kg)</label><input type="number" step="0.1" inputmode="decimal" name="weight_kg" value="${d.weight_kg ?? ''}"></div>
+      </div>
     </div>
-    <label>Chip eller ID nummer</label><input name="chip" value="${esc(d.chip || '')}">
-    <label>Belöningar, bäst först</label><textarea name="rewards" placeholder="t.ex. 1. kamp med trasa 2. korv 3. torrfoder">${esc(d.rewards || '')}</textarea>
-    <label>MH eller BPH, mentalitet</label><textarea name="mentality" placeholder="Resultat och egna iakttagelser">${esc(d.mentality || '')}</textarea>
-    <label>Övrigt</label><textarea name="notes">${esc(d.notes || '')}</textarea>
-    ${id ? `<label class="row" style="color:var(--ink)"><input type="checkbox" name="archived" ${d.archived ? 'checked' : ''}> Arkivera (döljs i listor)</label>` : ''}
-    <div class="btns"><button class="btn">Spara</button>${id ? '<button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div>
+
+    <h2>Grenar ni tränar</h2>
+    <div class="card"><p class="small muted" style="margin-top:0">Bara de här grenarna visas när du loggar och planerar pass för hunden.</p>
+      ${Object.entries(CATS).map(([c, n]) => `<div class="cat">${n}</div><div class="tiles">${state.disciplines.filter(x => x.category === c)
+        .map(x => `<button type="button" class="tile ${chosen.has(x.id) ? 'on' : ''}" data-disc="${x.id}"><span class="ic">${discIcon(x.id)}</span><span class="nm">${esc(shortDisc(x.id))}</span></button>`).join('')}</div>`).join('')}
+    </div>
+
+    <details class="box"><summary><span>Mer om hunden</span></summary>
+      <label>Chip eller ID nummer</label><input name="chip" value="${esc(d.chip || '')}">
+      <label>Belöningar, bäst först</label><textarea name="rewards" placeholder="1. kamp 2. korv 3. torrfoder">${esc(d.rewards || '')}</textarea>
+      <label>MH eller BPH, mentalitet</label><textarea name="mentality">${esc(d.mentality || '')}</textarea>
+      <label>Övrigt</label><textarea name="notes">${esc(d.notes || '')}</textarea>
+      ${id ? `<label class="check"><input type="checkbox" name="archived" ${d.archived ? 'checked' : ''}> Arkivera hunden</label>` : ''}
+    </details>
+    <div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn secondary" id="cancel">Avbryt</button>' : ''}</div>
+    ${id ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort hunden</button></div>' : ''}
   </form>`;
+  $$('.tile[data-disc]', app).forEach(t => t.onclick = () => {
+    const k = t.dataset.disc; chosen.has(k) ? chosen.delete(k) : chosen.add(k); t.classList.toggle('on', chosen.has(k)); });
+  $('#photo', app).onchange = e => {
+    photoFile = e.target.files[0]; if (!photoFile) return;
+    $('#av', app).innerHTML = `<img class="avatar" style="width:72px;height:72px" src="${URL.createObjectURL(photoFile)}">`;
+  };
+  const c = $('#cancel', app); if (c) c.onclick = () => history.back();
   $('#f', app).onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);
     const row = { name: f.get('name').trim(), breed: f.get('breed') || null, birth_date: f.get('birth_date') || null,
       sex: f.get('sex') || null, weight_kg: f.get('weight_kg') ? +f.get('weight_kg') : null, chip: f.get('chip') || null,
       rewards: f.get('rewards') || null, mentality: f.get('mentality') || null, notes: f.get('notes') || null,
-      archived: id ? f.get('archived') === 'on' : false };
+      archived: id ? f.get('archived') === 'on' : false, disciplines: [...chosen] };
+    const btn = $('.savebar .btn', app); btn.disabled = true;
     const r = id ? await sb.from('dogs').update(row).eq('id', id).select().single()
                  : await sb.from('dogs').insert({ ...row, owner_id: state.user.id }).select().single();
-    if (r.error) return toast(friendlyError(r.error));
+    if (r.error) { btn.disabled = false; return toast(friendlyError(r.error)); }
+    if (photoFile) { try { await uploadDogPhoto(r.data.id, photoFile); } catch (err) { toast('Bilden kunde inte sparas: ' + friendlyError(err), 4000); } }
     await reloadDogs(); toast('Sparat');
     location.hash = `#/hundar/${r.data.id}`;
   };
@@ -56,139 +85,155 @@ export function viewDogForm(app, id) {
   };
 }
 
-export async function viewDog(app, id) {
+export async function viewDog(app, id, tabArg) {
   const d = state.dogs.find(x => x.id === id);
   if (!d) { app.innerHTML = '<div class="empty">Hunden hittades inte.</div>'; return; }
   setTitle(d.name, true);
+  const tab = tabArg || new URLSearchParams(location.hash.split('?')[1] || '').get('flik') || 'niva';
   const since = new Date(Date.now() - 56 * 864e5).toISOString();
   const [prog, goals, health, sess] = await Promise.all([
     sb.from('dog_progress').select('*').eq('dog_id', id),
     sb.from('goals').select('*').eq('dog_id', id).order('done').order('target_date', { nullsFirst: false }),
     sb.from('health_events').select('*').eq('dog_id', id).order('date', { ascending: false }).limit(30),
-    sb.from('sessions').select('id, date, stress, status, session_exercises(behavior_id, trials)').eq('dog_id', id).eq('status', 'genomford').gte('date', since).order('date'),
+    sb.from('sessions').select('id, date, status, session_exercises(behavior_id, trials)').eq('dog_id', id).eq('status', 'genomford').gte('date', since).order('date'),
   ]);
   const sessions = sess.data || [];
-  // pass per vecka, 8 veckor
-  const weeks = Array.from({ length: 8 }, (_, i) => ({ start: Date.now() - (8 - i) * 7 * 864e5, n: 0, stress: [] }));
-  for (const s of sessions) { const t = new Date(s.date).getTime(); const w = weeks.find(w => t >= w.start && t < w.start + 7 * 864e5); if (w) { w.n++; if (s.stress) w.stress.push(s.stress); } }
-  const maxN = Math.max(1, ...weeks.map(w => w.n));
-  const bar = weeks.map((w, i) => `<rect x="${i * 12.5 + 1.5}" y="${100 - w.n / maxN * 90}" width="9.5" height="${w.n / maxN * 90}" rx="1.5" fill="#4e7a5f"><title>${w.n} pass</title></rect>
-    <text x="${i * 12.5 + 6.25}" y="${96 - w.n / maxN * 90}" font-size="6" text-anchor="middle" fill="#1f2a24">${w.n || ''}</text>`).join('');
-  // lyckandegrad per beteende senaste 8 veckorna
+  const weekAgo = Date.now() - 7 * 864e5;
+  const allTrials = sessions.flatMap(s => s.session_exercises.flatMap(e => e.trials || []));
   const per = {};
   for (const s of sessions) for (const e of s.session_exercises) if (e.behavior_id) (per[e.behavior_id] ||= []).push(...(e.trials || []));
-  const progRows = (prog.data || []).map(p => ({ ...p, b: behavior(p.behavior_id) })).filter(p => p.b)
-    .sort((a, b) => discName(a.b.discipline_id).localeCompare(discName(b.b.discipline_id), 'sv'));
+  const progMap = Object.fromEntries((prog.data || []).map(p => [p.behavior_id, p.level]));
+  const discs = d.disciplines?.length ? d.disciplines : [];
+  const r = rate(allTrials);
 
   app.innerHTML = `
-    <div class="card">
-      <div class="row between"><div><strong>${esc(d.name)}</strong><div class="small muted">${esc([d.breed, age(d.birth_date), d.sex].filter(Boolean).join(' · '))}</div></div>
+    <div class="hero"><div class="row">${dogAvatar(d, 60)}<div class="grow"><div class="hi">${esc(d.name)}</div>
+      <div class="sub">${esc([d.breed, age(d.birth_date), d.sex].filter(Boolean).join(' · '))}</div></div>
       <a class="btn small secondary" href="#/hundar/${id}/andra">Ändra</a></div>
-      ${d.rewards ? `<h3>Belöningar</h3><div class="small">${nl2br(d.rewards)}</div>` : ''}
-      ${d.mentality ? `<h3>Mentalitet</h3><div class="small">${nl2br(d.mentality)}</div>` : ''}
-    </div>
-    <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Nytt pass</a><a class="btn secondary" href="#/pass?hund=${id}">Alla pass</a><a class="btn secondary" href="#/planer?hund=${id}">Planer</a></div>
+      <div class="stats"><div class="stat"><b>${sessions.filter(s => new Date(s.date) > weekAgo).length}</b><span>pass i veckan</span></div>
+        <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
+        <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
+    <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
+    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
+      .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <div id="db"></div>`;
+  $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
+  const body = $('#db', app);
 
-    <h2>Pass per vecka</h2>
-    <div class="card"><svg class="chart" viewBox="0 0 100 104">${bar}</svg>
-      <div class="small muted">Senaste 8 veckorna, ${sessions.length} pass.</div></div>
-
-    <h2>Nivåer</h2>
-    ${progRows.length ? `<div class="card">${progRows.map(p => {
-      const r = rate(per[p.behavior_id]); const max = p.b.levels.length || 1;
-      const cur = p.b.levels.find(l => l.nr === p.level);
-      return `<div class="list-item"><div class="grow"><div class="row between"><strong class="small">${esc(p.b.name)}</strong>
-        <span class="small">${p.level}/${max}${r !== null ? ` · ${r} %` : ''}</span></div>
-        <div class="bar"><i style="width:${Math.round(p.level / max * 100)}%"></i></div>
-        <div class="small muted">${esc(discName(p.b.discipline_id))}${cur ? ': ' + esc(cur.text) : ''}</div></div></div>`;
-    }).join('')}</div>` : '<p class="muted small">Nivåer sparas när du loggar övningar från biblioteket och väljer höj, stanna eller sänk.</p>'}
-
-    <h2>Mål</h2>
-    <div class="card" id="goals">${(goals.data || []).map(g => `<label class="row" style="color:var(--ink)"><input type="checkbox" data-g="${g.id}" ${g.done ? 'checked' : ''}>
-      <span class="grow" style="${g.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(g.title)}${g.target_date ? ` <span class="small muted">${fmtDate(g.target_date)}</span>` : ''}</span>
-      <button class="btn ghost small" data-delg="${g.id}">✕</button></label>`).join('') || '<p class="muted small">Inga mål.</p>'}
-      <form id="gform" class="row" style="margin-top:.5rem"><input name="t" placeholder="Nytt mål, t.ex. Godkänd i lägre klass spår" class="grow"><input type="date" name="d" style="width:9.5rem"><button class="btn small">＋</button></form></div>
-
-    <h2>Hälsa</h2>
-    <div class="card">
-      ${(health.data || []).map(h => `<div class="list-item"><div class="grow"><strong class="small">${esc(HK[h.kind] || h.kind)}</strong>
-        <span class="small muted">${fmtDate(h.date)}${h.value != null ? ' · ' + h.value + (h.kind === 'vikt' ? ' kg' : '') : ''}</span>
-        ${h.notes ? `<div class="small">${esc(h.notes)}</div>` : ''}</div><button class="btn ghost small" data-delh="${h.id}">✕</button></div>`).join('') || '<p class="muted small">Inga anteckningar.</p>'}
-      <button class="btn secondary small" id="addH" style="margin-top:.5rem">＋ Ny anteckning</button></div>`;
-
-  $$('#goals input[type=checkbox]', app).forEach(c => c.onchange = async () => {
-    await sb.from('goals').update({ done: c.checked }).eq('id', c.dataset.g); viewDog(app, id); });
-  $$('[data-delg]', app).forEach(b => b.onclick = async e => { e.preventDefault();
-    if (await confirmBox('Ta bort målet?', 'Ta bort')) { await sb.from('goals').delete().eq('id', b.dataset.delg); viewDog(app, id); } });
-  $('#gform', app).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
-    if (!f.get('t').trim()) return;
-    const r = await sb.from('goals').insert({ dog_id: id, title: f.get('t').trim(), target_date: f.get('d') || null });
-    if (r.error) return toast(friendlyError(r.error)); viewDog(app, id); };
-  $$('[data-delh]', app).forEach(b => b.onclick = async () => {
-    if (await confirmBox('Ta bort anteckningen?', 'Ta bort')) { await sb.from('health_events').delete().eq('id', b.dataset.delh); viewDog(app, id); } });
-  $('#addH', app).onclick = () => openModal(`<h2>Hälsa</h2><form id="hf">
-      <label>Typ</label><select name="kind">${Object.entries(HK).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
-      <div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${todayISO()}"></div>
-      <div><label>Värde (t.ex. vikt)</label><input type="number" step="0.1" name="value" inputmode="decimal"></div></div>
-      <label>Anteckning</label><textarea name="notes"></textarea>
-      <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="hc">Avbryt</button></div></form>`, s => {
-    $('#hc', s).onclick = closeModal;
-    $('#hf', s).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
-      const r = await sb.from('health_events').insert({ dog_id: id, kind: f.get('kind'), date: f.get('date'), value: f.get('value') ? +f.get('value') : null, notes: f.get('notes') || null });
-      if (r.error) return toast(friendlyError(r.error));
-      if (f.get('kind') === 'vikt' && f.get('value')) { await sb.from('dogs').update({ weight_kg: +f.get('value') }).eq('id', id); await reloadDogs(); }
-      closeModal(); viewDog(app, id); };
-  });
+  if (tab === 'niva') {
+    if (!discs.length) { body.innerHTML = `<div class="card center"><p>Välj vilka grenar ${esc(d.name)} tränar, så visas övningar och nivåer här.</p><a class="btn" href="#/hundar/${id}/andra">Välj grenar</a></div>`; return; }
+    body.innerHTML = discs.map(dc => {
+      const bs = state.behaviors.filter(b => b.discipline_id === dc);
+      return `<h2>${discIcon(dc)} ${esc(shortDisc(dc))}</h2><div class="list">${bs.map(b => {
+        const lv = progMap[b.id] || 0, max = b.levels.length || 1, rr = rate(per[b.id]);
+        const cur = b.levels.find(l => l.nr === Math.max(lv, 1));
+        return `<div class="item"><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b>
+          <span class="small muted">${lv ? `Nivå ${lv}/${max}` : 'Ej påbörjad'}${rr !== null ? ` · ${rr}%` : ''}</span></div>
+          <div class="bar"><i style="width:${Math.round(lv / max * 100)}%"></i></div>
+          <div class="sub">${esc(cur?.text || '')}</div></div></div>`;
+      }).join('') || '<div class="item muted small">Inga övningar ännu.</div>'}</div>`;
+    }).join('');
+    return;
+  }
+  if (tab === 'mal') {
+    body.innerHTML = `<div class="list">${(goals.data || []).map(g => `<label class="item" style="margin:0;font-weight:400;font-size:15px;color:var(--ink)">
+        <input type="checkbox" data-g="${g.id}" ${g.done ? 'checked' : ''}>
+        <span class="grow" style="${g.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(g.title)}
+        ${g.target_date ? `<span class="sub" style="display:block">${fmtDate(g.target_date)}</span>` : ''}</span>
+        <button class="btn ghost small" data-delg="${g.id}">✕</button></label>`).join('') || '<div class="item muted small">Inga mål ännu.</div>'}</div>
+      <form id="gform" class="card"><label style="margin-top:0">Nytt mål</label><input name="t" placeholder="t.ex. Godkänd anlagsklass viltspår">
+        <div class="grid2"><div><label>Senast</label><input type="date" name="d"></div><div><label>&nbsp;</label><button class="btn block">Lägg till</button></div></div></form>`;
+    $$('input[data-g]', body).forEach(c => c.onchange = async () => { await sb.from('goals').update({ done: c.checked }).eq('id', c.dataset.g); viewDog(app, id, 'mal'); });
+    $$('[data-delg]', body).forEach(b => b.onclick = async e => { e.preventDefault();
+      if (await confirmBox('Ta bort målet?', 'Ta bort')) { await sb.from('goals').delete().eq('id', b.dataset.delg); viewDog(app, id, 'mal'); } });
+    $('#gform', body).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
+      if (!f.get('t').trim()) return;
+      const rr = await sb.from('goals').insert({ dog_id: id, title: f.get('t').trim(), target_date: f.get('d') || null });
+      if (rr.error) return toast(friendlyError(rr.error)); viewDog(app, id, 'mal'); };
+    return;
+  }
+  if (tab === 'halsa') {
+    body.innerHTML = `<div class="list">${(health.data || []).map(h => `<div class="item"><span class="ico">${HI[h.kind] || '📝'}</span><div class="grow"><b class="small">${esc(HK[h.kind] || h.kind)}</b>
+        <div class="sub">${fmtDate(h.date)}${h.value != null ? ' · ' + h.value + (h.kind === 'vikt' ? ' kg' : '') : ''}${h.notes ? ' · ' + esc(h.notes) : ''}</div></div>
+        <button class="btn ghost small" data-delh="${h.id}">✕</button></div>`).join('') || '<div class="item muted small">Inga anteckningar.</div>'}</div>
+      <div class="btns"><button class="btn secondary" id="addH">＋ Ny anteckning</button></div>`;
+    $$('[data-delh]', body).forEach(b => b.onclick = async () => {
+      if (await confirmBox('Ta bort anteckningen?', 'Ta bort')) { await sb.from('health_events').delete().eq('id', b.dataset.delh); viewDog(app, id, 'halsa'); } });
+    $('#addH', body).onclick = () => openModal(`<h2>Hälsa</h2><form id="hf">
+        <label>Typ</label><select name="kind">${Object.entries(HK).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${todayISO()}"></div>
+        <div><label>Värde (t.ex. vikt)</label><input type="number" step="0.1" name="value" inputmode="decimal"></div></div>
+        <label>Anteckning</label><textarea name="notes"></textarea>
+        <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="hc">Avbryt</button></div></form>`, s => {
+      $('#hc', s).onclick = closeModal;
+      $('#hf', s).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
+        const rr = await sb.from('health_events').insert({ dog_id: id, kind: f.get('kind'), date: f.get('date'), value: f.get('value') ? +f.get('value') : null, notes: f.get('notes') || null });
+        if (rr.error) return toast(friendlyError(rr.error));
+        if (f.get('kind') === 'vikt' && f.get('value')) { await sb.from('dogs').update({ weight_kg: +f.get('value') }).eq('id', id); await reloadDogs(); }
+        closeModal(); viewDog(app, id, 'halsa'); };
+    });
+    return;
+  }
+  body.innerHTML = `<div class="list">
+      ${row('Grenar', discs.map(shortDisc).join(', ') || 'Inga valda')}
+      ${row('Vikt', d.weight_kg ? d.weight_kg + ' kg' : '')}
+      ${row('Chip', d.chip)}
+      ${row('Belöningar', d.rewards)}
+      ${row('Mentalitet', d.mentality)}
+      ${row('Övrigt', d.notes)}</div>
+    <div class="btns"><a class="btn secondary" href="#/pass?hund=${id}">Alla pass</a><a class="btn secondary" href="#/planer?hund=${id}">Planer</a></div>`;
 }
+const row = (k, v) => v ? `<div class="item"><div class="grow"><div class="sub">${k}</div><div>${nl2br(v)}</div></div></div>` : '';
 const HK = { vikt: 'Vikt', skada: 'Skada eller hälta', lop: 'Löp', vaccination: 'Vaccination', veterinar: 'Veterinärbesök', avmaskning: 'Avmaskning', ovrigt: 'Övrigt' };
+const HI = { vikt: '⚖️', skada: '🩹', lop: '🔴', vaccination: '💉', veterinar: '🩺', avmaskning: '💊', ovrigt: '📝' };
 
 // ============ bibliotek ============
 export function viewLibrary(app, params) {
-  setTitle('Bibliotek', true);
   const disc = params.get('gren');
-  const cats = { vardag: 'Vardag', sport: 'Sport', bruks: 'Bruks och IGP', jakt: 'Jakt', ovrigt: 'Övrigt' };
   if (!disc) {
-    app.innerHTML = `<p class="small muted">Varje övning har en nivåstege. Appen föreslår när hunden ska upp eller ner en nivå.</p>
-      <div class="btns"><a class="btn" href="#/bibliotek/ny">＋ Egen övning</a></div>
-      ${Object.entries(cats).map(([c, n]) => `<h2>${n}</h2>${state.disciplines.filter(d => d.category === c).map(d => {
+    setTitle('Bibliotek', true);
+    app.innerHTML = `${Object.entries(CATS).map(([c, n]) => `<div class="cat">${n}</div><div class="tiles">${state.disciplines.filter(d => d.category === c).map(d => {
         const cnt = state.behaviors.filter(b => b.discipline_id === d.id).length;
-        return `<div class="card link" data-d="${d.id}"><div class="row between"><strong>${esc(d.name)}</strong><span class="small muted">${cnt} övningar</span></div>
-          ${d.classes?.length ? `<div class="small muted">${esc(d.classes.join(', '))}</div>` : ''}</div>`;
-      }).join('')}`).join('')}`;
-    $$('.card[data-d]', app).forEach(c => c.onclick = () => { location.hash = `#/bibliotek?gren=${c.dataset.d}`; });
+        return `<button class="tile" data-d="${d.id}"><span class="ic">${discIcon(d.id)}</span><span class="nm">${esc(shortDisc(d.id))}</span><span class="ct">${cnt} övningar</span></button>`;
+      }).join('')}</div>`).join('')}
+      <div class="btns" style="margin-top:14px"><a class="btn secondary" href="#/bibliotek/ny">＋ Egen övning</a></div>`;
+    $$('.tile[data-d]', app).forEach(c => c.onclick = () => { location.hash = `#/bibliotek?gren=${c.dataset.d}`; });
     return;
   }
-  setTitle(discName(disc), true);
+  const dd = state.disciplines.find(x => x.id === disc);
+  setTitle(`${discIcon(disc)} ${shortDisc(disc)}`, true);
   const list = state.behaviors.filter(b => b.discipline_id === disc);
-  app.innerHTML = `<div class="btns"><a class="btn secondary" href="#/bibliotek/ny?gren=${disc}">＋ Egen övning i grenen</a></div>
-    ${list.map(b => `<div class="card"><div class="row between"><strong>${esc(b.name)}</strong>${b.owner_id ? `<a class="btn ghost small" href="#/bibliotek/${b.id}">Ändra</a>` : ''}</div>
+  app.innerHTML = `${dd?.classes?.length ? `<div class="chips">${dd.classes.map(c => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : ''}
+    ${list.map(b => `<details class="box"><summary><span><b>${esc(b.name)}</b> <span class="muted small">${b.levels.length} nivåer</span></span></summary>
       ${b.description ? `<div class="small">${esc(b.description)}</div>` : ''}
       ${b.technique ? `<div class="small muted">Teknik: ${esc(b.technique)}</div>` : ''}
-      <ol class="small" style="margin:.4rem 0 0;padding-left:1.2rem">${b.levels.map(l => `<li>${esc(l.text)}</li>`).join('')}</ol></div>`).join('') || '<div class="empty">Inga övningar ännu.</div>'}`;
+      <ul class="ladder">${b.levels.map(l => `<li><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>
+      ${b.owner_id ? `<div class="btns" style="margin-top:8px"><a class="btn secondary small" href="#/bibliotek/${b.id}">Ändra</a></div>` : ''}</details>`).join('') || '<div class="empty">Inga övningar ännu.</div>'}
+    <div class="btns"><a class="btn secondary" href="#/bibliotek/ny?gren=${disc}">＋ Egen övning i grenen</a></div>`;
 }
 
 export function viewBehaviorForm(app, id, params) {
   const b = id ? behavior(id) : { discipline_id: params.get('gren') || 'vardag', levels: [] };
   if (id && (!b || b.owner_id !== state.user.id)) { app.innerHTML = '<div class="empty">Övningen kan inte ändras.</div>'; return; }
   setTitle(id ? 'Ändra övning' : 'Egen övning', true);
-  app.innerHTML = `<form id="f" class="card">
-    <label>Gren</label><select name="d">${state.disciplines.map(d => `<option value="${d.id}" ${d.id === b.discipline_id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
+  app.innerHTML = `<form id="f"><div class="card">
+    <label style="margin-top:0">Gren</label><select name="d">${state.disciplines.map(d => `<option value="${d.id}" ${d.id === b.discipline_id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
     <label>Namn</label><input name="name" required value="${esc(b.name || '')}">
     <label>Beskrivning</label><textarea name="desc">${esc(b.description || '')}</textarea>
-    <label>Teknik</label><input name="tech" value="${esc(b.technique || '')}" placeholder="t.ex. formning, target, kedja baklänges">
-    <label>Nivåer, en per rad, lättast först</label><textarea name="levels" style="min-height:8rem" placeholder="Inomhus utan störning&#10;Gården&#10;Ny plats med störning">${esc(b.levels.map(l => l.text).join('\n'))}</textarea>
-    <div class="btns"><button class="btn">Spara</button>${id ? '<button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div></form>`;
+    <label>Teknik</label><input name="tech" value="${esc(b.technique || '')}" placeholder="formning, target, kedja baklänges">
+    <label>Nivåer, en per rad, lättast först</label><textarea name="levels" style="min-height:130px" placeholder="Inomhus utan störning&#10;Gården&#10;Ny plats med störning">${esc(b.levels.map(l => l.text).join('\n'))}</textarea>
+    </div><div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div></form>`;
   $('#f', app).onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const levels = f.get('levels').split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ nr: i + 1, text: t }));
     if (!levels.length) return toast('Ange minst en nivå');
-    const row = { discipline_id: f.get('d'), name: f.get('name').trim(), description: f.get('desc') || null, technique: f.get('tech') || null, levels };
-    const r = id ? await sb.from('behaviors').update(row).eq('id', id) : await sb.from('behaviors').insert({ ...row, owner_id: state.user.id });
+    const rw = { discipline_id: f.get('d'), name: f.get('name').trim(), description: f.get('desc') || null, technique: f.get('tech') || null, levels };
+    const r = id ? await sb.from('behaviors').update(rw).eq('id', id) : await sb.from('behaviors').insert({ ...rw, owner_id: state.user.id });
     if (r.error) return toast(friendlyError(r.error));
-    await reloadBehaviors(); toast('Sparat'); location.hash = `#/bibliotek?gren=${row.discipline_id}`;
+    await reloadBehaviors(); toast('Sparat'); location.hash = `#/bibliotek?gren=${rw.discipline_id}`;
   };
   if (id) $('#del', app).onclick = async () => {
-    if (!await confirmBox('Ta bort övningen? Loggade pass behåller namnet men tappar kopplingen.', 'Ta bort')) return;
+    if (!await confirmBox('Ta bort övningen? Loggade pass behåller namnet.', 'Ta bort')) return;
     const r = await sb.from('behaviors').delete().eq('id', id);
     if (r.error) return toast(friendlyError(r.error));
     await reloadBehaviors(); location.hash = `#/bibliotek?gren=${b.discipline_id}`;
@@ -204,58 +249,60 @@ export async function viewPlans(app, params) {
   let q = sb.from('plans').select('*').eq('owner_id', state.user.id).order('start_date', { ascending: false });
   if (dogF) q = q.eq('dog_id', dogF);
   const { data, error } = await q;
-  if (error) { app.innerHTML = `<p>${esc(friendlyError(error))}</p>`; return; }
-  app.innerHTML = `<p class="small muted">En plan samlar en period med mål, fokusövningar och antal pass per vecka. Appen kan lägga ut planerade pass åt dig.</p>
-    <div class="btns"><a class="btn" href="#/planer/ny${dogF ? '?hund=' + dogF : ''}">＋ Ny plan</a></div>
-    ${data.map(p => `<div class="card link" data-id="${p.id}"><div class="row between"><strong>${esc(p.title)}</strong><span class="pill">${esc(PHASE[p.phase] || '')}</span></div>
-      <div class="small muted">${esc(state.dogs.find(d => d.id === p.dog_id)?.name || '')} · ${p.start_date ? fmtDate(p.start_date) : ''}${p.end_date ? ' till ' + fmtDate(p.end_date) : ''} · ${p.sessions_per_week || '?'} pass/vecka</div></div>`).join('') || '<div class="empty">Inga planer ännu.</div>'}`;
-  $$('.card[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/planer/${c.dataset.id}`; });
+  if (error) { app.innerHTML = `<div class="empty">${esc(friendlyError(error))}</div>`; return; }
+  app.innerHTML = `<div class="btns"><a class="btn" href="#/planer/ny${dogF ? '?hund=' + dogF : ''}">＋ Ny plan</a></div>
+    ${data.length ? `<div class="list">${data.map(p => { const dg = state.dogs.find(d => d.id === p.dog_id);
+      return `<div class="item link" data-id="${p.id}">${dogAvatar(dg, 40)}<div class="grow"><b>${esc(p.title)}</b>
+      <div class="sub">${esc(PHASE[p.phase] || '')} · ${p.sessions_per_week || '?'} pass/vecka${p.start_date ? ' · från ' + fmtDate(p.start_date) : ''}</div></div><span class="chev">›</span></div>`; }).join('')}</div>`
+      : '<div class="empty">En plan samlar fokusövningar och antal pass per vecka. Appen kan sedan lägga ut planerade pass åt dig.</div>'}`;
+  $$('[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/planer/${c.dataset.id}`; });
 }
 
 export async function viewPlanForm(app, id, params) {
   let p = { dog_id: params.get('hund') || activeDogs()[0]?.id, phase: 'grund', start_date: todayISO(), sessions_per_week: 3, focus: [] };
   if (id) { const r = await sb.from('plans').select('*').eq('id', id).maybeSingle(); if (!r.data) { app.innerHTML = '<div class="empty">Planen hittades inte.</div>'; return; } p = r.data; }
   if (!activeDogs().length) { app.innerHTML = '<div class="empty">Lägg till en hund först.</div>'; return; }
-  setTitle(id ? 'Ändra plan' : 'Ny plan', true);
-  app.innerHTML = `<form id="f" class="card">
-    <label>Hund</label><select name="dog">${activeDogs().map(d => `<option value="${d.id}" ${d.id === p.dog_id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select>
-    <label>Namn på planen</label><input name="title" required value="${esc(p.title || '')}" placeholder="t.ex. Inför viltspår anlagsklass">
-    <div class="grid2">
-      <div><label>Fas</label><select name="phase">${Object.entries(PHASE).map(([k, v]) => `<option value="${k}" ${p.phase === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-      <div><label>Pass per vecka</label><input type="number" name="spw" min="1" max="14" value="${p.sessions_per_week || 3}"></div>
-      <div><label>Start</label><input type="date" name="start" value="${p.start_date || ''}"></div>
-      <div><label>Slut</label><input type="date" name="end" value="${p.end_date || ''}"></div>
-    </div>
-    <label>Fokusövningar</label>
-    <div id="focus">${p.focus.map(fid => `<span class="pill green" data-f="${fid}">${esc(behavior(fid)?.name || '?')} ✕</span>`).join('')}</div>
-    <button type="button" class="btn secondary small" id="addF">＋ Välj övningar</button>
-    <label>Anteckningar</label><textarea name="notes">${esc(p.notes || '')}</textarea>
-    <div class="btns"><button class="btn">Spara</button>${id ? '<button type="button" class="btn secondary" id="week">Lägg ut kommande vecka</button><button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div></form>`;
+  setTitle(id ? 'Plan' : 'Ny plan', true);
   let focus = [...p.focus];
-  const drawFocus = () => { $('#focus', app).innerHTML = focus.map(fid => `<span class="pill green" data-f="${fid}" style="cursor:pointer">${esc(behavior(fid)?.name || '?')} ✕</span>`).join('');
-    $$('#focus [data-f]', app).forEach(x => x.onclick = () => { focus = focus.filter(f => f !== x.dataset.f); drawFocus(); }); };
-  drawFocus();
-  $('#addF', app).onclick = () => openModal(`<h2>Fokusövningar</h2>${state.disciplines.map(d => {
-      const l = state.behaviors.filter(b => b.discipline_id === d.id); if (!l.length) return '';
-      return `<details><summary>${esc(d.name)}</summary>${l.map(b => `<label class="row small" style="color:var(--ink)"><input type="checkbox" value="${b.id}" ${focus.includes(b.id) ? 'checked' : ''}> ${esc(b.name)}</label>`).join('')}</details>`;
-    }).join('')}<div class="btns"><button class="btn" id="ok">Klar</button></div>`, s => {
-    $('#ok', s).onclick = () => { focus = $$('input:checked', s).map(i => i.value); closeModal(); drawFocus(); };
-  });
-  $('#f', app).onsubmit = async e => {
-    e.preventDefault(); const f = new FormData(e.target);
-    const row = { dog_id: f.get('dog'), title: f.get('title').trim(), phase: f.get('phase'), sessions_per_week: +f.get('spw') || 3,
-      start_date: f.get('start') || null, end_date: f.get('end') || null, notes: f.get('notes') || null, focus };
-    const r = id ? await sb.from('plans').update(row).eq('id', id).select().single() : await sb.from('plans').insert({ ...row, owner_id: state.user.id }).select().single();
-    if (r.error) return toast(friendlyError(r.error));
-    toast('Sparat'); location.hash = `#/planer/${r.data.id}`;
+  const keep = () => { const f = $('#f', app); if (!f) return; const d = new FormData(f);
+    Object.assign(p, { title: (d.get('title') || '').trim(), phase: d.get('phase'), sessions_per_week: +d.get('spw') || 3, start_date: d.get('start') || null, end_date: d.get('end') || null, notes: d.get('notes') || null }); };
+  const draw = () => {
+    const dog = state.dogs.find(d => d.id === p.dog_id);
+    const discs = dog?.disciplines?.length ? dog.disciplines : state.disciplines.map(d => d.id);
+    app.innerHTML = `<form id="f"><div class="card">
+      <label style="margin-top:0">Hund</label><div class="chips">${activeDogs().map(d => `<button type="button" class="chip ${d.id === p.dog_id ? 'on' : ''}" data-dog="${d.id}">${dogAvatar(d, 26)}${esc(d.name)}</button>`).join('')}</div>
+      <label>Namn på planen</label><input name="title" required value="${esc(p.title || '')}" placeholder="t.ex. Inför viltspår anlagsklass">
+      <div class="grid2">
+        <div><label>Fas</label><select name="phase">${Object.entries(PHASE).map(([k, v]) => `<option value="${k}" ${p.phase === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div><label>Pass per vecka</label><input type="number" name="spw" min="1" max="14" value="${p.sessions_per_week || 3}"></div>
+        <div><label>Start</label><input type="date" name="start" value="${p.start_date || ''}"></div>
+        <div><label>Slut</label><input type="date" name="end" value="${p.end_date || ''}"></div>
+      </div></div>
+      <h2>Fokusövningar</h2>
+      ${discs.map(dc => { const bs = state.behaviors.filter(b => b.discipline_id === dc); if (!bs.length) return '';
+        return `<div class="cat">${discIcon(dc)} ${esc(shortDisc(dc))}</div><div class="list">${bs.map(b => `<label class="item" style="margin:0;font-weight:400;font-size:15px;color:var(--ink)">
+          <input type="checkbox" value="${b.id}" class="foc" ${focus.includes(b.id) ? 'checked' : ''}><span class="grow">${esc(b.name)}</span></label>`).join('')}</div>`; }).join('')}
+      <h2>Anteckningar</h2><textarea name="notes">${esc(p.notes || '')}</textarea>
+      <div class="savebar"><button class="btn">Spara plan</button>${id ? '<button type="button" class="btn secondary" id="week">Lägg ut vecka</button>' : ''}</div>
+      ${id ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort planen</button></div>' : ''}</form>`;
+    $$('[data-dog]', app).forEach(b => b.onclick = () => { keep(); p.dog_id = b.dataset.dog; draw(); });
+    $$('.foc', app).forEach(c => c.onchange = () => { focus = $$('.foc:checked', app).map(x => x.value); });
+    $('#f', app).onsubmit = async e => {
+      e.preventDefault(); keep();
+      const rw = { dog_id: p.dog_id, title: p.title, phase: p.phase, sessions_per_week: p.sessions_per_week, start_date: p.start_date, end_date: p.end_date, notes: p.notes, focus };
+      const r = id ? await sb.from('plans').update(rw).eq('id', id).select().single() : await sb.from('plans').insert({ ...rw, owner_id: state.user.id }).select().single();
+      if (r.error) return toast(friendlyError(r.error));
+      toast('Sparat'); location.hash = `#/planer/${r.data.id}`;
+    };
+    if (id) {
+      $('#del', app).onclick = async () => { if (await confirmBox('Ta bort planen? Passen finns kvar.', 'Ta bort')) { await sb.from('plans').delete().eq('id', id); location.hash = '#/planer'; } };
+      $('#week', app).onclick = () => { keep(); layOutWeek(p, focus); };
+    }
   };
-  if (id) {
-    $('#del', app).onclick = async () => { if (await confirmBox('Ta bort planen? Passen finns kvar.', 'Ta bort')) { await sb.from('plans').delete().eq('id', id); location.hash = '#/planer'; } };
-    $('#week', app).onclick = () => layOutWeek(p, focus);
-  }
+  draw();
 }
 
-// Lägger ut planerade pass jämnt över kommande 7 dagar, max 3 fokusövningar per pass, med vila mellan
+// Lägger ut planerade pass jämnt över kommande 7 dagar, max 3 fokusövningar per pass
 async function layOutWeek(p, focus) {
   if (!focus.length) return toast('Välj fokusövningar först');
   const n = Math.min(p.sessions_per_week || 3, 7);
@@ -266,7 +313,6 @@ async function layOutWeek(p, focus) {
     const d = new Date(); d.setDate(d.getDate() + 1 + Math.floor(i * step)); d.setHours(17, 0, 0, 0);
     const sid = crypto.randomUUID();
     sessions.push({ id: sid, owner_id: state.user.id, dog_id: p.dog_id, plan_id: p.id, status: 'planerad', date: d.toISOString() });
-    // rotera fokusövningarna
     const pick = [0, 1, 2].map(k => focus[(i * 2 + k) % focus.length]).filter((v, k, a) => a.indexOf(v) === k);
     pick.forEach((bid, pos) => exercises.push({ session_id: sid, behavior_id: bid, title: behavior(bid)?.name || '', level: lv[bid] || 1, trials: [], position: pos }));
   }

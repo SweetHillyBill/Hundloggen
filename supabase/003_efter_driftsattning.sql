@@ -55,3 +55,17 @@ create index if not exists group_messages_user_idx on public.group_messages(user
 create index if not exists session_exercises_behavior_idx on public.session_exercises(behavior_id);
 create index if not exists groups_created_by_idx on public.groups(created_by);
 create index if not exists group_events_created_by_idx on public.group_events(created_by);
+
+-- Hundbilder (lagring) och hundens grenar
+alter table public.dogs add column if not exists photo_url text;
+alter table public.dogs add column if not exists disciplines text[] not null default '{}';
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('hundbilder', 'hundbilder', true, 3145728, array['image/jpeg','image/png','image/webp'])
+on conflict (id) do nothing;
+create policy "hundbild ladda upp" on storage.objects for insert to authenticated
+  with check (bucket_id = 'hundbilder' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "hundbild ändra" on storage.objects for update to authenticated
+  using (bucket_id = 'hundbilder' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'hundbilder' and (storage.foldername(name))[1] = (select auth.uid())::text);
+create policy "hundbild ta bort" on storage.objects for delete to authenticated
+  using (bucket_id = 'hundbilder' and (storage.foldername(name))[1] = (select auth.uid())::text);

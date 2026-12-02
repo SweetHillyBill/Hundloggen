@@ -1,8 +1,8 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet } from './core.js';
+  confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet, discIcon, dogAvatar } from './core.js';
 import { sessionCard } from './pass.js';
 
-const STATUS = { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Kommer inte' };
+const STATUS = { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Kan inte' };
 
 // ============ lista ============
 export async function viewGroups(app, params) {
@@ -10,12 +10,12 @@ export async function viewGroups(app, params) {
   await reloadGroups();
   const unread = await unreadCounts();
   app.innerHTML = `
-    <div class="btns"><button class="btn" id="create">＋ Skapa grupp</button><button class="btn secondary" id="join">Gå med med kod</button></div>
-    ${state.groups.map(g => `<div class="card link" data-id="${g.id}"><div class="row between"><strong>${esc(g.name)}</strong>
-      ${unread[g.id] ? `<span class="pill orange">${unread[g.id]} nya</span>` : ''}</div>
-      <div class="small muted">${esc(g.description || '')}${g.role === 'admin' ? ' · Du är administratör' : ''}</div></div>`).join('')
-      || '<div class="empty">Du är inte med i någon grupp ännu. Skapa en egen eller be om en gruppkod.</div>'}`;
-  $$('.card[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/grupper/${c.dataset.id}`; });
+    <div class="btns"><button class="btn" id="create">＋ Ny grupp</button><button class="btn secondary" id="join">Gå med med kod</button></div>
+    ${state.groups.length ? `<div class="list">${state.groups.map(g => `<div class="item link" data-id="${g.id}"><span class="ico">👥</span><div class="grow"><b>${esc(g.name)}</b>
+      <div class="sub">${esc(g.description || (g.role === 'admin' ? 'Du är administratör' : 'Medlem'))}</div></div>
+      ${unread[g.id] ? `<span class="pill orange">${unread[g.id]} nya</span>` : '<span class="chev">›</span>'}</div>`).join('')}</div>`
+      : '<div class="card center small muted">Du är inte med i någon grupp ännu. Skapa en egen eller be om en gruppkod.</div>'}`;
+  $$('[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/grupper/${c.dataset.id}`; });
   $('#create', app).onclick = () => groupForm();
   $('#join', app).onclick = () => joinDialog(params.get('kod') || '');
   if (params.get('kod')) joinDialog(params.get('kod'));
@@ -73,7 +73,7 @@ export async function viewGroup(app, id, params) {
   setTitle(grp.name, true);
   const tab = params.get('flik') || 'chatt';
   app.innerHTML = `<div class="tabs" id="gt">
-    ${[['chatt', 'Chatt'], ['traffar', 'Träffar'], ['delat', 'Delade pass'], ['medlemmar', 'Medlemmar']]
+    ${[['chatt', 'Chatt'], ['traffar', 'Träffar'], ['delat', 'Delat'], ['medlemmar', 'Medlemmar']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div><div id="gbody"></div>`;
   $$('#gt button', app).forEach(b => b.onclick = () => { location.hash = `#/grupper/${id}?flik=${b.dataset.t}`; });
   const body = $('#gbody', app);
@@ -95,11 +95,11 @@ async function chat(el, g) {
   const draw = () => {
     let lastDay = '';
     box.innerHTML = msgs.map(m => {
-      const day = fmtDate(m.created_at); const sep = day !== lastDay ? `<div class="small muted center">${esc(day)}</div>` : ''; lastDay = day;
+      const day = fmtDate(m.created_at); const sep = day !== lastDay ? `<div class="daysep">${esc(day)}</div>` : ''; lastDay = day;
       const me = m.user_id === state.user.id;
       return `${sep}<div class="msg ${me ? 'me' : ''}" data-id="${m.id}">${me ? '' : `<div class="who">${esc(names[m.user_id] || 'Tidigare medlem')}</div>`}
         ${nl2br(m.body)}<div class="who" style="text-align:right">${fmtTime(m.created_at)}</div></div>`;
-    }).join('') || '<p class="muted small center">Inga meddelanden ännu. Säg hej!</p>';
+    }).join('') || '<div class="empty">Inga meddelanden ännu. Säg hej!</div>';
     window.scrollTo(0, document.body.scrollHeight);
     markSeen(g.id);
     $$('.msg.me', box).forEach(m => m.oncontextmenu = async e => { e.preventDefault();
@@ -144,24 +144,23 @@ async function events(el, g, subscribe = true) {
   const dogIds = [...new Set(ev.data.flatMap(e => e.event_signups.map(s => s.dog_id)).filter(Boolean))];
   const dogs = dogIds.length ? Object.fromEntries(((await sb.from('dogs').select('id, name').in('id', dogIds)).data || []).map(d => [d.id, d.name])) : {};
   const card = e => {
-    const mine = e.event_signups.find(s => s.user_id === state.user.id);
-    const coming = e.event_signups.filter(s => s.status === 'kommer');
+    const mine = e.event_signups.find(x => x.user_id === state.user.id);
+    const coming = e.event_signups.filter(x => x.status === 'kommer');
+    const maybe = e.event_signups.filter(x => x.status === 'kanske');
+    const t = new Date(e.starts_at);
     return `<div class="card" data-e="${e.id}">
-      <div class="row between"><strong>${esc(e.title)}</strong>${e.discipline_id ? `<span class="pill">${esc(discName(e.discipline_id))}</span>` : ''}</div>
-      <div class="small">${esc(fmtDate(e.starts_at, true))}${e.ends_at ? ' till ' + fmtTime(e.ends_at) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div>
-      ${e.description ? `<div class="small" style="margin-top:.3rem">${nl2br(e.description)}</div>` : ''}
-      <div class="small muted" style="margin-top:.4rem">${coming.length} kommer${e.max_participants ? ` av max ${e.max_participants}` : ''}:
-        ${coming.map(s => esc(names[s.user_id] || '') + (s.dog_id ? ` med ${esc(dogs[s.dog_id] || '')}` : '')).join(', ')}</div>
-      ${e.event_signups.filter(s => s.status === 'kanske').length ? `<div class="small muted">Kanske: ${e.event_signups.filter(s => s.status === 'kanske').map(s => esc(names[s.user_id] || '')).join(', ')}</div>` : ''}
-      <div class="btns">
-        ${Object.entries(STATUS).map(([k, v]) => `<button class="btn small ${mine?.status === k ? '' : 'secondary'}" data-s="${k}">${v}</button>`).join('')}
-        <a class="btn small secondary" href="#/pass/ny?traff=${e.id}">Logga mitt pass</a>
-        ${e.created_by === state.user.id || g.role === 'admin' ? '<button class="btn ghost small" data-edit>Ändra</button>' : ''}
-      </div></div>`;
+      <div class="row"><div class="when"><b>${t.getDate()}</b><span>${['sön','mån','tis','ons','tor','fre','lör'][t.getDay()]}</span></div>
+        <div class="grow"><b>${discIcon(e.discipline_id)} ${esc(e.title)}</b><div class="small muted">${fmtTime(e.starts_at)}${e.ends_at ? '–' + fmtTime(e.ends_at) : ''}${e.place ? ' · ' + esc(e.place) : ''}</div></div>
+        ${e.created_by === state.user.id || g.role === 'admin' ? '<button class="btn ghost small" data-edit>Ändra</button>' : ''}</div>
+      ${e.description ? `<div class="small" style="margin-top:8px">${nl2br(e.description)}</div>` : ''}
+      <div class="small" style="margin:8px 0"><b>${coming.length} kommer</b>${e.max_participants ? ` av ${e.max_participants}` : ''}${coming.length ? ': ' + coming.map(x => esc(names[x.user_id] || '') + (x.dog_id ? ` med ${esc(dogs[x.dog_id] || '')}` : '')).join(', ') : ''}
+        ${maybe.length ? `<div class="muted">Kanske: ${maybe.map(x => esc(names[x.user_id] || '')).join(', ')}</div>` : ''}</div>
+      <div class="decision">${Object.entries(STATUS).map(([k, v]) => `<button data-s="${k}" class="${mine?.status === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+      <a class="btn secondary small block" style="margin-top:8px" href="#/pass/ny?traff=${e.id}">Logga mitt pass från träffen</a></div>`;
   };
   el.innerHTML = `<div class="btns"><button class="btn" id="newE">＋ Planera träff</button></div>
-    ${up.map(card).join('') || '<div class="empty">Inga kommande träffar.</div>'}
-    ${past.length ? `<details><summary class="muted">Tidigare (${past.length})</summary>${past.map(card).join('')}</details>` : ''}`;
+    ${up.map(card).join('') || '<div class="card center small muted">Inga kommande träffar.</div>'}
+    ${past.length ? `<h2>Tidigare</h2>${past.map(card).join('')}` : ''}`;
   $('#newE', el).onclick = () => eventForm(g, null, () => events(el, g, false));
   $$('[data-e]', el).forEach(c => {
     const e = ev.data.find(x => x.id === c.dataset.e);
@@ -234,12 +233,12 @@ async function shared(el, g) {
     .eq('group_id', g.id).order('shared_at', { ascending: false }).limit(60);
   if (error) { el.innerHTML = esc(friendlyError(error)); return; }
   const rows = data.filter(r => r.sessions);
-  if (!rows.length) { el.innerHTML = '<div class="empty">Inga delade pass ännu. Dela ett pass från passets sida eller när du sparar det.</div>'; return; }
+  if (!rows.length) { el.innerHTML = '<div class="card center small muted">Inga delade pass ännu. Dela ett pass när du sparar det eller från passets sida.</div>'; return; }
   const names = await memberNames(g.id);
   const dogIds = [...new Set(rows.map(r => r.sessions.dog_id))];
   const dogs = Object.fromEntries(((await sb.from('dogs').select('id, name').in('id', dogIds)).data || []).map(d => [d.id, d.name]));
-  el.innerHTML = rows.map(r => sessionCard(r.sessions, `${names[r.sessions.owner_id] || ''} med ${dogs[r.sessions.dog_id] || ''}`)).join('');
-  $$('.card[data-id]', el).forEach(c => c.onclick = () => { location.hash = `#/pass/${c.dataset.id}`; });
+  el.innerHTML = `<div class="list">${rows.map(r => sessionCard(r.sessions, `${names[r.sessions.owner_id] || ''} med ${dogs[r.sessions.dog_id] || ''}`)).join('')}</div>`;
+  $$('[data-id]', el).forEach(c => c.onclick = () => { location.hash = `#/pass/${c.dataset.id}`; });
 }
 
 // ---------- medlemmar ----------
@@ -249,17 +248,17 @@ async function members(el, g) {
     sb.from('group_members').select('user_id, role, joined_at, profiles(display_name)').eq('group_id', g.id).order('joined_at'),
     isAdmin ? sb.from('group_invites').select('*').eq('group_id', g.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }) : { data: [] }]);
   const base = location.origin + location.pathname;
-  el.innerHTML = `<div class="card">${(m.data || []).map(x => `<div class="list-item"><div class="grow"><strong>${esc(x.profiles?.display_name || '')}</strong>
-      ${x.user_id === state.user.id ? ' <span class="small muted">(du)</span>' : ''}<div class="small muted">${x.role === 'admin' ? 'Administratör' : 'Medlem'} sedan ${fmtDate(x.joined_at)}</div></div>
-      ${isAdmin && x.user_id !== state.user.id ? `<button class="btn ghost small" data-role="${x.user_id}" data-r="${x.role === 'admin' ? 'medlem' : 'admin'}">${x.role === 'admin' ? 'Gör till medlem' : 'Gör till admin'}</button>
+  el.innerHTML = `<div class="list">${(m.data || []).map(x => `<div class="item"><span class="avatar ph" style="width:36px;height:36px;font-size:15px">${esc((x.profiles?.display_name || '?').slice(0, 1))}</span>
+      <div class="grow"><b>${esc(x.profiles?.display_name || '')}</b>${x.user_id === state.user.id ? ' <span class="small muted">(du)</span>' : ''}
+      <div class="sub">${x.role === 'admin' ? 'Administratör' : 'Medlem'} sedan ${fmtDate(x.joined_at)}</div></div>
+      ${isAdmin && x.user_id !== state.user.id ? `<button class="btn ghost small" data-role="${x.user_id}" data-r="${x.role === 'admin' ? 'medlem' : 'admin'}">${x.role === 'admin' ? 'Ta admin' : 'Gör admin'}</button>
         <button class="btn ghost small" data-kick="${x.user_id}">✕</button>` : ''}</div>`).join('')}</div>
-    ${isAdmin ? `<h2>Bjud in</h2><div class="card">
-      <p class="small">En gruppkod gäller i 30 dagar. Den som inte har konto kan använda koden när kontot skapas och hamnar då direkt i gruppen.</p>
-      ${(inv.data || []).map(i => `<div class="list-item"><div class="grow"><strong style="letter-spacing:.1em">${i.code}</strong><div class="small muted">Gäller till ${fmtDate(i.expires_at)}</div></div>
-        <button class="btn small secondary" data-copy="${base}?kod=${i.code}">Kopiera länk</button><button class="btn ghost small" data-delinv="${i.code}">✕</button></div>`).join('')}
-      <button class="btn secondary small" id="newInv" style="margin-top:.5rem">＋ Ny gruppkod</button></div>
-      <div class="btns"><button class="btn secondary" id="editG">Ändra namn och beskrivning</button></div>` : ''}
-    <div class="btns"><button class="btn danger" id="leave">Lämna gruppen</button></div>`;
+    ${isAdmin ? `<h2>Bjud in</h2>
+      ${(inv.data || []).length ? `<div class="list">${inv.data.map(i => `<div class="item"><div class="grow"><span class="code">${i.code}</span><div class="sub">Gäller till ${fmtDate(i.expires_at)}</div></div>
+        <button class="btn small secondary" data-copy="${base}?kod=${i.code}">Dela</button><button class="btn ghost small" data-delinv="${i.code}">✕</button></div>`).join('')}</div>` : ''}
+      <div class="small muted" style="margin:0 2px 8px">Koden gäller i 30 dagar. Den som saknar konto skapar ett med koden och hamnar direkt i gruppen.</div>
+      <div class="btns"><button class="btn" id="newInv">＋ Ny gruppkod</button><button class="btn secondary" id="editG">Ändra grupp</button></div>` : ''}
+    <div class="dangerzone"><button class="btn danger small" id="leave">Lämna gruppen</button></div>`;
   $$('[data-role]', el).forEach(b => b.onclick = async () => {
     const r = await sb.from('group_members').update({ role: b.dataset.r }).eq('group_id', g.id).eq('user_id', b.dataset.role);
     if (r.error) return toast(friendlyError(r.error)); members(el, g); });

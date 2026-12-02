@@ -1,6 +1,6 @@
-import { sb, state, $, $$, esc, fmtDate, toast, setTitle, friendlyError, openModal, closeModal, loadBase, cacheGet, dogName, activeDogs } from './core.js';
-import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard } from './pass.js';
-import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm } from './dogs.js';
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon } from './core.js';
+import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate } from './pass.js';
+import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 
 const app = $('#app');
@@ -49,59 +49,85 @@ window.addEventListener('hashchange', route);
 $('#backBtn').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
 // ============ översikt ============
+const DAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
 async function viewHome(app) {
   setTitle('Hundloggen');
-  const name = state.profile?.display_name || '';
-  const now = new Date().toISOString();
+  const name = (state.profile?.display_name || '').split(' ')[0];
+  const now = new Date();
+  const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   const groupIds = state.groups.map(g => g.id);
-  const [planned, recent, evs] = await Promise.all([
+  const [planned, recent, week, evs] = await Promise.all([
     sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('owner_id', state.user.id).eq('status', 'planerad')
-      .gte('date', new Date(Date.now() - 864e5).toISOString()).order('date').limit(5),
-    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('owner_id', state.user.id).neq('status', 'planerad')
-      .order('date', { ascending: false }).limit(5),
-    groupIds.length ? sb.from('group_events').select('*, event_signups(user_id, status)').in('group_id', groupIds).gte('starts_at', now).order('starts_at').limit(5) : { data: [] },
+      .gte('date', new Date(Date.now() - 864e5).toISOString()).order('date').limit(3),
+    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('owner_id', state.user.id).eq('status', 'genomford')
+      .order('date', { ascending: false }).limit(4),
+    sb.from('sessions').select('duration_min, session_exercises(trials)').eq('owner_id', state.user.id).eq('status', 'genomford').gte('date', weekStart.toISOString()),
+    groupIds.length ? sb.from('group_events').select('*, event_signups(user_id, status)').in('group_id', groupIds).gte('starts_at', now.toISOString()).order('starts_at').limit(3) : { data: [] },
   ]);
   const unread = await unreadCounts();
   const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
   $('#groupDot').hidden = !totalUnread;
+  const wk = week.data || [];
+  const trials = wk.flatMap(s => s.session_exercises.flatMap(e => e.trials || []));
+  const r = rate(trials);
   const pend = (cacheGet('queue') || []).length;
+  const upcoming = [
+    ...(planned.data || []).map(s => ({ t: new Date(s.date), kind: 'pass', s })),
+    ...(evs.data || []).map(e => ({ t: new Date(e.starts_at), kind: 'traff', e })),
+  ].sort((a, b) => a.t - b.t).slice(0, 3);
+
   app.innerHTML = `
-    <h2 style="margin-top:.3rem">Hej${name ? ' ' + esc(name) : ''}!</h2>
-    ${pend ? `<div class="notice">${pend} pass väntar på att sparas. De skickas när du har nät.</div>` : ''}
-    ${!state.dogs.length ? `<div class="card"><strong>Kom igång</strong><p class="small">Lägg till din hund, logga ett pass och gå med i eller skapa en träningsgrupp.</p>
-      <a class="btn" href="#/hundar/ny">Lägg till hund</a></div>` : `
-    <div class="btns"><a class="btn" href="#/pass/ny">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera</a></div>`}
-    ${totalUnread ? `<div class="card link" onclick="location.hash='#/grupper'"><strong>${totalUnread} nya meddelanden</strong>
-      <div class="small muted">${state.groups.filter(g => unread[g.id]).map(g => esc(g.name)).join(', ')}</div></div>` : ''}
-    ${evs.data?.length ? `<h2>Kommande träffar</h2>${evs.data.map(e => {
-      const g = state.groups.find(x => x.id === e.group_id); const me = e.event_signups.find(s => s.user_id === state.user.id);
-      return `<div class="card link" onclick="location.hash='#/grupper/${e.group_id}?flik=traffar'"><div class="row between"><strong>${esc(e.title)}</strong>
-        <span class="pill ${me?.status === 'kommer' ? 'green' : 'orange'}">${me ? { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Kommer inte' }[me.status] : 'Ej svarat'}</span></div>
-        <div class="small muted">${esc(fmtDate(e.starts_at, true))} · ${esc(g?.name || '')}${e.place ? ' · ' + esc(e.place) : ''}</div></div>`;
-    }).join('')}` : ''}
-    ${planned.data?.length ? `<h2>Planerade pass</h2>${planned.data.map(s => sessionCard(s)).join('')}` : ''}
-    ${recent.data?.length ? `<h2>Senaste passen</h2>${recent.data.map(s => sessionCard(s)).join('')}` : ''}`;
-  $$('.card[data-id]', app).forEach(c => c.onclick = () => {
-    location.hash = c.dataset.status === 'planerad' ? `#/pass/${c.dataset.id}/redigera` : `#/pass/${c.dataset.id}`; });
+    <div class="hero"><div class="hi">Hej${name ? ' ' + esc(name) : ''}!</div>
+      <div class="sub">${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleString('sv-SE', { month: 'long' })}</div>
+      <div class="stats"><div class="stat"><b>${wk.length}</b><span>pass i veckan</span></div>
+        <div class="stat"><b>${wk.reduce((a, s) => a + (s.duration_min || 0), 0)}</b><span>minuter</span></div>
+        <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div>
+    ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
+    ${state.dogs.length ? `<div class="btns"><a class="btn" href="#/pass/ny">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera</a></div>` : ''}
+    <h2>Mina hundar</h2>
+    <div class="dogs">${activeDogs().map(dogTile).join('')}<div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
+    ${totalUnread ? `<div class="list"><div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${totalUnread} nya meddelanden</b>
+      <div class="sub">${state.groups.filter(g => unread[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div></div>` : ''}
+    ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
+      const when = `<div class="when"><b>${u.t.getDate()}</b><span>${DAYS[u.t.getDay()]}</span></div>`;
+      if (u.kind === 'pass') {
+        const ex = u.s.session_exercises.map(e => e.title).join(', ');
+        return `<div class="item link" data-go="#/pass/${u.s.id}/redigera">${when}<div class="grow"><b>Planerat pass · ${esc(dogName(u.s.dog_id))}</b>
+          <div class="sub">${fmtTime(u.s.date)}${ex ? ' · ' + esc(ex) : ''}</div></div><span class="chev">›</span></div>`;
+      }
+      const g = state.groups.find(x => x.id === u.e.group_id); const me = u.e.event_signups.find(x => x.user_id === state.user.id);
+      return `<div class="item link" data-go="#/grupper/${u.e.group_id}?flik=traffar">${when}<div class="grow"><b>${discIcon(u.e.discipline_id)} ${esc(u.e.title)}</b>
+        <div class="sub">${fmtTime(u.e.starts_at)} · ${esc(g?.name || '')}${u.e.place ? ' · ' + esc(u.e.place) : ''}</div></div>
+        <span class="pill ${me?.status === 'kommer' ? 'green' : 'orange'}">${me ? { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Nej' }[me.status] : 'Svara'}</span></div>`;
+    }).join('')}</div>` : ''}
+    <h2>Senaste passen</h2>
+    ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
+      : `<div class="card center small muted">${state.dogs.length ? 'Inga pass ännu. Tryck Logga pass när ni tränar.' : 'Börja med att lägga till din hund och välja vilka grenar ni tränar.'}</div>`}`;
+  $$('[data-id]', app).forEach(c => c.onclick = () => c.classList.contains('dogtile') ? (location.hash = `#/hundar/${c.dataset.id}`) : openSession(c));
+  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+  $('[data-new]', app).onclick = () => { location.hash = '#/hundar/ny'; };
 }
 
 // ============ mer ============
 async function viewMore(app) {
   setTitle('Mer');
   app.innerHTML = `
-    <div class="card link" onclick="location.hash='#/bibliotek'"><strong>Bibliotek</strong><div class="small muted">Grenar, övningar och nivåer. Skapa egna övningar.</div></div>
-    <div class="card link" onclick="location.hash='#/planer'"><strong>Planer</strong><div class="small muted">Perioder med fokusövningar som läggs ut som planerade pass.</div></div>
+    <div class="list">
+      <div class="item link" data-go="#/bibliotek"><span class="ico">📚</span><div class="grow"><b>Bibliotek</b><div class="sub">Grenar, övningar och nivåer</div></div><span class="chev">›</span></div>
+      <div class="item link" data-go="#/planer"><span class="ico">🗓️</span><div class="grow"><b>Planer</b><div class="sub">Fokusövningar och pass per vecka</div></div><span class="chev">›</span></div>
+    </div>
     <h2>Profil</h2>
-    <form class="card" id="pf"><label>Namn som visas i grupper</label><input name="n" value="${esc(state.profile?.display_name || '')}" required>
-      <div class="small muted" style="margin-top:.4rem">Inloggad som ${esc(state.user.email)}</div>
-      <div class="btns"><button class="btn small">Spara namn</button><button type="button" class="btn small secondary" id="pw">Byt lösenord</button><button type="button" class="btn small secondary" id="out">Logga ut</button></div></form>
-    ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div class="card" id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
+    <form class="card" id="pf"><label style="margin-top:0">Namn som visas i grupper</label><input name="n" value="${esc(state.profile?.display_name || '')}" required>
+      <div class="small muted" style="margin:6px 0 10px">Inloggad som ${esc(state.user.email)}</div>
+      <div class="btns" style="margin:0"><button class="btn small">Spara</button><button type="button" class="btn small secondary" id="pw">Lösenord</button><button type="button" class="btn small secondary" id="out">Logga ut</button></div></form>
+    ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
     <h2>Om Hundloggen</h2>
     <div class="card small">
-      <p>Appen bygger på belöningsbaserad träning. Appen föreslår nästa nivå efter de 5 senaste försöken: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
-      <p class="notice">Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt (med vissa undantag för jakt och träning av jakt, polis och vallhundar).</p>
-      <p class="muted">Dina hundar och pass syns bara för dig, och för grupper du själv delar ett pass med. Gruppmedlemmar ser ditt namn och dina hundars namn.</p>
+      <p style="margin-top:0">Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
+      <p>Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt, med vissa undantag för jakt och träning.</p>
+      <p class="muted" style="margin-bottom:0">Dina hundar och pass syns bara för dig och för grupper du själv delar ett pass med.</p>
     </div>`;
+  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
   $('#pf', app).onsubmit = async e => {
     e.preventDefault(); const n = new FormData(e.target).get('n').trim();
     const r = await sb.from('profiles').update({ display_name: n }).eq('id', state.user.id);
@@ -115,11 +141,11 @@ async function viewMore(app) {
 async function loadInvites(el) {
   const { data } = await sb.from('invites').select('*').order('created_at', { ascending: false }).limit(30);
   const base = location.origin + location.pathname;
-  el.innerHTML = `<p class="small">En kod räcker till ett konto. Den som får en gruppkod behöver ingen egen inbjudan.</p>
-    ${(data || []).map(i => `<div class="list-item"><div class="grow"><strong style="letter-spacing:.1em">${i.code}</strong>
-      <div class="small muted">${i.note ? esc(i.note) + ' · ' : ''}${i.used_by ? 'Använd ' + fmtDate(i.used_at) : 'Ej använd'}</div></div>
-      ${i.used_by ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>`).join('')}
-    <form id="nf" class="row" style="margin-top:.6rem"><input name="note" placeholder="Till vem? (valfritt)" class="grow"><button class="btn small">＋ Ny kod</button></form>`;
+  el.innerHTML = `${data?.length ? `<div class="list">${data.map(i => `<div class="item"><div class="grow"><span class="code">${i.code}</span>
+      <div class="sub">${i.note ? esc(i.note.replace(/^admin:/, 'Admin: ')) + ' · ' : ''}${i.used_by ? 'Använd ' + fmtDate(i.used_at) : 'Ej använd'}</div></div>
+      ${i.used_by ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>`).join('')}</div>` : ''}
+    <form id="nf" class="card"><label style="margin-top:0">Ny inbjudan till</label>
+      <div class="grid2"><input name="note" placeholder="Namn (valfritt)"><button class="btn">Skapa kod</button></div></form>`;
   $('#nf', el).onsubmit = async e => { e.preventDefault();
     const { error } = await sb.rpc('create_app_invite', { p_note: new FormData(e.target).get('note') || null });
     if (error) return toast(friendlyError(error)); loadInvites(el); };

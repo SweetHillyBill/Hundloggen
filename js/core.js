@@ -135,3 +135,42 @@ export function queueSave(item) {
   q.push(item); cacheSet('queue', q);
 }
 export function queueSize() { return (cacheGet('queue') || []).length; }
+
+// ---------- grenikoner ----------
+export const DISC_ICON = {
+  vardag: '🏡', beteende: '🧠', lydnad: '🎯', rallylydnad: '🪧', agility: '🏃', hoopers: '⭕', nosework: '👃',
+  bruks_spar: '👣', bruks_sok: '🌲', bruks_rapport: '📨', bruks_patrull: '🛡️', bruks_skydd: '🦺', bruks_lydnad: '🔎',
+  igp: '🏅', specialsok: '🔬', viltspar: '🦌', apportering: '🦆', fagelhund: '🐦', drivande: '📯', stallande: '🫎',
+  vallning: '🐑', drag: '🛷', trick: '🎪', fysisk: '💪',
+};
+export const CATS = { vardag: 'Vardag', sport: 'Sport', bruks: 'Bruks och IGP', jakt: 'Jakt', ovrigt: 'Övrigt' };
+export const discIcon = id => DISC_ICON[id] || '🐾';
+
+// ---------- hundbild ----------
+export function dogAvatar(d, size = 56) {
+  const s = `width:${size}px;height:${size}px`;
+  if (d?.photo_url) return `<img class="avatar" style="${s}" src="${esc(d.photo_url)}" alt="${esc(d.name)}" loading="lazy">`;
+  return `<span class="avatar ph" style="${s};font-size:${Math.round(size * 0.45)}px">${esc((d?.name || '?').slice(0, 1).toUpperCase())}</span>`;
+}
+
+async function compressImage(file, max = 1000) {
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch { bmp = await createImageBitmap(file); }
+  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+}
+
+export async function uploadDogPhoto(dogId, file) {
+  const blob = await compressImage(file);
+  const path = `${state.user.id}/${dogId}.jpg`;
+  const { error } = await sb.storage.from('hundbilder').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' });
+  if (error) throw error;
+  const url = sb.storage.from('hundbilder').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+  const r = await sb.from('dogs').update({ photo_url: url }).eq('id', dogId);
+  if (r.error) throw r.error;
+  return url;
+}

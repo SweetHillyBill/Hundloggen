@@ -1,5 +1,5 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave } from './core.js';
+  confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar } from './core.js';
 
 // ============ hjälp ============
 export function rate(trials) {
@@ -79,15 +79,15 @@ export async function viewPassList(app, params) {
   const pending = (cacheGet('queue') || []).length;
   app.innerHTML = `
     ${pending ? `<div class="notice">${pending} pass väntar på att sparas när du har nät.</div>` : ''}
-    <div class="btns"><a class="btn" href="#/pass/ny">＋ Nytt pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera pass</a></div>
+    <div class="btns"><a class="btn" href="#/pass/ny">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera pass</a></div>
     <div class="tabs" id="vyTabs">
       <button data-v="gjorda" class="${tab === 'gjorda' ? 'on' : ''}">Genomförda</button>
       <button data-v="planerade" class="${tab === 'planerade' ? 'on' : ''}">Planerade</button>
     </div>
-    <div class="tabs" id="dogTabs">
-      <button data-d="" class="${!dogF ? 'on' : ''}">Alla hundar</button>
-      ${activeDogs().map(d => `<button data-d="${d.id}" class="${dogF === d.id ? 'on' : ''}">${esc(d.name)}</button>`).join('')}
-    </div>
+    ${activeDogs().length > 1 ? `<div class="chips" id="dogTabs">
+      <button class="chip ${!dogF ? 'on' : ''}" data-d="">Alla</button>
+      ${activeDogs().map(d => `<button class="chip ${dogF === d.id ? 'on' : ''}" data-d="${d.id}">${dogAvatar(d, 24)}${esc(d.name)}</button>`).join('')}
+    </div>` : ''}
     <div id="list"><p class="muted">Hämtar…</p></div>`;
   const go = (v, d) => { location.hash = `#/pass?vy=${v}${d ? '&hund=' + d : ''}`; };
   $$('#vyTabs button', app).forEach(b => b.onclick = () => go(b.dataset.v, dogF));
@@ -106,10 +106,8 @@ export async function viewPassList(app, params) {
       ${state.dogs.length ? '' : '<a href="#/hundar/ny">Lägg först till en hund</a>'}</div>`;
     return;
   }
-  list.innerHTML = data.map(sessionCard).join('');
-  $$('.card[data-id]', list).forEach(c => c.onclick = () => {
-    location.hash = c.dataset.status === 'planerad' ? `#/pass/${c.dataset.id}/redigera` : `#/pass/${c.dataset.id}`;
-  });
+  list.innerHTML = `<div class="list">${data.map(x => sessionCard(x)).join('')}</div>`;
+  $$('[data-id]', list).forEach(c => c.onclick = () => openSession(c));
 }
 
 export function sessionCard(s, showOwner) {
@@ -117,14 +115,14 @@ export function sessionCard(s, showOwner) {
   const all = ex.flatMap(e => e.trials || []);
   const r = rate(all);
   const tr = (s.tracks || [])[0];
-  return `<div class="card link" data-id="${s.id}" data-status="${s.status}">
-    <div class="row between"><strong>${esc(fmtDate(s.date, true))}</strong>
-      <span class="pill ${s.status === 'planerad' ? 'orange' : 'green'}">${s.status === 'planerad' ? 'Planerad' : s.status === 'installd' ? 'Inställd' : (r !== null ? r + ' %' : 'Klar')}</span></div>
-    <div class="small muted">${esc(showOwner ? showOwner : dogName(s.dog_id))}${s.place ? ' · ' + esc(s.place) : ''}</div>
-    <div class="small">${ex.map(e => esc(e.title)).join(', ') || '<span class="muted">Inga övningar</span>'}</div>
-    ${tr ? `<span class="pill">${esc(TRACK_KIND[tr.kind] || tr.kind)}${tr.length_m ? ' ' + tr.length_m + ' m' : ''}</span>` : ''}
-  </div>`;
+  const dog = state.dogs.find(d => d.id === s.dog_id);
+  const right = s.status === 'planerad' ? '<span class="pill orange">Planerat</span>' : s.status === 'installd' ? '<span class="pill">Inställt</span>'
+    : (r !== null ? `<span class="pill green">${r}%</span>` : '');
+  const what = ex.map(e => e.title).join(', ') + (tr ? `${ex.length ? ' · ' : ''}${TRACK_KIND[tr.kind] || 'Spår'}${tr.length_m ? ' ' + tr.length_m + ' m' : ''}` : '');
+  return `<div class="item link" data-id="${s.id}" data-status="${s.status}">${dog ? dogAvatar(dog, 40) : '<span class="ico">🐾</span>'}
+    <div class="grow"><b>${esc(fmtDate(s.date, true))}</b><div class="sub">${esc(showOwner || dogName(s.dog_id))}${what ? ' · ' + esc(what) : ''}</div></div>${right}</div>`;
 }
+export const openSession = el => { location.hash = el.dataset.status === 'planerad' ? `#/pass/${el.dataset.id}/redigera` : `#/pass/${el.dataset.id}`; };
 
 // ============ detalj ============
 export async function viewPassDetail(app, id) {
@@ -142,50 +140,35 @@ export async function viewPassDetail(app, id) {
   }
   const ex = (s.session_exercises || []).sort((a, b) => a.position - b.position);
   const tr = (s.tracks || [])[0];
+  const dogObj = mine ? state.dogs.find(d => d.id === s.dog_id) : { name: dog };
   app.innerHTML = `
-    <div class="card">
-      <h2 style="margin-top:0">${esc(fmtDate(s.date, true))}</h2>
-      <div class="muted">${esc(dog)}${owner ? ' · ' + esc(owner) : ''}${s.place ? ' · ' + esc(s.place) : ''}</div>
-      ${s.group_events ? `<div class="small">Från träffen: ${esc(s.group_events.title)}</div>` : ''}
-      <div class="row wrap small" style="margin-top:.4rem">
-        ${s.weather ? `<span class="pill">${esc(s.weather)}</span>` : ''}
-        ${s.duration_min ? `<span class="pill">${s.duration_min} min</span>` : ''}
-        ${s.form ? `<span class="pill">Dagsform ${s.form}/5</span>` : ''}
-        ${s.stress ? `<span class="pill">Stress ${s.stress}/5</span>` : ''}
-      </div>
-      ${s.notes ? `<p>${nl2br(s.notes)}</p>` : ''}
-    </div>
-    ${ex.map(e => {
-      const b = behavior(e.behavior_id); const lv = b?.levels?.find(l => l.nr === e.level);
-      const r = rate(e.trials);
-      return `<div class="card ex">
-        <div class="row between"><strong>${esc(e.title)}</strong>${r !== null ? `<span class="pill green">${r} %</span>` : ''}</div>
-        ${e.level ? `<div class="level">Nivå <b>${e.level}</b>${lv ? ': ' + esc(lv.text) : ''}</div>` : ''}
-        <div class="trials">${(e.trials || []).map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('')}</div>
-        ${e.decision ? `<div class="small">Beslut: <b>${DEC[e.decision]}</b></div>` : ''}
-        ${e.reward ? `<div class="small muted">Belöning: ${esc(e.reward)}</div>` : ''}
-        ${e.notes ? `<div class="small">${nl2br(e.notes)}</div>` : ''}
-      </div>`;
-    }).join('')}
-    ${tr ? `<div class="card"><h3 style="margin-top:0">${esc(TRACK_KIND[tr.kind] || 'Spår')}</h3>
-      <div class="row wrap small">
-        ${tr.length_m ? `<span class="pill">${tr.length_m} m</span>` : ''}
+    <div class="card"><div class="row">${dogAvatar(dogObj, 48)}<div class="grow"><div class="title">${esc(fmtDate(s.date, true))}</div>
+      <div class="sub muted small">${esc(dog)}${owner ? ' · ' + esc(owner) : ''}${s.place ? ' · ' + esc(s.place) : ''}</div></div></div>
+      ${s.group_events ? `<div class="small" style="margin-top:6px">👥 ${esc(s.group_events.title)}</div>` : ''}
+      ${(s.weather || s.duration_min || s.form || s.stress) ? `<div style="margin-top:6px">
+        ${s.duration_min ? `<span class="pill">${s.duration_min} min</span>` : ''}${s.weather ? `<span class="pill">${esc(s.weather)}</span>` : ''}
+        ${s.form ? `<span class="pill">Dagsform ${s.form}/5</span>` : ''}${s.stress ? `<span class="pill">Stress ${s.stress}/5</span>` : ''}</div>` : ''}
+      ${s.notes ? `<p class="small">${nl2br(s.notes)}</p>` : ''}</div>
+    ${ex.length ? `<h2>Övningar</h2><div class="list">${ex.map(e => {
+      const b = behavior(e.behavior_id); const lv = b?.levels?.find(l => l.nr === e.level); const r = rate(e.trials);
+      return `<div class="item"><div class="grow"><div class="row between"><b>${b ? discIcon(b.discipline_id) + ' ' : ''}${esc(e.title)}</b>${r !== null ? `<span class="pill green">${r}%</span>` : ''}</div>
+        ${e.level ? `<div class="sub">Nivå ${e.level}${lv ? ': ' + esc(lv.text) : ''}</div>` : ''}
+        ${(e.trials || []).length ? `<div class="trials">${e.trials.map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('')}</div>` : ''}
+        ${e.decision ? `<div class="sub">Beslut: ${DEC[e.decision]}</div>` : ''}
+        ${e.reward || e.notes ? `<div class="sub">${esc([e.reward && 'Belöning: ' + e.reward, e.notes].filter(Boolean).join(' · '))}</div>` : ''}</div></div>`;
+    }).join('')}</div>` : ''}
+    ${tr ? `<h2>${esc(TRACK_KIND[tr.kind] || 'Spår')}</h2><div class="card">
+      <div>${tr.length_m ? `<span class="pill">${tr.length_m} m</span>` : ''}
         ${tr.laid_at && tr.started_at ? `<span class="pill">Ålder ${Math.round((new Date(tr.started_at) - new Date(tr.laid_at)) / 60000)} min</span>` : ''}
-        ${tr.angles != null ? `<span class="pill">${tr.angles} vinklar</span>` : ''}
-        ${tr.blood_dl ? `<span class="pill">${tr.blood_dl} dl blod</span>` : ''}
+        ${tr.angles != null ? `<span class="pill">${tr.angles} vinklar</span>` : ''}${tr.blood_dl ? `<span class="pill">${tr.blood_dl} dl blod</span>` : ''}
         ${tr.articles != null ? `<span class="pill">Apporter ${tr.articles_found ?? '?'}/${tr.articles}</span>` : ''}
-        ${tr.wind ? `<span class="pill">Vind: ${esc(tr.wind)}</span>` : ''}
-        ${tr.ground ? `<span class="pill">${esc(tr.ground)}</span>` : ''}
-      </div>
+        ${tr.wind ? `<span class="pill">Vind: ${esc(tr.wind)}</span>` : ''}${tr.ground ? `<span class="pill">${esc(tr.ground)}</span>` : ''}</div>
       <div class="map" id="map"></div>
-      <div class="small muted">Brun linje: spårläggning. Grön streckad: hunden.</div>
-      ${tr.result ? `<p>${nl2br(tr.result)}</p>` : ''}</div>` : ''}
-    ${mine ? `<div class="btns">
-      <a class="btn" href="#/pass/${s.id}/redigera">Ändra</a>
-      <button class="btn secondary" id="share">Dela med grupp</button>
-      <button class="btn secondary" id="copy">Gör om passet</button>
-      <button class="btn danger" id="del">Ta bort</button></div>
-      <div class="small muted">${s.session_shares?.length ? 'Delat med: ' + s.session_shares.map(x => esc(state.groups.find(g => g.id === x.group_id)?.name || '')).join(', ') : 'Inte delat.'}</div>` : ''}`;
+      ${tr.laid_path?.length || tr.dog_path?.length ? '<div class="small muted">Brun linje: spårläggning. Grön streckad: hunden.</div>' : ''}
+      ${tr.result ? `<p class="small">${nl2br(tr.result)}</p>` : ''}</div>` : ''}
+    ${mine ? `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/${s.id}/redigera">Ändra</a><button class="btn secondary" id="share">Dela</button><button class="btn secondary" id="copy">Gör om</button></div>
+      <div class="small muted center">${s.session_shares?.length ? 'Delat med ' + s.session_shares.map(x => esc(state.groups.find(g => g.id === x.group_id)?.name || '')).join(', ') : 'Inte delat med någon grupp'}</div>
+      <div class="dangerzone"><button class="btn danger small" id="del">Ta bort passet</button></div>` : ''}`;
   if (tr) drawMap($('#map', app), tr);
   if (!mine) return;
   $('#del', app).onclick = async () => {
@@ -276,6 +259,7 @@ export async function viewPassEdit(app, id, params) {
     }
   }
   ed.progressMap = await loadProgress(ed.session.dog_id);
+  if (ed.pickDisc === undefined) ed.pickDisc = null;
   // planerat pass som öppnas för att genomföras
   if (ed.wasPlanned && params.get('gor') === '1') { ed.session.status = 'genomford'; ed.session.date = new Date().toISOString(); }
   renderEditor(app);
@@ -286,53 +270,59 @@ function saveDraft() { if (ed?.isNew) cacheSet('draft', ed); }
 function renderEditor(app) {
   const s = ed.session;
   const planned = s.status === 'planerad';
-  const hasTrackDisc = ed.exercises.some(e => state.disciplines.find(d => d.id === behavior(e.behavior_id)?.discipline_id)?.has_track);
+  const dog = state.dogs.find(d => d.id === s.dog_id);
+  const discOfEx = ed.exercises.map(e => behavior(e.behavior_id)?.discipline_id).filter(Boolean);
+  const hasTrackDisc = discOfEx.some(id => state.disciplines.find(d => d.id === id)?.has_track);
+  const picking = ed.picking ?? !ed.exercises.length;
+  const anyDetail = s.form || s.stress || s.duration_min || s.weather || s.notes;
   app.innerHTML = `
-    <div class="card">
-      ${planned && ed.wasPlanned ? `<a class="btn block" href="#/pass/${s.id}/redigera?gor=1">▶ Genomför passet nu</a>` : ''}
-      <div class="grid2">
-        <div><label>Hund</label><select id="dog">${activeDogs().map(d => `<option value="${d.id}" ${d.id === s.dog_id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>
-        <div><label>Status</label><select id="status">
-          <option value="genomford" ${s.status === 'genomford' ? 'selected' : ''}>Genomfört</option>
-          <option value="planerad" ${planned ? 'selected' : ''}>Planerat</option>
-          <option value="installd" ${s.status === 'installd' ? 'selected' : ''}>Inställt</option></select></div>
-      </div>
+    ${planned && ed.wasPlanned ? `<a class="btn block" href="#/pass/${s.id}/redigera?gor=1" style="margin-bottom:.6rem">▶ Genomför passet nu</a>` : ''}
+    ${activeDogs().length > 1 ? `<div class="chips">${activeDogs().map(d => `<button type="button" class="chip ${d.id === s.dog_id ? 'on' : ''}" data-dog="${d.id}">${dogAvatar(d, 26)}${esc(d.name)}</button>`).join('')}</div>` : ''}
+
+    <details class="box" id="when"><summary><span>📅 ${esc(fmtDate(s.date, true))}${s.place ? ' · ' + esc(s.place) : ''}${planned ? ' · <b>Planerat</b>' : ''}</span></summary>
       <div class="grid2">
         <div><label>Datum och tid</label><input type="datetime-local" id="date" value="${toLocalInput(s.date)}"></div>
-        <div><label>Plats</label><input id="place" value="${esc(s.place)}" placeholder="t.ex. klubben, skogen"></div>
+        <div><label>Plats</label><input id="place" value="${esc(s.place)}" placeholder="t.ex. skogen"></div>
       </div>
-      ${planned ? '' : `
-      <div class="grid2">
-        <div><label>Väder</label><input id="weather" value="${esc(s.weather)}" placeholder="t.ex. +5, lätt regn"></div>
-        <div><label>Längd (min)</label><input type="number" id="dur" inputmode="numeric" value="${s.duration_min ?? ''}"></div>
-      </div>
+      <label>Typ av pass</label><select id="status">
+        <option value="genomford" ${s.status === 'genomford' ? 'selected' : ''}>Genomfört pass</option>
+        <option value="planerad" ${planned ? 'selected' : ''}>Planerat pass</option>
+        <option value="installd" ${s.status === 'installd' ? 'selected' : ''}>Inställt</option></select>
+    </details>
+
+    <div id="exs">${ed.exercises.map((e, i) => exerciseCard(e, i, planned)).join('')}</div>
+
+    ${picking ? picker() : `<div class="btns"><button class="btn secondary" id="openPick">＋ Lägg till övning</button></div>`}
+
+    ${ed.track ? `<h2>Spår</h2>${trackForm(ed.track, planned)}`
+      : (hasTrackDisc ? `<button class="btn secondary" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
+
+    ${planned ? `<label>Anteckning</label><textarea id="notes" placeholder="Vad ska tränas?">${esc(s.notes)}</textarea>` : `
+    <details class="box" ${anyDetail ? 'open' : ''}><summary><span>📝 Hur gick passet?</span></summary>
       <label>Hundens dagsform (1 dålig, 5 toppen)</label>
       <div class="scale" id="form">${[1,2,3,4,5].map(n => `<button type="button" class="${s.form === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
       <label>Stress (1 avslappnad, 5 stark stress)</label>
-      <div class="scale" id="stress">${[1,2,3,4,5].map(n => `<button type="button" class="${s.stress === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>`}
-    </div>
+      <div class="scale" id="stress">${[1,2,3,4,5].map(n => `<button type="button" class="${s.stress === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('')}</div>
+      <div class="grid2">
+        <div><label>Längd (min)</label><input type="number" id="dur" inputmode="numeric" value="${s.duration_min ?? ''}"></div>
+        <div><label>Väder</label><input id="weather" value="${esc(s.weather)}" placeholder="+5, lätt regn"></div>
+      </div>
+      <label>Anteckningar</label><textarea id="notes" placeholder="Vad gick bra, vad ändrar du till nästa gång?">${esc(s.notes)}</textarea>
+    </details>`}
 
-    <h2>Övningar</h2>
-    <div id="exs">${ed.exercises.map((e, i) => exerciseCard(e, i, planned)).join('') || '<p class="muted small">Inga övningar ännu.</p>'}</div>
-    <div class="btns"><button class="btn secondary" id="addLib">＋ Från biblioteket</button><button class="btn secondary" id="addFree">＋ Egen övning</button></div>
+    ${state.groups.length ? `<details class="box" ${ed.shares.length ? 'open' : ''}><summary><span>👥 Dela med grupp${ed.shares.length ? ` (${ed.shares.length})` : ''}</span></summary>
+      ${state.groups.map(g => `<label class="row small" style="color:var(--ink)"><input type="checkbox" class="share" value="${g.id}" ${ed.shares.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}</details>` : ''}
 
-    <h2>Spår</h2>
-    ${ed.track ? trackForm(ed.track, planned) : `<button class="btn secondary" id="addTrack">＋ Lägg till spår${hasTrackDisc ? ' (rekommenderas)' : ''}</button>`}
+    <div class="savebar"><button class="btn" id="save">Spara ${planned ? 'planerat pass' : 'passet'}</button>
+      ${ed.isNew ? '<button class="btn secondary" id="discard" style="flex:0 0 auto">Kasta</button>' : `<a class="btn secondary" style="flex:0 0 auto" href="#/pass/${s.id}">Avbryt</a>`}</div>`;
 
-    <label>Anteckningar</label>
-    <textarea id="notes" placeholder="Vad gick bra, vad ska ändras till nästa gång?">${esc(s.notes)}</textarea>
-
-    ${state.groups.length ? `<label>Dela med grupp</label>
-      ${state.groups.map(g => `<label class="row small" style="color:var(--ink)"><input type="checkbox" class="share" value="${g.id}" ${ed.shares.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}` : ''}
-
-    <div class="btns"><button class="btn" id="save">Spara</button>
-      ${ed.isNew ? '<button class="btn secondary" id="discard">Kasta</button>' : `<a class="btn secondary" href="#/pass/${s.id}">Avbryt</a>`}</div>`;
-
-  // bindningar
   const on = (sel, ev, fn) => { const el = $(sel, app); if (el) el[ev] = fn; };
-  on('#dog', 'onchange', async e => { s.dog_id = e.target.value; ed.progressMap = await loadProgress(s.dog_id);
+  $$('[data-dog]', app).forEach(b => b.onclick = async () => {
+    if (b.dataset.dog === s.dog_id) return;
+    s.dog_id = b.dataset.dog; ed.pickDisc = null; ed.showAll = false; ed.progressMap = await loadProgress(s.dog_id);
     ed.exercises.forEach(x => { if (x.behavior_id && !x.trials.length) x.level = ed.progressMap[x.behavior_id] || 1; });
-    saveDraft(); renderEditor(app); });
+    saveDraft(); renderEditor(app);
+  });
   on('#status', 'onchange', e => { s.status = e.target.value; saveDraft(); renderEditor(app); });
   on('#date', 'onchange', e => { s.date = new Date(e.target.value).toISOString(); saveDraft(); });
   on('#place', 'oninput', e => { s.place = e.target.value; saveDraft(); });
@@ -341,39 +331,84 @@ function renderEditor(app) {
   on('#notes', 'oninput', e => { s.notes = e.target.value; saveDraft(); });
   for (const k of ['form', 'stress']) $$(`#${k} button`, app).forEach(b => b.onclick = () => { s[k] = s[k] === +b.dataset.n ? null : +b.dataset.n; saveDraft(); renderEditor(app); });
   $$('.share', app).forEach(c => c.onchange = () => { ed.shares = $$('.share:checked', app).map(x => x.value); saveDraft(); });
-  on('#addLib', 'onclick', () => pickBehavior(b => { ed.exercises.push({ behavior_id: b.id, title: b.name, level: ed.progressMap[b.id] || 1, trials: [], reward: '', notes: '', decision: null }); saveDraft(); renderEditor(app); }));
-  on('#addFree', 'onclick', () => {
-    openModal(`<h2>Egen övning</h2><input id="t" placeholder="Vad tränades?"><div class="btns"><button class="btn" id="ok">Lägg till</button></div>`, sh => {
-      $('#t', sh).focus();
-      $('#ok', sh).onclick = () => { const t = $('#t', sh).value.trim(); if (!t) return; closeModal();
-        ed.exercises.push({ behavior_id: null, title: t, level: null, trials: [], reward: '', notes: '', decision: null }); saveDraft(); renderEditor(app); };
-    });
-  });
+  on('#openPick', 'onclick', () => { ed.picking = true; renderEditor(app); $('#picker', app)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#addTrack', 'onclick', () => {
-    const disc = ed.exercises.map(e => behavior(e.behavior_id)?.discipline_id).find(Boolean);
+    const disc = discOfEx.find(id => state.disciplines.find(d => d.id === id)?.has_track);
     ed.track = { id: crypto.randomUUID(), kind: disc === 'viltspar' ? 'viltspar' : disc === 'igp' ? 'igp' : 'bruksspar', laid_path: [], dog_path: [] };
     saveDraft(); renderEditor(app);
   });
   on('#discard', 'onclick', async () => { if (await confirmBox('Kasta passet utan att spara?', 'Kasta')) { stopRecording(); cacheDel('draft'); location.hash = '#/pass'; } });
   on('#save', 'onclick', () => save(app));
+  bindPicker(app);
 
-  // övningar
-  $$('.ex[data-i]', app).forEach(card => {
-    const i = +card.dataset.i, e = ed.exercises[i];
-    const q = sel => $(sel, card);
-    q('.y') && (q('.y').onclick = () => { e.trials.push(true); autoDecision(e); saveDraft(); renderEditor(app); });
-    q('.n') && (q('.n').onclick = () => { e.trials.push(false); autoDecision(e); saveDraft(); renderEditor(app); });
-    q('.u') && (q('.u').onclick = () => { e.trials.pop(); autoDecision(e); saveDraft(); renderEditor(app); });
-    q('.lvl') && (q('.lvl').onchange = ev => { e.level = +ev.target.value; e.trials = []; e.decision = null; saveDraft(); renderEditor(app); });
-    $$('.decision button', card).forEach(b => b.onclick = () => { e.decision = e.decision === b.dataset.d ? null : b.dataset.d; e.manual = true; saveDraft(); renderEditor(app); });
-    q('.reward') && (q('.reward').oninput = ev => { e.reward = ev.target.value; saveDraft(); });
-    q('.exnotes') && (q('.exnotes').oninput = ev => { e.notes = ev.target.value; saveDraft(); });
-    q('.rm').onclick = () => { ed.exercises.splice(i, 1); saveDraft(); renderEditor(app); };
-    q('.up') && (q('.up').onclick = () => { if (i > 0) { [ed.exercises[i - 1], ed.exercises[i]] = [ed.exercises[i], ed.exercises[i - 1]]; saveDraft(); renderEditor(app); } });
-  });
-
-  // spår
+  $$('.ex[data-i]', app).forEach(card => bindEx(app, card));
   if (ed.track) bindTrack(app);
+}
+
+
+function refreshEx(app, i) {
+  const old = $(`.ex[data-i="${i}"]`, app); if (!old) return renderEditor(app);
+  const tmp = document.createElement('div'); tmp.innerHTML = exerciseCard(ed.exercises[i], i, ed.session.status === 'planerad');
+  const card = tmp.firstElementChild; old.replaceWith(card); bindEx(app, card);
+}
+function bindEx(app, card) {
+  const i = +card.dataset.i, e = ed.exercises[i];
+  const q = sel => $(sel, card);
+  const tap = (el, fn) => { if (!el) return; el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
+  const re = () => { saveDraft(); refreshEx(app, i); };
+  tap(q('.y'), () => { e.trials.push(true); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate(15); });
+  tap(q('.n'), () => { e.trials.push(false); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); });
+  tap(q('.u'), () => { e.trials.pop(); autoDecision(e); re(); });
+  tap(q('.lvlbtn'), () => { e._lvl = !e._lvl; refreshEx(app, i); });
+  $$('[data-lv]', card).forEach(li => tap(li, () => { e.level = +li.dataset.lv; e.trials = []; e.decision = null; e.manual = false; e._lvl = false; re(); }));
+  $$('.decision button', card).forEach(b => tap(b, () => { e.decision = e.decision === b.dataset.d ? null : b.dataset.d; e.manual = true; re(); }));
+  tap(q('.notesbtn'), () => { e._notes = true; refreshEx(app, i); });
+  q('.reward') && (q('.reward').oninput = ev => { e.reward = ev.target.value; saveDraft(); });
+  q('.exnotes') && (q('.exnotes').oninput = ev => { e.notes = ev.target.value; saveDraft(); });
+  tap(q('.rm'), async () => { if (!e.trials.length || await confirmBox(`Ta bort ${e.title} från passet?`, 'Ta bort')) { ed.exercises.splice(i, 1); saveDraft(); renderEditor(app); } });
+}
+
+// Inbyggd väljare: först gren, sedan grenens övningar med hundens nivå
+function picker() {
+  const dog = state.dogs.find(d => d.id === ed.session.dog_id);
+  const mine = dog?.disciplines?.length ? dog.disciplines : [];
+  if (ed.pickDisc == null && !ed.showAll) ed.pickDisc = mine.includes(cacheGet('lastDisc')) ? cacheGet('lastDisc') : (mine[0] || null);
+  const disc = ed.pickDisc;
+  const chipsDiscs = ed.showAll ? state.disciplines.map(d => d.id) : mine;
+  const inPass = new Set(ed.exercises.map(e => e.behavior_id));
+  const list = disc ? state.behaviors.filter(b => b.discipline_id === disc) : [];
+  return `<div id="picker">
+    <h2 style="margin-top:4px">Lägg till övning</h2>
+    ${!mine.length && !ed.showAll ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
+      <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
+    ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(state.disciplines.find(x => x.id === id)?.name.replace(/^Bruks: /, '').replace(/ \(.*\)$/, '') || id)}</button>`).join('')}
+      ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler…</button>' : ''}</div>` : ''}
+    ${disc ? `<div class="list">${list.map(b => {
+      const lv = ed.progressMap[b.id] || 1, cur = b.levels.find(l => l.nr === lv);
+      return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><div class="grow"><b>${esc(b.name)}</b>
+        <div class="sub">Nivå ${lv}/${b.levels.length} · ${esc(cur?.text || '')}</div></div><span class="addbtn">${inPass.has(b.id) ? '✓' : '＋'}</span></div>`;
+    }).join('') || '<div class="item small muted">Inga övningar i grenen.</div>'}</div>` : ''}
+    <div class="btns">${ed.exercises.length ? '<button class="btn secondary" id="closePick">Klar</button>' : ''}<button class="btn secondary" id="addFree">＋ Egen övning</button></div></div>`;
+}
+
+function bindPicker(app) {
+  const p = $('#picker', app); if (!p) return;
+  $$('[data-disc]', p).forEach(t => t.onclick = () => { ed.pickDisc = t.dataset.disc; cacheSet('lastDisc', ed.pickDisc); renderEditor(app); });
+  $$('#showAll', p).forEach(x => x.onclick = () => { ed.showAll = true; renderEditor(app); });
+  const close = $('#closePick', p); if (close) close.onclick = () => { ed.picking = false; saveDraft(); renderEditor(app); };
+  $$('[data-add]', p).forEach(r => r.onclick = () => {
+    const b = behavior(r.dataset.add);
+    if (ed.exercises.some(e => e.behavior_id === b.id)) return toast('Övningen finns redan i passet');
+    ed.exercises.push({ behavior_id: b.id, title: b.name, level: ed.progressMap[b.id] || 1, trials: [], reward: '', notes: '', decision: null });
+    ed.picking = false; saveDraft(); renderEditor(app); toast(`${b.name} tillagd`);
+  });
+  const free = $('#addFree', p); if (free) free.onclick = () => {
+    openModal(`<h2>Egen övning</h2><input id="t" placeholder="Vad tränades?"><div class="btns"><button class="btn" id="ok">Lägg till</button></div>`, sh => {
+      $('#t', sh).focus();
+      $('#ok', sh).onclick = () => { const t = $('#t', sh).value.trim(); if (!t) return; closeModal();
+        ed.exercises.push({ behavior_id: null, title: t, level: null, trials: [], reward: '', notes: '', decision: null }); ed.picking = false; saveDraft(); renderEditor(app); };
+    });
+  };
 }
 
 function autoDecision(e) { if (!e.manual) e.decision = suggestion(e.trials); }
@@ -382,23 +417,24 @@ function exerciseCard(e, i, planned) {
   const b = behavior(e.behavior_id);
   const levels = b?.levels || [];
   const lv = levels.find(l => l.nr === e.level);
-  const sug = suggestion(e.trials), r = rate(e.trials);
+  const sug = suggestion(e.trials);
+  const ok = e.trials.filter(Boolean).length, n = e.trials.length;
+  const showNotes = e._notes || e.reward || e.notes;
   return `<div class="card ex" data-i="${i}">
-    <div class="row between"><strong class="grow">${esc(e.title)}</strong>
-      ${i > 0 ? '<button class="btn ghost small up" title="Flytta upp">↑</button>' : ''}
+    <div class="exhead">${b ? `<span>${discIcon(b.discipline_id)}</span>` : ''}<strong class="grow">${esc(e.title)}</strong>
+      ${levels.length ? `<button class="badge lvlbtn" style="border:0;cursor:pointer">Nivå ${e.level}/${levels.length} ▾</button>` : ''}
       <button class="btn ghost small rm" title="Ta bort">✕</button></div>
-    ${b ? `<div class="small muted">${esc(discName(b.discipline_id))}${b.technique ? ' · ' + esc(b.technique) : ''}</div>` : ''}
-    ${levels.length ? `<label>Nivå</label><select class="lvl">${levels.map(l => `<option value="${l.nr}" ${l.nr === e.level ? 'selected' : ''}>${l.nr}. ${esc(l.text)}</option>`).join('')}</select>` : ''}
+    ${lv && !e._lvl ? `<div class="crit">🎯 ${esc(lv.text)}</div>` : ''}
+    ${e._lvl ? `<ul class="ladder">${levels.map(l => `<li data-lv="${l.nr}" style="cursor:pointer" class="${l.nr < e.level ? 'done' : l.nr === e.level ? 'cur' : ''}"><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>` : ''}
     ${planned ? '' : `
-      <div class="trials">${e.trials.map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('') || '<span class="small muted">Tryck efter varje försök</span>'}</div>
+      <div class="trials">${e.trials.map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('')}</div>
       <div class="bigbtns"><button class="y" aria-label="Lyckat">✓</button><button class="n" aria-label="Missat">✗</button><button class="u" aria-label="Ångra">↶</button></div>
-      ${e.trials.length ? `<div class="small muted" style="margin-top:.3rem">${e.trials.filter(Boolean).length} av ${e.trials.length} lyckade (${r} %)</div>` : ''}
-      ${b && levels.length ? `<div class="suggest">${sug
-          ? `Senaste 5 försöken: ${e.trials.slice(-5).filter(Boolean).length} av 5. Förslag: <b>${DEC[sug]}</b>${sug === 'hoj' && e.level >= levels.length ? ' (högsta nivån är nådd)' : ''}.`
-          : 'Gör minst 5 försök så föreslår appen nästa steg (5 av 5 höj, 4 stanna, 3 eller färre sänk).'}</div>
+      <div class="small muted" style="margin-top:.35rem">${n ? `${ok} av ${n} lyckade` : 'Tryck ✓ eller ✗ efter varje försök'}${b && levels.length && n < 5 ? ` · förslag efter ${5 - n} till` : ''}</div>
+      ${b && levels.length && n >= 5 ? `<div class="suggest">Senaste 5: ${e.trials.slice(-5).filter(Boolean).length} av 5 → <b>${DEC[sug]}</b>${sug === 'hoj' && e.level >= levels.length ? ' (högsta nivån är nådd)' : ''}</div>
         <div class="decision">${['sank', 'stanna', 'hoj'].map(d => `<button type="button" data-d="${d}" class="${e.decision === d ? 'on' : ''}">${{ sank: 'Sänk', stanna: 'Stanna', hoj: 'Höj' }[d]}</button>`).join('')}</div>` : ''}
-      <label>Belöning</label><input class="reward" value="${esc(e.reward || '')}" placeholder="t.ex. korv, kamp, apport">
-      <label>Anteckning</label><input class="exnotes" value="${esc(e.notes || '')}">`}
+      ${showNotes ? `<div class="grid2"><div><label>Belöning</label><input class="reward" value="${esc(e.reward || '')}" placeholder="korv, kamp"></div>
+        <div><label>Anteckning</label><input class="exnotes" value="${esc(e.notes || '')}"></div></div>`
+        : '<button class="linkbtn notesbtn">＋ Belöning och anteckning</button>'}`}
   </div>`;
 }
 
@@ -466,26 +502,6 @@ export function stopRecording() {
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null; recording = null;
   try { wakeLock?.release(); } catch {} wakeLock = null;
-}
-
-function pickBehavior(onPick) {
-  const cats = { vardag: 'Vardag', sport: 'Sport', bruks: 'Bruks och IGP', jakt: 'Jakt', ovrigt: 'Övrigt' };
-  let disc = cacheGet('lastDisc') || state.disciplines[0]?.id;
-  const render = sh => {
-    const list = state.behaviors.filter(b => b.discipline_id === disc);
-    sh.innerHTML = `<h2>Välj övning</h2>
-      <select id="disc">${Object.entries(cats).map(([c, n]) => `<optgroup label="${n}">${state.disciplines.filter(d => d.category === c)
-        .map(d => `<option value="${d.id}" ${d.id === disc ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}</select>
-      <div style="margin-top:.5rem">${list.map(b => `<div class="list-item link" data-id="${b.id}" style="cursor:pointer">
-        <div class="grow"><strong>${esc(b.name)}</strong>${b.owner_id ? ' <span class="pill">Egen</span>' : ''}
-        <div class="small muted">${esc(b.description || '')}</div>
-        ${ed.progressMap[b.id] ? `<div class="small">Hundens nivå: ${ed.progressMap[b.id]} av ${b.levels.length}</div>` : ''}</div><span>＋</span></div>`).join('') || '<p class="muted">Inga övningar i grenen. Skapa egna under Mer, Bibliotek.</p>'}</div>
-      <div class="btns"><button class="btn secondary" id="close">Stäng</button></div>`;
-    $('#disc', sh).onchange = e => { disc = e.target.value; cacheSet('lastDisc', disc); render(sh); };
-    $('#close', sh).onclick = closeModal;
-    $$('.list-item', sh).forEach(li => li.onclick = () => { closeModal(); onPick(behavior(li.dataset.id)); });
-  };
-  openModal('', render);
 }
 
 async function save(app) {
