@@ -459,6 +459,9 @@ function refreshEx(app, i) {
   const old = $(`.ex[data-i="${i}"]`, app); if (!old) return renderEditor(app);
   const tmp = document.createElement('div'); tmp.innerHTML = exerciseCard(ed.exercises[i], i, ed.session.status === 'planerad');
   const card = tmp.firstElementChild; old.replaceWith(card); bindEx(app, card);
+  // stegvisaren följer med: steg 3 när första försöket är gjort
+  const sp = $('.stepper', app); if (sp && ed.session.status !== 'planerad') { const st = ed.exercises.some(e => e.trials?.length) ? 3 : 2;
+    [...sp.children].forEach((d, k) => { d.className = k + 1 === st ? 'on' : k + 1 < st ? 'done' : ''; d.firstElementChild.textContent = k + 1 < st ? '✓' : k + 1; }); }
 }
 function bindEx(app, card) {
   const i = +card.dataset.i, e = ed.exercises[i];
