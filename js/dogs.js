@@ -48,6 +48,7 @@ export async function viewDogForm(app, id) {
       <label>Belöningar, bäst först</label><textarea name="rewards" placeholder="1. kamp 2. korv 3. torrfoder">${esc(d.rewards || '')}</textarea>
       <label>MH eller BPH, mentalitet</label><textarea name="mentality">${esc(d.mentality || '')}</textarea>
       <label>Övrigt</label><textarea name="notes">${esc(d.notes || '')}</textarea>
+      <label class="check"><input type="checkbox" name="fd" ${d.friends_details !== false ? 'checked' : ''}> Vänner får se nivåer, rosetter och meriter för hunden</label>
       ${id ? `<label class="check"><input type="checkbox" name="archived" ${d.archived ? 'checked' : ''}> Arkivera hunden</label>` : ''}
     </details>
     <div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn secondary" id="cancel">Avbryt</button>' : ''}</div>
@@ -94,7 +95,7 @@ export async function viewDogForm(app, id) {
     const row = { name: f.get('name').trim(), breed: f.get('breed') || null, birth_date: f.get('birth_date') || null,
       sex: f.get('sex') || null, weight_kg: f.get('weight_kg') ? +f.get('weight_kg') : null, chip: f.get('chip') || null,
       rewards: f.get('rewards') || null, mentality: f.get('mentality') || null, notes: f.get('notes') || null,
-      archived: id ? f.get('archived') === 'on' : false, disciplines: [...chosen] };
+      archived: id ? f.get('archived') === 'on' : false, friends_details: f.get('fd') === 'on', disciplines: [...chosen] };
     const btn = $('.savebar .btn', app); btn.disabled = true;
     const r = id ? await sb.from('dogs').update(row).eq('id', id).select().single()
                  : await sb.from('dogs').insert({ ...row, owner_id: state.user.id }).select().single();

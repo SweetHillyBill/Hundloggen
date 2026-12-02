@@ -55,6 +55,8 @@ const KAP = [
     ['Påminnelse', 'Fyll i <b>Gäller till</b>, så får du en påminnelse innan pappret går ut.'],
   ]],
   ['🤝', 'Vänner', [
+    ['Vänners hundar', 'Öppna en väns profil och tryck på en hund. Där ser du grenar, rosetter, nivåer och meriter, om vännen delar det.'],
+    ['Dölj för vänner', 'Under kugghjulet och <b>Min profil</b> väljer du vad vänner får se: hundar, meriter, nivåer och rosetter. Vill du dölja detaljer för en enda hund: gå till hunden, <b>Ändra</b>, <b>Mer om hunden</b> och ta bort bocken <b>Vänner får se nivåer, rosetter och meriter</b>.'],
     ['Lägg till en vän', 'Tryck <b>Vänner</b>, sedan <b>＋ Lägg till vän</b> och skriv din väns vänkod. Din egen kod finns under <b>Min vänkod</b>.'],
     ['Skriv till en vän', 'Tryck <b>✉️ Skriv</b>. Med <b>📷</b> skickar du en bild direkt från telefonens bilder.'],
     ['Se en väns hundar', 'Tryck på vännen så ser du profilen, hundarna och meriterna.'],

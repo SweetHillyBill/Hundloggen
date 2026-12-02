@@ -1,4 +1,5 @@
 import { imgHtml, fillImages, sendImage, dmFolder } from './chattbild.js';
+import { rosetteSvg } from './rosett.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, personAvatar, dogAvatar, discIcon, age, discName } from './core.js';
 
 // Vänner: förfrågningar, lista och direktmeddelanden
@@ -163,9 +164,9 @@ export async function viewFriendProfile(app, id) {
         <div class="stat"><b>${a.senast ? fmtDate(a.senast) : '–'}</b><span>senaste pass</span></div></div>` : ''}</div>
     ${friend ? `<div class="btns"><a class="btn" href="#/vanner/${id}">✉️ Skriv</a></div>` : `<div class="card small muted center">${fr.data?.status === 'vantar' ? 'Vänförfrågan är skickad.' : 'Ni är inte vänner. Bara vänner kan se hundar och meriter.'}</div>
       ${fr.data ? '' : '<div class="btns"><button class="btn" id="req">＋ Skicka vänförfrågan</button></div>'}`}
-    ${friend ? `<h2>Hundar</h2>${(dogs.data || []).length ? `<div class="list">${dogs.data.map(d => `<div class="item">${dogAvatar(d, 52)}<div class="grow"><b>${esc(d.name)}</b>
+    ${friend ? `<h2>Hundar</h2>${(dogs.data || []).length ? `<div class="list">${dogs.data.map(d => `<a class="item link" href="#/vanhund/${d.id}">${dogAvatar(d, 52)}<div class="grow"><b>${esc(d.name)}</b>
         <div class="sub">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
-        ${d.disciplines?.length ? `<div class="small">${d.disciplines.map(x => `${discIcon(x)}`).join(' ')}</div>` : ''}</div></div>`).join('')}</div>`
+        ${d.disciplines?.length ? `<div class="small">${d.disciplines.map(x => `${discIcon(x)}`).join(' ')}</div>` : ''}</div><span class="chev">›</span></a>`).join('')}</div>`
       : '<div class="card small muted center">Hundarna visas inte.</div>'}
       ${(res.data || []).length ? `<h2>Meriter</h2><div class="list">${res.data.map(r => `<div class="item"><span class="ico">🏆</span><div class="grow"><b class="small">${esc(r.event_name || 'Merit')}</b>
         <div class="sub">${fmtDate(r.date)} · ${esc(dn[r.dog_id] || '')}${r.outcome ? ' · ' + esc(r.outcome) : ''}${r.points != null ? ` · ${r.points}${r.max_points ? '/' + r.max_points : ''} p` : ''}</div></div></div>`).join('')}</div>` : ''}
@@ -175,4 +176,32 @@ export async function viewFriendProfile(app, id) {
     if (!await confirmBox(`Ta bort ${p.display_name} som vän?`, 'Ta bort')) return;
     await sb.from('friendships').delete().eq('id', fr.data.id); location.hash = '#/vanner';
   };
+}
+
+// En väns hund: det ägaren har valt att dela
+export async function viewFriendDog(app, id) {
+  const { data: d, error } = await sb.rpc('friend_dog', { p_dog: id });
+  if (error || !d) { setTitle('Hund', true); app.innerHTML = '<div class="empty">Hunden går inte att visa. Ägaren delar inte sina hundar.</div>'; return; }
+  setTitle(d.name, true);
+  const bname = bid => state.behaviors.find(b => b.id === bid);
+  const lvByDisc = {};
+  for (const l of d.levels || []) { const b = bname(l.behavior_id); if (b) (lvByDisc[b.discipline_id] ||= []).push({ b, level: l.level }); }
+  const ros = d.rosettes || [];
+  app.innerHTML = `
+    <div class="hero"><div class="row">${dogAvatar(d, 72)}<div class="grow"><div class="hi">${esc(d.name)}</div>
+      <div class="sub">${esc([d.breed, age(d.birth_date), d.sex].filter(Boolean).join(' · '))}</div>
+      <div class="sub">Ägare: <a href="#/profil/${d.owner.id}" style="color:inherit;text-decoration:underline">${esc(d.owner.name)}</a></div></div></div>
+      ${d.shows_levels ? `<div class="stats"><div class="stat"><b>${ros.length}</b><span>rosetter</span></div><div class="stat"><b>${(d.levels || []).length}</b><span>övningar</span></div>
+        <div class="stat"><b>${d.shows_merits ? (d.merits || []).length : '–'}</b><span>meriter</span></div></div>` : ''}</div>
+    ${d.disciplines?.length ? `<h2>Tränar</h2><div class="chips" style="flex-wrap:wrap">${d.disciplines.map(x => `<span class="chip" style="cursor:default">${discIcon(x)} ${esc(discName(x))}</span>`).join('')}</div>` : ''}
+    ${!d.shows_levels && !d.shows_merits ? `<div class="card small muted center">${esc(d.owner.name)} delar inte mer om ${esc(d.name)}.</div>` : ''}
+    ${d.shows_levels && ros.length ? `<h2>🏵️ Rosetter</h2><div class="card"><div class="rosrow">${ros.slice(0, 24).map(r => rosetteSvg(r.level, 40)).join('')}</div>
+      <div class="small muted" style="margin-top:6px">Senaste: ${esc(bname(ros[0].behavior_id)?.name || '')}, nivå ${ros[0].level}, ${fmtDate(ros[0].earned_at)}</div></div>` : ''}
+    ${d.shows_levels && Object.keys(lvByDisc).length ? `<h2>📈 Nivåer</h2>${Object.entries(lvByDisc).map(([dc, list]) => `<details class="box fold"><summary><span>${discIcon(dc)} ${esc(discName(dc))} <small class="muted">${list.length} övningar</small></span></summary>
+      <div class="list" style="margin-top:6px">${list.sort((a, c) => c.level - a.level).map(x => { const max = x.b.levels.length || 1, cur = x.b.levels.find(l => l.nr === x.level);
+        return `<div class="item"><div class="grow"><div class="row between"><b class="small">${esc(x.b.name)}</b><span class="small muted">Nivå ${x.level}/${max}</span></div>
+          <div class="bar"><i style="width:${Math.round(x.level / max * 100)}%"></i></div><div class="sub">${esc(cur?.text || '')}</div></div></div>`; }).join('')}</div></details>`).join('')}` : ''}
+    ${d.shows_merits && (d.merits || []).length ? `<h2>🏆 Meriter</h2><div class="list">${d.merits.map(r => `<div class="item"><span class="ico">🏆</span><div class="grow"><b class="small">${esc(r.event_name || r.klass || 'Merit')}</b>
+      <div class="sub">${fmtDate(r.date)}${r.discipline_id ? ' · ' + discIcon(r.discipline_id) + ' ' + esc(discName(r.discipline_id)) : ''}${r.klass ? ' · ' + esc(r.klass) : ''}</div>
+      <div class="small"><b>${[r.points != null ? `${r.points}${r.max_points ? ' av ' + r.max_points : ''} p` : '', r.outcome, r.placement ? r.placement + ':a plats' : ''].filter(Boolean).map(esc).join(' · ')}</b></div></div></div>`).join('')}</div>` : ''}`;
 }
