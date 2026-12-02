@@ -446,3 +446,16 @@ html { scrollbar-gutter: stable; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 input, textarea, [contenteditable], .selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 img { -webkit-user-drag: none; }
+
+/* Övningskortet i passet: tydlig uppgift och knappar med text */
+.task { background: #eef5ef; border: 2px solid #b9d3bf; border-radius: 14px; padding: 12px 14px; margin: 10px 0 12px; }
+.task .tlabel { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--green); }
+.task .ttext { font-size: 22px; font-weight: 700; line-height: 1.25; margin: 4px 0 6px; color: var(--ink); }
+.thow { font-size: 16px; line-height: 1.45; color: #3f443e; margin: 0 0 6px; }
+.howbtn { font-size: 16px; padding: 6px 0 0; }
+.bigbtns.lbl { grid-template-columns: 1fr 1fr 84px; }
+.bigbtns.lbl button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 18px; font-weight: 700; min-height: 84px; }
+.bigbtns.lbl button span { font-size: 30px; line-height: 1; }
+.bigbtns.lbl .u { font-size: 15px; color: var(--ink); }
+.bigbtns.lbl .u span { font-size: 24px; }
+.tcount { font-size: 16px; margin-top: 8px; color: #3f443e; }

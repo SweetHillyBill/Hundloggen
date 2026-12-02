@@ -504,6 +504,7 @@ function bindPicker(app) {
   $$('[data-disc]', p).forEach(t => t.onclick = () => { ed.pickDisc = t.dataset.disc; cacheSet('lastDisc', ed.pickDisc); renderEditor(app); });
   $$('#showAll', p).forEach(x => x.onclick = () => { ed.showAll = true; renderEditor(app); });
   const close = $('#closePick', p); if (close) close.onclick = () => { ed.picking = false; saveDraft(); renderEditor(app); };
+  $$('[data-how]', p).forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); openGuide(x.dataset.how); }));
   $$('[data-info]', p).forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); openGuide(x.dataset.info); }));
   $$('[data-add]', p).forEach(r => r.onclick = () => {
     const b = behavior(r.dataset.add);
@@ -533,12 +534,15 @@ function exerciseCard(e, i, planned) {
     <div class="exhead">${b ? `<span>${discIcon(b.discipline_id)}</span>` : ''}<strong class="grow"${b ? ` data-ov="${b.id}" style="cursor:pointer"` : ''}>${esc(e.title)}${b ? ' <span class="muted small">ⓘ</span>' : ''}</strong>
       ${levels.length ? `<button class="badge lvlbtn" style="border:0;cursor:pointer">Nivå ${e.level}/${levels.length} ▾</button>` : ''}
       <button class="btn ghost small rm" title="Ta bort">✕</button></div>
-    ${lv && !e._lvl ? `<div class="crit">🎯 ${esc(lv.text)}</div>` : ''}
+    ${lv && !e._lvl ? `<div class="task"><div class="tlabel">${planned ? 'Ni ska träna' : 'Gör så här nu'}</div><div class="ttext">${esc(lv.text)}</div>
+      ${planned ? '' : `<div class="thow">Gör övningen en gång. Tryck sedan <b>Lyckades</b> eller <b>Missade</b>. Gör ungefär fem försök.</div>`}
+      ${b ? `<button type="button" class="linkbtn howbtn" data-how="${b.id}">📖 Visa hur man tränar ${esc(e.title)}</button>` : ''}</div>` : ''}
+    ${!lv && !e._lvl && !planned ? '<div class="thow">Gör övningen en gång. Tryck sedan <b>Lyckades</b> eller <b>Missade</b>.</div>' : ''}
     ${e._lvl ? `<ul class="ladder">${levels.map(l => `<li data-lv="${l.nr}" style="cursor:pointer" class="${l.nr < e.level ? 'done' : l.nr === e.level ? 'cur' : ''}"><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>` : ''}
     ${planned ? '' : `
       <div class="trials">${e.trials.map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('')}</div>
-      <div class="bigbtns"><button class="y" aria-label="Lyckat">✓</button><button class="n" aria-label="Missat">✗</button><button class="u" aria-label="Ångra">↶</button></div>
-      <div class="small muted" style="margin-top:.35rem">${n ? `${ok} av ${n} lyckade` : 'Tryck ✓ eller ✗ efter varje försök'}${b && levels.length && n < 5 ? ` · förslag efter ${5 - n} till` : ''}</div>
+      <div class="bigbtns lbl"><button class="y" aria-label="Lyckades"><span>✓</span>Lyckades</button><button class="n" aria-label="Missade"><span>✗</span>Missade</button><button class="u" aria-label="Ångra senaste"><span>↶</span>Ångra</button></div>
+      <div class="tcount">${n ? `<b>${ok} av ${n}</b> lyckades` : 'Inga försök ännu'}${b && levels.length && n < 5 ? `. ${5 - n === 1 ? 'Ett försök' : `${5 - n} försök`} kvar till ett förslag om nästa steg.` : ''}</div>
       ${b && levels.length && n >= 5 ? `<div class="suggest">Senaste 5: ${e.trials.slice(-5).filter(Boolean).length} av 5 → <b>${DEC[sug]}</b>${sug === 'hoj' && e.level >= levels.length ? ' (högsta nivån är nådd)' : ''}</div>
         <div class="decision">${['sank', 'stanna', 'hoj'].map(d => `<button type="button" data-d="${d}" class="${e.decision === d ? 'on' : ''}">${{ sank: 'Sänk', stanna: 'Stanna', hoj: 'Höj' }[d]}</button>`).join('')}</div>` : ''}
       ${showNotes ? `<div class="grid2"><div><label>Belöning</label><input class="reward" value="${esc(e.reward || '')}" placeholder="korv, kamp"></div>
