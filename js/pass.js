@@ -2,6 +2,7 @@ import { activeDog } from './core.js';
 import { makeMap, pickPlace, placeHtml, drawPlace } from './karta.js';
 import { MK, applyLaid, pickLaidTrack } from './spar.js';
 import { openGuide } from './ovning.js';
+import { mediaBlock, pendingThumbs, addPending, flushPending } from './media.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar, personAvatar } from './core.js';
 
@@ -200,6 +201,7 @@ export async function viewPassDetail(app, id) {
       ${tr.laid_path?.length || tr.dog_path?.length ? '<div class="small muted">Brun linje: spårläggning. Grön streckad: hunden.</div>' : ''}
       ${tr.result ? `<p class="small">${nl2br(tr.result)}</p>` : ''}
       ${tr.laid_track_id ? `<a class="btn secondary small block" style="margin-top:8px" href="#/spar/${tr.laid_track_id}">👣 Öppna spåret i spårläggaren</a>` : ''}</div>` : ''}
+    <div id="dmedwrap"><h2>📷 Bilder och film</h2><div id="dmed"></div></div>
     ${mine ? `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/${s.id}/redigera">Ändra</a><button class="btn secondary" id="share">Dela</button><button class="btn secondary" id="copy">Gör om</button></div>
       <div class="small muted center">${s.session_shares?.length ? 'Delat med ' + s.session_shares.map(x => esc(x.group_id ? state.groups.find(g => g.id === x.group_id)?.name || '' : (state.friends || []).find(f => f.id === x.user_id)?.display_name || '')).join(', ') : 'Inte delat'}</div>
       <div class="dangerzone"><button class="btn danger small" id="del">Ta bort passet</button></div>`
@@ -207,6 +209,8 @@ export async function viewPassDetail(app, id) {
       <div class="small muted center">Övningarna läggs in för din hund på din egen nivå.</div>`}`;
   if (tr) drawMap($('#map', app), tr);
   if (s.place_lat != null) drawPlace($('#pmap', app), s.place_lat, s.place_lng);
+  mediaBlock($('#dmed', app), { session_id: s.id }, { canAdd: mine, meta: { session_id: s.id, dog_id: s.dog_id } })
+    .then(f => { if (!f.length && !mine) $('#dmedwrap', app)?.remove(); });
   if (!mine) return;
   $('#del', app).onclick = async () => {
     if (!await confirmBox('Ta bort passet? Det går inte att ångra.', 'Ta bort')) return;
@@ -333,7 +337,7 @@ function saveDraft() {
   const s = ed.session;
   const empty = !ed.exercises.length && !s.notes && !ed.track && !s.place;
   if (empty) return delDraft(s.id);
-  const d = getDrafts(); ed.savedAt = Date.now(); d[s.id] = ed; cacheSet('drafts', d);
+  const d = getDrafts(); ed.savedAt = Date.now(); const { media, ...keep } = ed; d[s.id] = keep; cacheSet('drafts', d);
 }
 export function draftRows(status) {
   const list = Object.values(getDrafts()).filter(x => status ? (status === 'planerad') === (x.session.status === 'planerad') : true)
@@ -351,6 +355,7 @@ export function bindDrafts(root, after) {
 
 function renderEditor(app) {
   const s = ed.session;
+  ed.media ||= [];
   const planned = s.status === 'planerad';
   const dog = state.dogs.find(d => d.id === s.dog_id);
   const discOfEx = ed.exercises.map(e => behavior(e.behavior_id)?.discipline_id).filter(Boolean);
@@ -382,6 +387,12 @@ function renderEditor(app) {
 
     ${ed.track ? `<h2>Spår</h2>${trackForm(ed.track, planned)}`
       : (hasTrackDisc ? `<button class="btn secondary block" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
+
+    <details class="box" id="medbox" ${ed.media.length ? 'open' : ''}><summary><span>📷 Bilder, film och filer${ed.media.length ? ` (${ed.media.length} nya)` : ''}</span></summary>
+      ${ed.isNew ? '' : '<div id="smed"></div>'}
+      <div id="pmed">${pendingThumbs(ed.media.map((p, i) => ({ ...p, i })).filter(p => !p.behavior_id))}</div>
+      <button type="button" class="btn secondary block" id="addMed">📷 Lägg till bild, film eller fil</button>
+      <div class="small muted center" style="margin-top:4px">Sparas när du sparar passet. Film högst 50 MB.</div></details>
 
     ${planned ? `<label>Anteckning</label><textarea id="notes" placeholder="Vad ska tränas?">${esc(s.notes)}</textarea>` : `
     <details class="box" ${anyDetail ? 'open' : ''}><summary><span>📝 Hur gick passet?</span></summary>
@@ -429,6 +440,9 @@ function renderEditor(app) {
   });
   on('#discard', 'onclick', async () => { if (await confirmBox('Kasta passet utan att spara?', 'Kasta')) { stopRecording(); delDraft(s.id); location.hash = '#/pass'; } });
   on('#save', 'onclick', () => save(app));
+  on('#addMed', 'onclick', async () => { if (await addPending(ed.media)) { renderEditor(app); $('#medbox', app).open = true; } });
+  $$('#pmed [data-prm]', app).forEach(x => x.onclick = () => { URL.revokeObjectURL(ed.media[+x.dataset.prm].url); ed.media.splice(+x.dataset.prm, 1); renderEditor(app); $('#medbox', app).open = true; });
+  if (!ed.isNew) mediaBlock($('#smed', app), { session_id: s.id }, { canAdd: false });
   bindPicker(app);
 
   $$('.ex[data-i]', app).forEach(card => bindEx(app, card));
@@ -454,6 +468,8 @@ function bindEx(app, card) {
   $$('[data-lv]', card).forEach(li => tap(li, () => { e.level = +li.dataset.lv; e.trials = []; e.decision = null; e.manual = false; e._lvl = false; re(); }));
   $$('.decision button', card).forEach(b => tap(b, () => { e.decision = e.decision === b.dataset.d ? null : b.dataset.d; e.manual = true; re(); }));
   tap(q('.notesbtn'), () => { e._notes = true; refreshEx(app, i); });
+  tap(q('.exmed'), async () => { const tmp = []; if (await addPending(tmp)) { ed.media.push(...tmp.map(p => ({ ...p, behavior_id: e.behavior_id }))); refreshEx(app, i); } });
+  $$('[data-prm]', card).forEach(x => tap(x, () => { URL.revokeObjectURL(ed.media[+x.dataset.prm].url); ed.media.splice(+x.dataset.prm, 1); refreshEx(app, i); }));
   q('.reward') && (q('.reward').oninput = ev => { e.reward = ev.target.value; saveDraft(); });
   q('.exnotes') && (q('.exnotes').oninput = ev => { e.notes = ev.target.value; saveDraft(); });
   tap(q('.rm'), async () => { if (!e.trials.length || await confirmBox(`Ta bort ${e.title} från passet?`, 'Ta bort')) { ed.exercises.splice(i, 1); saveDraft(); renderEditor(app); } });
@@ -528,6 +544,7 @@ function exerciseCard(e, i, planned) {
       ${showNotes ? `<div class="grid2"><div><label>Belöning</label><input class="reward" value="${esc(e.reward || '')}" placeholder="korv, kamp"></div>
         <div><label>Anteckning</label><input class="exnotes" value="${esc(e.notes || '')}"></div></div>`
         : '<button class="linkbtn notesbtn">＋ Belöning och anteckning</button>'}`}
+    ${b ? `${pendingThumbs((ed.media || []).map((p, j) => ({ ...p, i: j })).filter(p => p.behavior_id === b.id))}<button type="button" class="linkbtn exmed">📷 Bild eller film på övningen</button>` : ''}
   </div>`;
 }
 
@@ -598,6 +615,7 @@ async function save(app) {
   try {
     await pushSession(payload);
     delDraft(s.id);
+    if (ed.media?.length) { const btn = $('#save', app); const n = await flushPending(ed.media, { session_id: s.id, dog_id: s.dog_id }, t => { btn.textContent = t; }); if (n) toast(`${n} bild${n > 1 ? 'er och filmer' : ' eller film'} sparade`); }
     const up = progress.filter(p => p.level !== ed.progressMap[p.behavior_id]).length;
     toast(up ? `Sparat. ${up} nivå${up > 1 ? 'er' : ''} uppdaterade.` : 'Sparat');
     if (s.for_others) toast('Passet är skickat', 2500);
@@ -605,7 +623,7 @@ async function save(app) {
   } catch (e) {
     if (isNetErr(e)) {
       queueSave(payload); delDraft(s.id);
-      toast('Inget nät. Passet sparas automatiskt när du är uppkopplad igen.', 4000);
+      toast(ed.media?.length ? 'Inget nät. Passet sparas när du är uppkopplad igen, men bilderna och filmerna kom inte med. Lägg till dem på passet sedan.' : 'Inget nät. Passet sparas automatiskt när du är uppkopplad igen.', 6000);
       location.hash = '#/pass';
     } else { $('#save', app).disabled = false; toast(friendlyError(e), 4000); }
   }

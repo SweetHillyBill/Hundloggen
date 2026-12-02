@@ -3,6 +3,7 @@ import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, 
 import { rate } from './pass.js';
 import { openGuide } from './ovning.js';
 import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
+import { mediaBlock, pendingThumbs, addPending, flushPending } from './media.js';
 import { KLASSER, klass, readiness } from './klasser.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -128,7 +129,7 @@ export async function viewDog(app, id, tabArg) {
         <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
         <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
-    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
+    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['bilder', 'Bilder'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div id="db"></div>`;
   $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
@@ -149,6 +150,10 @@ export async function viewDog(app, id, tabArg) {
     }).join('');
     $$('[data-ov]', body).forEach(r => r.onclick = () => openGuide(r.dataset.ov, () => viewDog(app, id, 'niva')));
     return;
+  }
+  if (tab === 'bilder') {
+    body.innerHTML = `<div id="gal"><p class="muted small">Hämtar…</p></div>`;
+    return mediaBlock($('#gal', body), { dog_id: id }, { kinds: ['bild', 'film'], mineOnly: true, empty: `Samla bilder och filmer på ${esc(d.name)} här. Bilder och filmer du lägger till på pass och övningar hamnar också här.` });
   }
   if (tab === 'meriter') return results(app, body, d);
   if (tab === 'mal') {
@@ -378,14 +383,21 @@ export function viewBehaviorForm(app, id, params) {
     <label>Beskrivning</label><textarea name="desc">${esc(b.description || '')}</textarea>
     <label>Teknik</label><input name="tech" value="${esc(b.technique || '')}" placeholder="formning, target, kedja baklänges">
     <label>Nivåer, en per rad, lättast först</label><textarea name="levels" style="min-height:130px" placeholder="Inomhus utan störning&#10;Gården&#10;Ny plats med störning">${esc(b.levels.map(l => l.text).join('\n'))}</textarea>
-    </div><div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div></form>`;
+    </div><h2>📷 Bilder och film</h2><div class="small muted" style="margin:-4px 2px 6px">T.ex. en film som visar hur övningen ska se ut.</div><div id="bmed"></div>
+    <div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn danger" id="del">Ta bort</button>' : ''}</div></form>`;
+  const pend = [];
+  const drawPend = () => { const el = $('#bmed', app); el.innerHTML = `${pendingThumbs(pend)}<button type="button" class="btn secondary block" id="addm">📷 Lägg till bild, film eller fil</button>`;
+    $$('[data-prm]', el).forEach(x => x.onclick = () => { pend.splice(+x.dataset.prm, 1); drawPend(); });
+    $('#addm', el).onclick = async () => { if (await addPending(pend)) drawPend(); }; };
+  if (id) mediaBlock($('#bmed', app), { behavior_id: id }, { mineOnly: true }); else drawPend();
   $('#f', app).onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     const levels = f.get('levels').split('\n').map(s => s.trim()).filter(Boolean).map((t, i) => ({ nr: i + 1, text: t }));
     if (!levels.length) return toast('Ange minst en nivå');
     const rw = { discipline_id: f.get('d'), name: f.get('name').trim(), description: f.get('desc') || null, technique: f.get('tech') || null, levels };
-    const r = id ? await sb.from('behaviors').update(rw).eq('id', id) : await sb.from('behaviors').insert({ ...rw, owner_id: state.user.id });
+    const r = id ? await sb.from('behaviors').update(rw).eq('id', id) : await sb.from('behaviors').insert({ ...rw, owner_id: state.user.id }).select('id').single();
     if (r.error) return toast(friendlyError(r.error));
+    if (!id && pend.length) { const btn = $('.savebar .btn', app); btn.disabled = true; await flushPending(pend, { behavior_id: r.data.id }, t => { btn.textContent = t; }); }
     await reloadBehaviors(); toast('Sparat'); location.hash = `#/bibliotek?gren=${rw.discipline_id}`;
   };
   if (id) $('#del', app).onclick = async () => {

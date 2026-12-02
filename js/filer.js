@@ -6,17 +6,19 @@ export const FK = {
   medlemskort: ['🪪', 'Medlemskort'], licens: ['🎫', 'Licens eller tävlingsbok'], protokoll: ['📋', 'Protokoll'],
   veterinar: ['🩺', 'Veterinär'], ovrigt: ['📎', 'Övrigt'],
 };
-const MAXB = 10 * 1024 * 1024;
+const MAXB = 10 * 1024 * 1024, MAXV = 50 * 1024 * 1024;
 
 export async function uploadFile(file, meta) {
   let blob = file, mime = file.type || 'application/octet-stream', ext = (file.name.split('.').pop() || 'bin').toLowerCase();
   if (mime.startsWith('image/') && mime !== 'image/heic') { blob = await compressImage(file, 2000); mime = 'image/jpeg'; ext = 'jpg'; }
-  if (blob.size > MAXB) throw new Error('Filen är större än 10 MB');
+  if (mime.startsWith('video/')) { if (blob.size > MAXV) throw new Error('Filmen är större än 50 MB. Korta den i telefonen och försök igen.'); }
+  else if (blob.size > MAXB) throw new Error('Filen är större än 10 MB');
   const path = `${state.user.id}/${crypto.randomUUID()}.${ext}`;
   const up = await sb.storage.from('filer').upload(path, blob, { contentType: mime });
   if (up.error) throw up.error;
   const row = { title: meta.title || file.name, kind: meta.kind || 'ovrigt', dog_id: meta.dog_id || null, result_id: meta.result_id || null,
-    health_id: meta.health_id || null, expires_on: meta.expires_on || null, path, mime, size_bytes: blob.size };
+    health_id: meta.health_id || null, expires_on: meta.expires_on || null, path, mime, size_bytes: blob.size,
+    session_id: meta.session_id || null, behavior_id: meta.behavior_id || null, taken_at: meta.taken_at || null };
   const r = await sb.from('dog_files').insert(row).select().single();
   if (r.error) { await sb.storage.from('filer').remove([path]); throw r.error; }
   return r.data;
@@ -84,7 +86,7 @@ export function addFileDialog(defaults, done) {
 // Sida med alla papper och filer
 export async function viewFiles(app) {
   setTitle('Papper och filer', true);
-  const { data, error } = await sb.from('dog_files').select('*').order('created_at', { ascending: false });
+  const { data, error } = await sb.from('dog_files').select('*').eq('owner_id', state.user.id).not('kind', 'in', '(bild,film)').is('session_id', null).order('created_at', { ascending: false });
   if (error) { app.innerHTML = `<div class="empty">${esc(friendlyError(error))}</div>`; return; }
   const groups = [[null, 'Mig'], ...activeDogs().map(d => [d.id, d.name])];
   app.innerHTML = `<div class="btns"><button class="btn" id="add">📎 Lägg till</button></div>
@@ -95,7 +97,7 @@ export async function viewFiles(app) {
 }
 
 export async function filesBlock(el, filter, defaults) {
-  let q = sb.from('dog_files').select('*').order('created_at', { ascending: false });
+  let q = sb.from('dog_files').select('*').not('kind', 'in', '(bild,film)').is('session_id', null).order('created_at', { ascending: false });
   for (const [k, v] of Object.entries(filter)) q = q.eq(k, v);
   const { data } = await q;
   el.innerHTML = `${data?.length ? `<div class="list">${data.map(f => fileRow(f)).join('')}</div>` : ''}

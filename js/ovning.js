@@ -1,4 +1,5 @@
 import { sb, state, $, $$, esc, setTitle, openModal, closeModal, behavior, discIcon, discName, activeDog, toast, friendlyError } from './core.js';
+import { mediaBlock } from './media.js';
 import { GUIDER } from './guider.js';
 
 // Djupare förklaring av en övning: vad, varför, utrustning, steg, nivåer, vanliga fel och tips
@@ -48,8 +49,11 @@ export async function viewExercise(app, id) {
   app.innerHTML = `<div class="small muted" style="margin:0 2px 8px">${discIcon(b.discipline_id)} ${esc(discName(b.discipline_id))}${d && level ? ` · ${esc(d.name)} är på nivå ${level}` : ''}</div>
     ${body(b, level, d)}
     ${d ? `<div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}&ovning=${b.id}:${level || 1}">▶ Träna med ${esc(d.name)}</a></div>` : ''}
+    <h2>📷 Bilder och film</h2><div id="omed"><p class="muted small">Hämtar…</p></div>
     ${b.owner_id === state.user.id ? `<div class="btns"><a class="btn secondary" href="#/bibliotek/${b.id}">Ändra övningen</a></div>` : ''}`;
   if (d) bindLevels(app, d, b, () => viewExercise(app, id));
+  mediaBlock($('#omed', app), { behavior_id: b.id }, { mineOnly: true, meta: { behavior_id: b.id, dog_id: d?.id || null },
+    empty: `Filma ${d ? esc(d.name) : 'hunden'} när ni tränar, så ser du hur övningen utvecklas. Filmer från passen hamnar också här.` });
 }
 
 // Samma förklaring i ett blad ovanpå, utan att lämna sidan man är på

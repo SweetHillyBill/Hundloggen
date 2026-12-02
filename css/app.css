@@ -350,3 +350,14 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .chatimg { display: block; max-width: 220px; max-height: 260px; border-radius: 10px; margin: 2px 0 4px; cursor: pointer; background: var(--soft); min-height: 80px; }
 .chatbar form { grid-template-columns: auto 1fr auto; }
 .camb { width: 50px; height: 50px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 24px; cursor: pointer; }
+
+/* bilder och film */
+.mgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 6px 0 10px; }
+.mtile { position: relative; aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px; overflow: hidden; background: var(--soft); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; }
+.mtile img, .mtile video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.mtile .play { position: absolute; inset: auto auto 6px 6px; background: rgba(0,0,0,.6); color: #fff; border-radius: 999px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 14px; }
+.mtile.doc span { font-size: 30px; }
+.mtile small { font-size: 12px; padding: 0 6px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.mtile .mrm { position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; min-height: 0; border-radius: 999px; border: 0; background: rgba(0,0,0,.65); color: #fff; font-size: 15px; cursor: pointer; padding: 0; }
+.mview { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #000; display: block; }
+.ex .exmed { margin-top: 6px; }

@@ -21,6 +21,7 @@ export function privacyHtml() {
     ${[
       ['Konto', 'Namn, mejladress, inloggning', 'För att du ska kunna logga in och använda appen.', 'Avtal'],
       ['Profil, hundar och bilder', 'Profilbild, hundens namn, ras, födelsedatum, grenar, bilder', 'För att visa och anpassa träningen. Bilder är frivilliga.', 'Avtal'],
+      ['Bilder, film och filer', 'Bilder, filmer och dokument du lägger på hund, pass och övningar. Kan visa andra personer och platser.', 'Ditt eget arkiv. Bilder på ett pass syns bara för dem du delar passet med.', 'Avtal'],
       ['Träningspass, nivåer, mål och meriter', 'Datum, övningar, försök, anteckningar, tävlingsresultat och moment', 'För att föra träningsdagbok och ge förslag på träning.', 'Avtal'],
       ['Hälsoanteckningar om hunden', 'Vikt, skada, löp, vaccination', 'Frivilligt, för hundens träning. Skriv inte in uppgifter om människors hälsa.', 'Avtal'],
       ['GPS spår och platser', 'Punkter med position och tid när du lägger eller går ett spår, platser för pass och träffar', 'För spårläggaren och för att visa var ni ska träna.', 'Avtal. Delning sker bara när du själv väljer det.'],
