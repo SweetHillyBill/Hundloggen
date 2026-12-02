@@ -160,7 +160,6 @@ async function viewHome(app) {
     <div class="greet">${greet}</div>
     ${dogs.length > 1 ? `<div class="dogpick">${dogs.map(x => `<button data-dog="${x.id}" class="${x.id === d.id ? 'on' : ''}">${dogAvatar(x, 44)}${esc(x.name)}</button>`).join('')}</div>` : ''}
     <div class="doghero">${d.photo_url ? `<img class="cover" src="${esc(d.photo_url)}" alt="${esc(d.name)}">` : `<div class="ini">${esc(d.name.slice(0, 1).toUpperCase())}</div>`}
-      <a class="edit" href="#/hundar/${d.id}/andra">${d.photo_url ? 'Ändra' : '📷 Lägg till bild'}</a>
       <div class="shade"><div class="name">${esc(d.name)}</div>
         <div class="meta">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
         ${d.disciplines?.length ? `<div class="discs">${d.disciplines.map(discIcon).join(' ')}</div>` : ''}
