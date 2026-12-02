@@ -1,4 +1,5 @@
 import { sb, state, esc, behavior, discIcon } from './core.js';
+import { readiness } from './klasser.js';
 
 // Förslag på träning utifrån hundens egen historik: försök, nivåer, tävlingsprotokoll, domarens kommentarer, mål och hälsa.
 // Reglerna är enkla och genomskinliga: varje förslag visar varför det kom upp.
@@ -67,6 +68,14 @@ export async function buildSuggestions(dog) {
     }
   }
 
+  // 2b. tävlingsmål: övningar under nivån som klassen kräver
+  const goalTips = [];
+  for (const gl of dog.comp_goals || []) {
+    const r = readiness(gl, level); if (!r) continue;
+    goalTips.push({ i: '🎯', t: `${r.c.namn}: ${r.pct} % redo` });
+    for (const x of r.rows) if (!x.ok) add(x.b, 35 + (x.need - x.have) * 5, `Mål ${r.c.namn}: nivå ${x.need} behövs, nu ${x.have || 0}`, Math.max(1, x.have));
+  }
+
   // 3. träningshistorik
   for (const b of bs) {
     const h = hist[b.id], lv = level[b.id] || 0, max = b.levels.length || 1;
@@ -89,7 +98,7 @@ export async function buildSuggestions(dog) {
   }
 
   // allmänna råd
-  const tips = [];
+  const tips = [...goalTips];
   const injury = (health.data || []).find(h => h.kind === 'skada');
   if (injury) tips.push({ i: '🩹', t: `Skada antecknad ${injury.date}${injury.notes ? ': ' + injury.notes : ''}. Anpassa eller vila tills hunden är återställd.` });
   const week = sessions.filter(s => now - new Date(s.date) < 7 * DAY).length;

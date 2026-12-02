@@ -3,6 +3,7 @@ import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, 
 import { rate } from './pass.js';
 import { openGuide } from './ovning.js';
 import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
+import { KLASSER, klass, readiness } from './klasser.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -204,12 +205,26 @@ export async function viewDog(app, id, tabArg) {
 const RK = { tavling: 'Tävling', prov: 'Prov', titel: 'Titel eller utmärkelse', utstallning: 'Utställning', ovrigt: 'Övrigt' };
 const RI = { tavling: '🏆', prov: '📋', titel: '🎖️', utstallning: '🎀', ovrigt: '⭐' };
 async function results(app, body, d) {
-  const { data, error } = await sb.from('dog_results').select('*').eq('dog_id', d.id).order('date', { ascending: false });
+  const [{ data, error }, prog] = await Promise.all([sb.from('dog_results').select('*').eq('dog_id', d.id).order('date', { ascending: false }),
+    sb.from('dog_progress').select('behavior_id, level').eq('dog_id', d.id)]);
+  const levels = Object.fromEntries((prog.data || []).map(p => [p.behavior_id, p.level]));
   if (error) { body.innerHTML = `<div class="empty">${esc(friendlyError(error))}</div>`; return; }
   const titles = data.filter(x => x.kind === 'titel');
   const starts = data.filter(x => x.kind === 'tavling' || x.kind === 'prov');
   const ok = starts.filter(x => /godk|uppfl|1:a|cert|pris/i.test(x.outcome || '') || x.placement === 1).length;
-  body.innerHTML = `
+  const goals = (d.comp_goals || []).map(gl => readiness(gl, levels)).filter(Boolean);
+  const goalHtml = `<h2 style="margin-top:4px">🎯 Tävlingsmål</h2>
+    ${goals.map(r => `<div class="card"><div class="row between"><b>${discIcon(r.c.disc)} ${esc(shortDisc(r.c.disc))}: ${esc(r.c.namn)}</b><span class="pill ${r.pct >= 100 ? 'green' : 'orange'}">${r.pct} % redo</span></div>
+      <div class="bar" style="margin:6px 0"><i style="width:${r.pct}%"></i></div>
+      <ul class="small" style="margin:6px 0 0;padding-left:18px">${r.c.krav.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
+      <div class="small muted" style="margin:6px 0 2px">Källa: <a href="${r.c.gren.url}" target="_blank" rel="noopener">${esc(r.c.gren.kalla)}</a>. Regler ändras, kontrollera alltid aktuell regelbok.</div>
+      <div class="list" style="margin-top:8px">${r.rows.map(x => `<div class="item link" data-ovg="${x.b.id}"><span class="ico">${x.ok ? '✅' : '⬜'}</span><div class="grow"><b class="small">${esc(x.name)}</b>
+        <div class="sub">Nu nivå ${x.have || 0} · appen föreslår nivå ${x.need} för klassen</div></div></div>`).join('')}</div>
+      <div class="btns">${r.rows.some(x => !x.ok) ? `<a class="btn small" href="#/pass/ny?hund=${d.id}&ovning=${r.rows.filter(x => !x.ok).slice(0, 3).map(x => `${x.b.id}:${Math.max(1, x.have)}`).join(',')}">Träna det som saknas</a>` : ''}
+        <button class="btn secondary small" data-rmgoal="${r.c.disc}:${r.c.id}">Ta bort målet</button></div></div>`).join('')}
+    <div class="btns"><button class="btn secondary" id="addGoal">＋ Lägg till tävlingsmål</button></div>`;
+  body.innerHTML = `${goalHtml}
+    <h2>Resultat</h2>
     ${data.length ? `<div class="stats" style="margin:0 0 10px"><div class="stat card" style="margin:0"><b>${starts.length}</b><span>starter</span></div>
       <div class="stat card" style="margin:0"><b>${ok}</b><span>godkända eller vinster</span></div><div class="stat card" style="margin:0"><b>${titles.length}</b><span>titlar</span></div></div>` : ''}
     <div class="list">${data.map(x => `<div class="item link" data-r="${x.id}"><span class="ico">${RI[x.kind]}</span><div class="grow">
@@ -220,6 +235,19 @@ async function results(app, body, d) {
       || `<div class="item muted small">Inga meriter ännu. Lägg in tävlingar, prov, titlar och utmärkelser för ${esc(d.name)}.</div>`}</div>
     <div class="btns"><button class="btn" id="addR">＋ Lägg till merit</button></div>`;
   $('#addR', body).onclick = () => resultForm(app, d);
+  const saveGoals = async list => { const r = await sb.from('dogs').update({ comp_goals: list }).eq('id', d.id); if (r.error) return toast(friendlyError(r.error)); await reloadDogs(); viewDog(app, d.id, 'meriter'); };
+  $$('[data-rmgoal]', body).forEach(b => b.onclick = () => saveGoals((d.comp_goals || []).filter(x => x !== b.dataset.rmgoal)));
+  $$('[data-ovg]', body).forEach(r => r.onclick = () => openGuide(r.dataset.ovg, () => viewDog(app, d.id, 'meriter')));
+  $('#addGoal', body).onclick = () => {
+    const discs = Object.keys(KLASSER).filter(k => (d.disciplines || []).includes(k));
+    if (!discs.length) return toast('Välj grenar för hunden först. Tävlingsmål finns för viltspår, lydnad, rallylydnad, nose work och bruksspår.', 5000);
+    openModal(`<h2>Välj tävlingsmål</h2>${discs.map(k => `<h2>${discIcon(k)} ${esc(shortDisc(k))}</h2><div class="list">${KLASSER[k].klasser.map(c => `<div class="item link" data-pick="${k}:${c.id}"><div class="grow"><b class="small">${esc(c.namn)}</b><div class="sub">${esc(c.krav[0])}</div></div>
+      ${(d.comp_goals || []).includes(k + ':' + c.id) ? '<span class="pill green">Valt</span>' : '<span class="chev">›</span>'}</div>`).join('')}</div>`).join('')}
+      <div class="btns"><button class="btn secondary" id="cl">Stäng</button></div>`, s => {
+      $('#cl', s).onclick = closeModal;
+      $$('[data-pick]', s).forEach(r => r.onclick = () => { closeModal(); const g = r.dataset.pick; const others = (d.comp_goals || []).filter(x => x.split(':')[0] !== g.split(':')[0]); saveGoals([...others, g]); });
+    });
+  };
   $$('[data-r]', body).forEach(r => r.onclick = () => resultForm(app, d, data.find(x => x.id === r.dataset.r)));
 }
 function resultForm(app, d, x = null) {
