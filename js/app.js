@@ -10,7 +10,7 @@ import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK, addFileDialog } from './filer.js';
 import { pickMedia, uploadMany } from './media.js';
-import { viewWalls, viewWall } from './vagg.js';
+import { viewWalls, viewWall, viewThread } from './vagg.js';
 import { viewManual } from './manual.js';
 import { viewFeedback } from './feedback.js';
 import { viewInstall, installCard, bindInstallCard } from './install.js';
@@ -46,6 +46,7 @@ const routes = [
   [/^#\/vanner$/, () => viewFriends(app), 'vanner'],
   [/^#\/grupper\/([\w-]+)$/, (p, m) => viewGroup(app, m[1], p), 'grupper'],
   [/^#\/grupper$/, p => viewGroups(app, p), 'grupper'],
+  [/^#\/vagg\/([\w-]+)\/([0-9a-f-]{36})$/, (p, m) => viewThread(app, m[1], m[2]), 'grupper'],
   [/^#\/vagg\/([\w-]+)$/, (p, m) => viewWall(app, m[1]), 'grupper'],
   [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
   [/^#\/hjalp$/, () => viewManual(app), 'installningar'],

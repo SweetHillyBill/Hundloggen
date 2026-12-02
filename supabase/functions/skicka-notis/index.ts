@@ -66,9 +66,15 @@ Deno.serve(async req => {
         const users = r.user_id ? [r.user_id] : await members(r.group_id, t?.owner_id);
         n = await send(users, 'pass', 'Delat spår', `${await name(t?.owner_id)} delade spåret ${t?.title || ''}`, `#/spar/${r.track_id}`); break; }
       case 'wall_posts': {
-        const { data: par } = await db.from('wall_posts').select('user_id, discipline_id, channel').eq('id', r.parent_id).maybeSingle();
+        if (!r.parent_id) break;
+        const { data: par } = await db.from('wall_posts').select('user_id, discipline_id, channel, title, body').eq('id', r.parent_id).maybeSingle();
+        if (!par) break;
+        // trådstartaren och alla som redan svarat får notis, utom den som skrev
+        const { data: reps } = await db.from('wall_posts').select('user_id').eq('parent_id', r.parent_id);
+        const users = [...new Set([par.user_id, ...(reps || []).map(x => x.user_id)])].filter(u => u && u !== r.user_id);
         const who = r.show === 'anonym' ? 'Anonym hundägare' : await name(r.user_id);
-        if (par && par.user_id !== r.user_id) n = await send([par.user_id], 'meddelanden', 'Svar på Klotterplanket', `${who}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/vagg/${par.channel || par.discipline_id}`);
+        const topic = cut(par.title || (par.body || '').split('\n')[0] || 'en tråd', 50);
+        n = await send(users, 'meddelanden', `Nytt svar: ${topic}`, `${who}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/vagg/${par.channel || par.discipline_id}/${r.parent_id}`, 'w' + r.parent_id);
         break; }
       case 'app_feedback': {
         const { data: ad } = await db.from('app_admins').select('user_id');

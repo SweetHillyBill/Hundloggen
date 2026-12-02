@@ -68,9 +68,11 @@ const KAP = [
   ]],
   ['📌', 'Klotterplanket', [
     ['Vad är det?', 'En öppen anslagstavla för alla som använder Nosboken, även om ni inte är vänner. Överst finns <b>💬 Allmänt</b> för allt som rör hundar och <b>🔗 Länktips</b> för bra artiklar, filmer och sidor. Sedan finns en vägg för varje gren.'],
-    ['Hur du syns', 'Ovanför Skicka står <b>Du syns som</b>. Tryck där och välj <b>Namn och bild</b>, <b>Bara namn</b> eller <b>Anonym</b>. Är du anonym står det Anonym hundägare och ingen kan se vem du är.'],
+    ['Hur du syns', 'När du skriver står <b>Du syns som</b>. Tryck där för att byta mellan <b>Namn och bild</b>, <b>Bara namn</b> och <b>Anonym</b>. Är du anonym står det Anonym hundägare och ingen kan se vem du är.'],
     ['Skriv', 'Tryck <b>Klotterplanket</b> på startsidan eller under Grupper. Dina egna grenar ligger överst. Övriga grenar hittar du under sin kategori, till exempel Sport, Bruks och IGP eller Jakt. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
-    ['Svara', 'Skriv i rutan <b>Svara</b> under ett inlägg. Den som skrev får en notis.'],
+    ['Trådar', 'Varje inlägg är en egen tråd med en rubrik. I listan ser du hur många svar tråden har och när någon senast skrev. Trådar med nya svar hamnar överst.'],
+    ['Starta en tråd', 'Tryck <b>＋ Starta en ny tråd</b>, skriv en rubrik och en text och tryck <b>Publicera</b>. Du kan lägga till en bild.'],
+    ['Svara', 'Tryck på en tråd för att öppna den. Längst ner finns rutan <b>Ditt svar</b>. Den som startade tråden får en notis.'],
     ['Anmäl', 'Tryck <b>⚑</b> om något är otrevligt eller fel. Inlägg som flera anmäler döljs.'],
     ['Bli vänner', 'Tryck på någons namn för att se profilen och skicka en vänförfrågan.'],
   ]],

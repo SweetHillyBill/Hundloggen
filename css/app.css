@@ -513,3 +513,10 @@ a.pickpill { text-decoration: none; }
 @keyframes fall { to { transform: translateY(560px) rotate(540deg); opacity: 0; } }
 .sheet { position: relative; }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } .celebrate .big { animation: none; } }
+
+/* Klotterplanket: trådar */
+.threads .thread { align-items: flex-start; gap: 12px; }
+.thread b { font-size: 17px; line-height: 1.3; }
+.tmeta { font-size: 14px; color: var(--green); margin-top: 3px; font-weight: 600; }
+.ttitle { font-size: 21px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ink) !important; margin: 0 0 10px !important; }
+.replybox { margin-top: 14px; border: 2px solid #b9d3bf; }
