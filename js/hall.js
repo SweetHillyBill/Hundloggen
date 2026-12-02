@@ -60,8 +60,8 @@ export async function viewMemorial(app, id) {
     ${d.honor_text ? `<blockquote class="memtext">${esc(d.honor_text).replace(/\n/g, '<br>')}</blockquote>` : ''}
     ${d.honor_memory ? `<div class="memcard"><div class="memlabel">💛 Ett favoritminne</div><div>${esc(d.honor_memory).replace(/\n/g, '<br>')}</div></div>` : ''}
     <div class="memcard"><div class="memlabel">🐾 Tillsammans</div>
-      <div class="memstats"><div><b>${ss.length}</b><span>pass</span></div><div><b>${Math.round(min / 60)}</b><span>timmar</span></div>
-        <div><b>${(ros.data || []).length}</b><span>rosetter</span></div><div><b>${(res.data || []).length}</b><span>meriter</span></div></div>
+      <div class="memstats">${[[ss.length, 'pass'], [Math.round(min / 60), 'timmar'], [(ros.data || []).length, 'rosetter'], [(res.data || []).length, 'meriter']]
+        .filter(([n]) => n > 0).map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('') || '<div style="grid-column:1/-1" class="small muted">Alla stunder ni delade, även de som aldrig skrevs ner.</div>'}</div>
       ${ss.length ? `<div class="small muted" style="margin-top:8px">Första passet ${fmtDate(ss[0].date)}, sista ${fmtDate(ss[ss.length - 1].date)}.</div>` : ''}
       ${d.disciplines?.length ? `<div style="margin-top:8px">${d.disciplines.map(x => `<span class="chip" style="cursor:default">${discIcon(x)} ${esc(discName(x))}</span>`).join(' ')}</div>` : ''}</div>
     ${(ros.data || []).length ? `<div class="memcard"><div class="memlabel">🏵️ Rosetter</div><div class="rosrow">${ros.data.sort((a, b) => a.level - b.level).map(r => rosetteSvg(r.level, 36)).join('')}</div></div>` : ''}
