@@ -41,7 +41,7 @@ export function viewHall(app) {
   setTitle('🏆 Hall of Fame', true);
   const list = honored().sort((a, b) => new Date(b.honor_date || 0) - new Date(a.honor_date || 0));
   app.innerHTML = `<div class="hallintro">Här bor hundarna som har gjort sitt. De som har förtjänat sin vila, och de som för alltid finns i våra hjärtan.</div>
-    ${list.length ? `<div class="hallgrid">${list.map(d => `<a class="hallcard" href="#/hall/${d.id}">${dogAvatar(d, 96)}<b>${esc(d.name)}</b>
+    ${list.length ? `<div class="hallgrid ${list.length === 1 ? 'one' : ''}">${list.map(d => `<a class="hallcard" href="#/hall/${d.id}">${dogAvatar(d, list.length === 1 ? 150 : 96)}<b>${esc(d.name)}</b>
       <span>${d.honor === 'minne' ? '🌈' : '🏅'} ${esc(span(d))}</span></a>`).join('')}</div>`
       : `<div class="card center"><div style="font-size:40px">🏆</div><p class="small muted">Här är tomt. När en hund går i pension kan du flytta den hit under Ändra hund.</p></div>`}`;
 }

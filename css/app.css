@@ -564,3 +564,8 @@ input[type=radio], input[type=checkbox] { width: 24px !important; height: 24px !
 .memcam { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.55); font-size: 18px; cursor: pointer; opacity: .75; backdrop-filter: blur(3px); }
 .memedit { display: block; margin: 14px auto 0; background: none; border: 0; color: #9a8762; font: inherit; font-size: 14px; cursor: pointer; }
 .memorial .memtop { margin-top: 0; }
+
+/* Hall of Fame: korten centreras, en ensam hund får ett större kort mitt på */
+.hallgrid { grid-template-columns: repeat(auto-fit, minmax(150px, 220px)); justify-content: center; }
+.hallgrid.one { grid-template-columns: minmax(0, 300px); }
+.hallgrid.one .hallcard { padding: 22px 14px; }
