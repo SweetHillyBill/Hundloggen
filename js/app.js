@@ -61,6 +61,14 @@ const routes = [
   [/^#\/mer$/, () => viewSettings(app), 'installningar'],
 ];
 
+// Samma början på alla huvudsidor: en rad överst, så att sidorna inte hoppar
+const INTRO = { '#/pass': () => `Träningen för ${esc(activeDog()?.name || 'din hund')}`, '#/uppgifter': () => 'Hundar, papper och bibliotek',
+  '#/vanner': () => 'Dina vänner och meddelanden', '#/grupper': () => 'Träningsgrupper och träffar' };
+function addIntro(path) {
+  const f = INTRO[path]; if (!f || app.firstElementChild?.classList.contains('greet')) return;
+  app.insertAdjacentHTML('afterbegin', `<div class="greet">${f()}</div>`);
+}
+
 async function route() {
   if (!state.user) return;
   state.cleanup.splice(0).forEach(f => { try { f(); } catch {} });
@@ -75,7 +83,7 @@ async function route() {
       $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
       const fab = $('#plusBtn'); if (fab && state.user) fab.hidden = !/^#\/(|pass|uppgifter|vanner|grupper|hundar\/[0-9a-f-]{36}(\?.*)?)$/.test(location.hash.split('?')[0].replace(/^#?$/, '#/') === '#/' ? '#/' : location.hash.replace(/\?.*$/, ''));
       $('#gearBtn').classList.toggle('on', tab === 'installningar');
-      const run = async () => { try { await fn(params, m); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
+      const run = async () => { try { await fn(params, m); addIntro(path); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
       // Mjuk övergång: gamla sidan ligger kvar tills den nya är klar (högst en halv sekund), sedan tonas de över
       const swap = () => { window.scrollTo(0, 0); const p = run(); return Promise.race([p, new Promise(r => setTimeout(r, 500))]); };
       if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && state.curHash !== state.prevHash) {
