@@ -2,6 +2,7 @@ import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, 
   confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto, setActiveDog, compressImage } from './core.js';
 import { rate } from './pass.js';
 import { openGuide } from './ovning.js';
+import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -126,7 +127,7 @@ export async function viewDog(app, id, tabArg) {
         <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
         <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
-    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
+    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info och filer']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div id="db"></div>`;
   $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
@@ -195,7 +196,9 @@ export async function viewDog(app, id, tabArg) {
       ${row('Belöningar', d.rewards)}
       ${row('Mentalitet', d.mentality)}
       ${row('Övrigt', d.notes)}</div>
+    <h2>Papper och filer</h2><div id="dfiles"><p class="muted small">Hämtar…</p></div>
     <div class="btns"><a class="btn secondary" href="#/pass?hund=${id}">Alla pass</a><a class="btn secondary" href="#/planer?hund=${id}">Planer</a></div>`;
+  filesBlock($('#dfiles', body), { dog_id: id }, { dog_id: id, kind: 'vaccination' });
 }
 // ============ meriter: tävlingar, prov, titlar ============
 const RK = { tavling: 'Tävling', prov: 'Prov', titel: 'Titel eller utmärkelse', utstallning: 'Utställning', ovrigt: 'Övrigt' };
@@ -221,6 +224,7 @@ async function results(app, body, d) {
 }
 function resultForm(app, d, x = null) {
   const v = JSON.parse(JSON.stringify(x || { kind: 'tavling', date: todayISO(), discipline_id: d.disciplines?.[0] || '', moments: [] }));
+  const pending = [];
   v.moments ||= [];
   const discs = [...new Set([...(d.disciplines || []), ...(v.discipline_id ? [v.discipline_id] : [])])];
   const bOpts = state.behaviors.filter(b => (d.disciplines || []).includes(b.discipline_id));
@@ -258,27 +262,35 @@ function resultForm(app, d, x = null) {
     <button type="button" class="btn secondary small" id="addM">＋ Moment</button>
     <label>Domarens sammanfattning</label><textarea name="feedback" placeholder="Vad sa domaren?">${esc(v.feedback || '')}</textarea>
     <label>Egen anteckning</label><textarea name="notes" placeholder="Vad gick bra, vad tränar vi på nu?">${esc(v.notes || '')}</textarea>
+    <h3 style="margin-top:14px">Bilagor</h3>
+    <div id="rfiles">${x ? '' : `${pending.map(p => `<div class="item"><span class="ico">${(FK[p.meta.kind] || FK.ovrigt)[0]}</span><div class="grow small">${esc(p.meta.title)}</div></div>`).join('')}
+      <div class="btns"><button type="button" class="btn secondary small" id="addPf">📎 Bifoga protokoll eller bild</button></div>`}</div>
     <div class="small muted" style="margin-top:6px">Lägger du in en tävling med datum framåt räknas den som kommande och påverkar förslagen.</div>
     <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="cl">Avbryt</button></div>
     ${x ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort</button></div>' : ''}</form>`, s => {
     $$('#rk [data-k]', s).forEach(b => b.onclick = () => { v.kind = b.dataset.k; $$('#rk [data-k]', s).forEach(z => z.classList.toggle('on', z === b)); });
     $('#cl', s).onclick = closeModal;
     $('#addM', s).onclick = () => { read(s); v.moments.push({}); render(); };
+    if (x) filesBlock($('#rfiles', s), { result_id: x.id }, { dog_id: d.id, result_id: x.id, kind: 'protokoll' });
+    else $('#addPf', s).onclick = () => { read(s); addFileDialog({ dog_id: d.id, lockDog: true, kind: 'protokoll', deferred: true }, p => { if (p) pending.push(p); render(); }); };
     $$('.mdel', s).forEach((b, i) => b.onclick = () => { read(s); v.moments.splice(i, 1); render(); });
     $('#scan', s).onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
-      read(s); const info = $('#scanInfo', s); info.textContent = 'Läser protokollet… det tar några sekunder.';
+      read(s); const info = $('#scanInfo', s); const t0 = Date.now();
+      const tick = setInterval(() => { info.textContent = `Läser protokollet… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
       try {
-        const blob = await compressImage(file, 1800);
+        const blob = await compressImage(file, 1600);
         const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); });
-        const { data, error } = await sb.functions.invoke('las-protokoll', { body: { image: b64, discipline: v.discipline_id ? shortDisc(v.discipline_id) : '',
+        const call = sb.functions.invoke('las-protokoll', { body: { image: b64, discipline: v.discipline_id ? shortDisc(v.discipline_id) : '',
           exercises: bOpts.map(b => ({ id: b.id, name: b.name })) } });
+        const { data, error } = await Promise.race([call, new Promise((_, rej) => setTimeout(() => rej(new Error('Det tog för lång tid. Försök igen med en skarpare bild tagen rakt ovanifrån.')), 75000))]);
         if (error || data?.error) throw new Error(data?.error || error.message);
+        if (!x) pending.push({ file, meta: { dog_id: d.id, kind: 'protokoll', title: 'Protokoll ' + (data.event_name || v.event_name || '') } });
         for (const k of ['event_name', 'date', 'klass', 'place', 'points', 'max_points', 'placement', 'outcome', 'judge', 'feedback']) if (data[k] != null && data[k] !== '') v[k] = data[k];
         if (data.kind && RK[data.kind]) v.kind = data.kind;
         if (Array.isArray(data.moments) && data.moments.length) v.moments = data.moments;
-        render(); toast('Protokollet inläst. Kontrollera uppgifterna.', 3500);
-      } catch (err) { info.textContent = /inte aktiverad|not configured|API/i.test(err.message) ? 'Skanning är inte aktiverad ännu.' : 'Kunde inte läsa protokollet: ' + err.message; }
+        clearInterval(tick); render(); toast(`Protokollet inläst på ${Math.round((Date.now() - t0) / 1000)} s. Kontrollera uppgifterna.${data.uncertain?.length ? ' Osäkert: ' + data.uncertain.join(', ') : ''}`, 5000);
+      } catch (err) { clearInterval(tick); info.textContent = /inte aktiverad|not configured|API/i.test(err.message) ? 'Skanning är inte aktiverad ännu.' : 'Kunde inte läsa protokollet: ' + err.message; }
     };
     if (x) $('#del', s).onclick = async () => { closeModal(); if (!await confirmBox('Ta bort meriten?', 'Ta bort')) return;
       await sb.from('dog_results').delete().eq('id', x.id); viewDog(app, d.id, 'meriter'); };
@@ -292,8 +304,9 @@ function resultForm(app, d, x = null) {
         row.points = v.moments.reduce((a, m) => a + m.score * (m.coef || 1), 0);
         if (v.moments.every(m => m.max != null)) row.max_points = v.moments.reduce((a, m) => a + m.max * (m.coef || 1), 0);
       }
-      const r = x ? await sb.from('dog_results').update(row).eq('id', x.id) : await sb.from('dog_results').insert(row);
+      const r = x ? await sb.from('dog_results').update(row).eq('id', x.id) : await sb.from('dog_results').insert(row).select().single();
       if (r.error) return toast(friendlyError(r.error));
+      for (const p of pending) { try { await uploadFile(p.file, { ...p.meta, result_id: r.data.id }); } catch (err) { toast('Bilagan kunde inte sparas: ' + friendlyError(err), 4000); } }
       closeModal(); toast('Sparat'); viewDog(app, d.id, 'meriter');
     };
   });

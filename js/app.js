@@ -8,6 +8,7 @@ import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
+import { viewFiles, expiringFiles, FK } from './filer.js';
 
 const app = $('#app');
 
@@ -23,6 +24,7 @@ const routes = [
   [/^#\/spar\/([\w-]+)$/, (p, m) => viewTrack(app, m[1], p), 'pass'],
   [/^#\/spar$/, () => viewTracks(app), 'pass'],
   [/^#\/ovning\/([\w-]+)$/, (p, m) => viewExercise(app, m[1]), 'uppgifter'],
+  [/^#\/filer$/, () => viewFiles(app), 'uppgifter'],
   [/^#\/uppgifter$/, () => viewDetails(app), 'uppgifter'],
   [/^#\/hundar\/ny$/, () => viewDogForm(app, null), 'uppgifter'],
   [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'uppgifter'],
@@ -102,6 +104,7 @@ async function viewHome(app) {
     sb.from('dog_progress').select('*').eq('dog_id', d.id).order('updated_at', { ascending: false }).limit(3),
     refreshDots(),
   ]);
+  const expiring = await expiringFiles().catch(() => []);
   const gifts = await sb.from('sessions').select('id', { count: 'exact', head: true }).neq('owner_id', state.user.id).eq('for_others', true)
     .gte('created_at', new Date(Date.now() - 14 * 864e5).toISOString());
   const wk = week.data || [];
@@ -133,6 +136,8 @@ async function viewHome(app) {
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
     ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
+    ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
+      <div class="sub">${new Date(f.expires_on) < new Date() ? 'Gick ut' : 'Går ut'} ${fmtDate(f.expires_on)}</div></div><span class="pill orange">Förnya</span></div>`).join('')}</div>` : ''}
     ${gifts.count || unreadG || unreadF ? `<div class="list">
       ${gifts.count ? `<div class="item link" data-go="#/pass?vy=tillmig"><span class="ico">🎁</span><div class="grow"><b>${gifts.count} pass till dig</b><div class="sub">Från vänner eller din grupp</div></div><span class="chev">›</span></div>` : ''}
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
@@ -178,6 +183,7 @@ function viewDetails(app) {
       <div class="item link" id="code"><span class="ico">🤝</span><div class="grow"><b>Min vänkod</b><div class="sub">${esc(p.friend_code || '')}</div></div><span class="chev">›</span></div></div>
     <h2>Träning</h2>
     <div class="list">
+      <div class="item link" data-go="#/filer"><span class="ico">📎</span><div class="grow"><b>Papper och filer</b><div class="sub">Intyg, medlemskort, försäkring och protokoll</div></div><span class="chev">›</span></div>
       <div class="item link" data-go="#/planer"><span class="ico">🗓️</span><div class="grow"><b>Planer</b><div class="sub">Fokusövningar och pass per vecka</div></div><span class="chev">›</span></div>
       <div class="item link" data-go="#/bibliotek"><span class="ico">📚</span><div class="grow"><b>Bibliotek</b><div class="sub">Grenar, övningar och nivåer</div></div><span class="chev">›</span></div>
     </div>`;

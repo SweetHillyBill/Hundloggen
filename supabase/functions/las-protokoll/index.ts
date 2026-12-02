@@ -26,19 +26,22 @@ Om protokollet har betyg 0 till 10 per moment: score = betyget, max = 10, coef =
 Koppla varje moment till en av hundens övningar om det tydligt passar, annars null. Övningar (id: namn):
 ${ex || 'inga'}`;
 
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
+  const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 60000);
+  let r: Response;
+  try { r = await fetch('https://api.anthropic.com/v1/messages', {
+    signal: ctrl.signal, method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
     body: JSON.stringify({
       model: Deno.env.get('PROTOKOLL_MODEL') || 'claude-sonnet-5-5',
-      max_tokens: 2000,
+      max_tokens: 1500,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: body.image } },
         { type: 'text', text: prompt },
       ] }],
     }),
-  });
-  if (!r.ok) return json({ error: 'Tjänsten svarade ' + r.status });
+  }); } catch (e) { console.log('fel', String(e)); return json({ error: 'AI tjänsten svarade inte i tid. Försök igen.' }); } finally { clearTimeout(timer); }
+  if (!r.ok) { const t = await r.text(); console.log('anthropic', r.status, t.slice(0, 300));
+    return json({ error: r.status === 401 ? 'API nyckeln fungerar inte' : r.status === 404 ? 'Fel modellnamn i inställningen' : 'AI tjänsten svarade ' + r.status }); }
   const out = await r.json();
   const text = (out.content || []).map((c: { text?: string }) => c.text || '').join('');
   const m = text.match(/\{[\s\S]*\}/);
