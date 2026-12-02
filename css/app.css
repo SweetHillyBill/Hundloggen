@@ -313,7 +313,7 @@ input[type=checkbox] { width: 24px; height: 24px; }
 .tabbar a span { font-size: 24px; filter: none; opacity: .55; }
 .tabbar a.active span { opacity: 1; }
 .tabbar a.active { color: var(--green); }
-main { padding-bottom: calc(150px + var(--safe-b)); }
+main { padding-bottom: calc(96px + var(--safe-b)); }
 .topbar h1 { font-size: 20px; }
 .iconbtn { font-size: 32px; width: 44px; height: 48px; }
 .gear { font-size: 26px; width: 48px; }
@@ -431,10 +431,18 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 
 /* Mjuka sidbyten */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; animation-timing-function: ease-out; }
-header.topbar { view-transition-name: topbar; } #tabbar { view-transition-name: tabbar; } #plusBtn { view-transition-name: fab; }
+header.topbar { view-transition-name: topbar; } #tabbar { view-transition-name: tabbar; } 
 ::view-transition-group(tabbar), ::view-transition-group(topbar) { animation: none; }
 @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 main.fadein { animation: fadein .22s ease-out; }
 /* Samma grund på alla sidor: lika marginaler, sidan hoppar inte i höjd */
 main { min-height: calc(100dvh - 60px); }
 html { scrollbar-gutter: stable; }
+
+/* ＋ Lägg till i toppraden: syns alltid, täcker aldrig något */
+.addbtn { height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: #fff; color: var(--green); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.addbtn[hidden] { display: none; }
+/* Text går inte att markera av misstag, utom där man skriver */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable], .selectable { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
