@@ -1,7 +1,7 @@
 import { activeDog } from './core.js';
 import { MK, applyLaid, pickLaidTrack } from './spar.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar } from './core.js';
+  confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar, personAvatar } from './core.js';
 
 // ============ hjälp ============
 export function rate(trials) {
@@ -54,8 +54,10 @@ async function pushSession(p) {
   if (track) { r = await sb.from('tracks').upsert(track); if (r.error) throw r.error; }
   else { r = await sb.from('tracks').delete().eq('session_id', session.id); if (r.error) throw r.error; }
   if (shares) {
+    const groups = Array.isArray(shares) ? shares : shares.groups || [], users = Array.isArray(shares) ? [] : shares.users || [];
     r = await sb.from('session_shares').delete().eq('session_id', session.id); if (r.error) throw r.error;
-    if (shares.length) { r = await sb.from('session_shares').insert(shares.map(g => ({ session_id: session.id, group_id: g }))); if (r.error) throw r.error; }
+    const rows = [...groups.map(g => ({ session_id: session.id, group_id: g })), ...users.map(u => ({ session_id: session.id, user_id: u }))];
+    if (rows.length) { r = await sb.from('session_shares').insert(rows); if (r.error) throw r.error; }
   }
   if (progress.length) {
     r = await sb.from('dog_progress').upsert(progress.map(x => ({ ...x, updated_at: new Date().toISOString() })));
@@ -88,6 +90,7 @@ export async function viewPassList(app, params) {
     <div class="tabs" id="vyTabs">
       <button data-v="gjorda" class="${tab === 'gjorda' ? 'on' : ''}">Genomförda</button>
       <button data-v="planerade" class="${tab === 'planerade' ? 'on' : ''}">Planerade</button>
+      <button data-v="tillmig" class="${tab === 'tillmig' ? 'on' : ''}">Till mig</button>
       <button data-v="spar">Spår</button>
     </div>
     ${activeDogs().length > 1 ? `<div class="chips" id="dogTabs">
@@ -99,6 +102,7 @@ export async function viewPassList(app, params) {
   $$('#vyTabs button', app).forEach(b => b.onclick = () => b.dataset.v === 'spar' ? (location.hash = '#/spar') : go(b.dataset.v, dogF));
   $$('#dogTabs button', app).forEach(b => b.onclick = () => go(tab, b.dataset.d));
 
+  if (tab === 'tillmig') return sharedToMe(app);
   let q = sb.from('sessions').select('*, session_exercises(title, trials, decision, level), tracks(kind, length_m)')
     .eq('owner_id', state.user.id);
   if (dogF) q = q.eq('dog_id', dogF);
@@ -114,6 +118,24 @@ export async function viewPassList(app, params) {
   }
   list.innerHTML = `<div class="list">${data.map(x => sessionCard(x)).join('')}</div>`;
   $$('[data-id]', list).forEach(c => c.onclick = () => openSession(c));
+}
+
+async function sharedToMe(app) {
+  const list = $('#list', app);
+  const { data, error } = await sb.from('sessions').select('*, session_exercises(title, trials, decision, level), tracks(kind, length_m), session_shares(user_id, group_id)')
+    .neq('owner_id', state.user.id).order('date', { ascending: false }).limit(60);
+  if (error) { list.innerHTML = `<p class="muted">${esc(friendlyError(error))}</p>`; return; }
+  if (!data.length) { list.innerHTML = '<div class="card center small muted">Inga pass delade med dig ännu. När en vän eller din grupp skapar eller delar ett pass syns det här.</div>'; return; }
+  const ids = [...new Set(data.map(x => x.owner_id))];
+  const { data: ps } = await sb.from('profiles').select('id, display_name, photo_url').in('id', ids);
+  const pm = Object.fromEntries((ps || []).map(p => [p.id, p]));
+  const row = x => { const p = pm[x.owner_id]; const direct = x.session_shares.some(z => z.user_id === state.user.id);
+    const grp = x.session_shares.map(z => state.groups.find(g => g.id === z.group_id)?.name).filter(Boolean)[0];
+    return `<div class="item link" data-sid="${x.id}">${personAvatar(p, 40)}<div class="grow"><b>${x.for_others ? '🎁 ' : ''}${esc(p?.display_name || '')}${direct ? '' : grp ? ' · ' + esc(grp) : ''}</b>
+      <div class="sub">${esc(fmtDate(x.date, true))} · ${esc(x.session_exercises.map(e => e.title).join(', ') || x.notes || 'Pass')}</div></div>
+      ${x.for_others ? '<span class="pill orange">Till dig</span>' : x.status === 'planerad' ? '<span class="pill">Planerat</span>' : '<span class="chev">›</span>'}</div>`; };
+  list.innerHTML = `<div class="list">${data.map(row).join('')}</div>`;
+  $$('[data-sid]', list).forEach(r => r.onclick = () => { location.hash = `#/pass/${r.dataset.sid}`; });
 }
 
 export function sessionCard(s, showOwner) {
@@ -134,14 +156,14 @@ export const openSession = el => { location.hash = el.dataset.status === 'planer
 export async function viewPassDetail(app, id) {
   setTitle('Pass', true);
   const { data: s, error } = await sb.from('sessions')
-    .select('*, session_exercises(*), tracks(*), session_shares(group_id), group_events(title)').eq('id', id).maybeSingle();
+    .select('*, session_exercises(*), tracks(*), session_shares(group_id, user_id), group_events(title)').eq('id', id).maybeSingle();
   if (error || !s) { app.innerHTML = `<div class="empty">Passet hittades inte.</div>`; return; }
   const mine = s.owner_id === state.user.id;
   let owner = '', dog = dogName(s.dog_id);
   if (!mine) {
     const [p, d] = await Promise.all([
       sb.from('profiles').select('display_name').eq('id', s.owner_id).maybeSingle(),
-      sb.from('dogs').select('name, breed').eq('id', s.dog_id).maybeSingle()]);
+      s.dog_id ? sb.from('dogs').select('name, breed').eq('id', s.dog_id).maybeSingle() : { data: { name: 'Pass till dig' } }]);
     owner = p.data?.display_name || ''; dog = d.data?.name || '';
   }
   const ex = (s.session_exercises || []).sort((a, b) => a.position - b.position);
@@ -174,8 +196,10 @@ export async function viewPassDetail(app, id) {
       ${tr.result ? `<p class="small">${nl2br(tr.result)}</p>` : ''}
       ${tr.laid_track_id ? `<a class="btn secondary small block" style="margin-top:8px" href="#/spar/${tr.laid_track_id}">👣 Öppna spåret i spårläggaren</a>` : ''}</div>` : ''}
     ${mine ? `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/${s.id}/redigera">Ändra</a><button class="btn secondary" id="share">Dela</button><button class="btn secondary" id="copy">Gör om</button></div>
-      <div class="small muted center">${s.session_shares?.length ? 'Delat med ' + s.session_shares.map(x => esc(state.groups.find(g => g.id === x.group_id)?.name || '')).join(', ') : 'Inte delat med någon grupp'}</div>
-      <div class="dangerzone"><button class="btn danger small" id="del">Ta bort passet</button></div>` : ''}`;
+      <div class="small muted center">${s.session_shares?.length ? 'Delat med ' + s.session_shares.map(x => esc(x.group_id ? state.groups.find(g => g.id === x.group_id)?.name || '' : (state.friends || []).find(f => f.id === x.user_id)?.display_name || '')).join(', ') : 'Inte delat'}</div>
+      <div class="dangerzone"><button class="btn danger small" id="del">Ta bort passet</button></div>`
+    : `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/ny?fran=${s.id}">▶ Gör passet nu</a><a class="btn secondary" href="#/pass/ny?fran=${s.id}&status=planerad">Lägg i min plan</a></div>
+      <div class="small muted center">Övningarna läggs in för din hund på din egen nivå.</div>`}`;
   if (tr) drawMap($('#map', app), tr);
   if (!mine) return;
   $('#del', app).onclick = async () => {
@@ -185,24 +209,33 @@ export async function viewPassDetail(app, id) {
     toast('Passet borttaget'); location.hash = '#/pass';
   };
   $('#copy', app).onclick = () => { location.hash = `#/pass/ny?fran=${s.id}`; };
-  $('#share', app).onclick = () => shareDialog(s.id, (s.session_shares || []).map(x => x.group_id));
+  $('#share', app).onclick = () => shareDialog(s.id, s.session_shares || []);
 }
 
 function shareDialog(sid, current) {
-  if (!state.groups.length) return toast('Du är inte med i någon grupp ännu.');
-  openModal(`<h2>Dela passet</h2><p class="small muted">Gruppens medlemmar kan se passet, övningarna och spåret.</p>
-    ${state.groups.map(g => `<label class="row"><input type="checkbox" value="${g.id}" ${current.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}
+  const fr = state.friends || [];
+  if (!state.groups.length && !fr.length) return toast('Lägg till vänner eller gå med i en grupp för att kunna dela.');
+  const hasG = new Set(current.filter(x => x.group_id).map(x => x.group_id)), hasU = new Set(current.filter(x => x.user_id).map(x => x.user_id));
+  openModal(`<h2>Dela passet</h2><p class="small muted" style="margin-top:0">De du delar med ser passet, övningarna och spåret och kan göra det med sin egen hund.</p>
+    ${shareChoices(hasG, hasU)}
     <div class="btns"><button class="btn" id="ok">Spara</button><button class="btn secondary" id="no">Avbryt</button></div>`, s => {
     $('#no', s).onclick = closeModal;
     $('#ok', s).onclick = async () => {
-      const sel = $$('input:checked', s).map(i => i.value);
+      const g = $$('[data-sg]:checked', s).map(i => i.dataset.sg), u = $$('[data-su]:checked', s).map(i => i.dataset.su);
       let r = await sb.from('session_shares').delete().eq('session_id', sid);
-      if (!r.error && sel.length) r = await sb.from('session_shares').insert(sel.map(g => ({ session_id: sid, group_id: g })));
+      const rows = [...g.map(x => ({ session_id: sid, group_id: x })), ...u.map(x => ({ session_id: sid, user_id: x }))];
+      if (!r.error && rows.length) r = await sb.from('session_shares').insert(rows);
       if (r.error) return toast(friendlyError(r.error));
-      closeModal(); toast(sel.length ? 'Delat' : 'Delning borttagen');
-      location.reload();
+      closeModal(); toast(rows.length ? 'Delat' : 'Delning borttagen');
+      route_reload();
     };
   });
+}
+const route_reload = () => window.dispatchEvent(new HashChangeEvent('hashchange'));
+function shareChoices(hasG, hasU) {
+  const fr = state.friends || [];
+  return `${fr.length ? `<h2>Vänner</h2><div class="list">${fr.map(p => `<label class="item check">${personAvatar(p, 32)}<span class="grow">${esc(p.display_name)}</span><input type="checkbox" data-su="${p.id}" ${hasU.has(p.id) ? 'checked' : ''}></label>`).join('')}</div>` : ''}
+    ${state.groups.length ? `<h2>Grupper</h2><div class="list">${state.groups.map(g => `<label class="item check"><span class="ico">👥</span><span class="grow">${esc(g.name)}</span><input type="checkbox" data-sg="${g.id}" ${hasG.has(g.id) ? 'checked' : ''}></label>`).join('')}</div>` : ''}`;
 }
 
 // ============ redigera / nytt pass ============
@@ -214,7 +247,7 @@ function blankSession(status) {
     session: { id: crypto.randomUUID(), owner_id: state.user.id, dog_id: activeDog()?.id || null, status: status || 'genomford',
       date: new Date().toISOString(), place: '', weather: '', form: null, stress: null, duration_min: null, notes: '',
       plan_id: null, group_event_id: null },
-    exercises: [], track: null, shares: [], progressMap: {}, isNew: true,
+    exercises: [], track: null, shares: [], userShares: [], progressMap: {}, isNew: true,
   };
 }
 
@@ -230,11 +263,11 @@ export async function viewPassEdit(app, id, params) {
   if (!state.dogs.length) { app.innerHTML = `<div class="empty">Lägg till en hund först.<br><br><a class="btn" href="#/hundar/ny">Lägg till hund</a></div>`; return; }
 
   if (id) {
-    const { data: s, error } = await sb.from('sessions').select('*, session_exercises(*), tracks(*), session_shares(group_id)').eq('id', id).maybeSingle();
+    const { data: s, error } = await sb.from('sessions').select('*, session_exercises(*), tracks(*), session_shares(group_id, user_id)').eq('id', id).maybeSingle();
     if (error || !s || s.owner_id !== state.user.id) { app.innerHTML = `<div class="empty">Passet hittades inte.</div>`; return; }
     const { session_exercises, tracks, session_shares, ...sess } = s;
     ed = { session: sess, exercises: session_exercises.sort((a, b) => a.position - b.position), track: tracks[0] || null,
-      shares: session_shares.map(x => x.group_id), isNew: false };
+      shares: session_shares.filter(x => x.group_id).map(x => x.group_id), userShares: session_shares.filter(x => x.user_id).map(x => x.user_id), isNew: false };
     if (sess.status === 'planerad') { ed.wasPlanned = true; }
   } else {
     const draft = cacheGet('draft');
@@ -257,7 +290,9 @@ export async function viewPassEdit(app, id, params) {
       if (params.get('fran')) {
         const { data: src } = await sb.from('sessions').select('*, session_exercises(*), tracks(*)').eq('id', params.get('fran')).maybeSingle();
         if (src) {
-          ed.session.dog_id = src.dog_id; ed.session.place = src.place;
+          const other = src.owner_id !== state.user.id;
+          ed.session.dog_id = other || !src.dog_id ? (params.get('hund') || activeDog()?.id || null) : src.dog_id; ed.session.place = src.place;
+          if (other) { ed.session.notes = src.notes || ''; ed.session.date = src.date > new Date().toISOString() ? src.date : ed.session.date; ed.fromOther = true; }
           ed.exercises = src.session_exercises.sort((a, b) => a.position - b.position)
             .map(e => ({ behavior_id: e.behavior_id, title: e.title, level: e.level, trials: [], reward: e.reward, notes: '', decision: null }));
           if (src.tracks[0]) { const t = src.tracks[0]; ed.track = { kind: t.kind, length_m: t.length_m, angles: t.angles, articles: t.articles, blood_dl: t.blood_dl }; }
@@ -267,6 +302,15 @@ export async function viewPassEdit(app, id, params) {
   }
   ed.progressMap = await loadProgress(ed.session.dog_id);
   if (ed.pickDisc === undefined) ed.pickDisc = null;
+  // förslag: övningar som ska vara med från start, med föreslagen nivå
+  if (ed.isNew && params.get('ovning')) {
+    for (const part of params.get('ovning').split(',')) {
+      const [bid, lvl] = part.split(':'); const b = behavior(bid);
+      if (b && !ed.exercises.some(e => e.behavior_id === b.id))
+        ed.exercises.push({ behavior_id: b.id, title: b.name, level: +lvl || ed.progressMap[b.id] || 1, trials: [], reward: '', notes: '', decision: null });
+    }
+    saveDraft();
+  }
   // planerat pass som öppnas för att genomföras
   if (ed.wasPlanned && params.get('gor') === '1') { ed.session.status = 'genomford'; ed.session.date = new Date().toISOString(); }
   renderEditor(app);
@@ -284,7 +328,10 @@ function renderEditor(app) {
   const anyDetail = s.form || s.stress || s.duration_min || s.weather || s.notes;
   app.innerHTML = `
     ${planned && ed.wasPlanned ? `<a class="btn block" href="#/pass/${s.id}/redigera?gor=1" style="margin-bottom:.6rem">▶ Genomför passet nu</a>` : ''}
-    ${activeDogs().length > 1 ? `<div class="chips">${activeDogs().map(d => `<button type="button" class="chip ${d.id === s.dog_id ? 'on' : ''}" data-dog="${d.id}">${dogAvatar(d, 26)}${esc(d.name)}</button>`).join('')}</div>` : ''}
+    ${activeDogs().length > 1 || planned ? `<div class="chips">${activeDogs().map(d => `<button type="button" class="chip ${d.id === s.dog_id ? 'on' : ''}" data-dog="${d.id}">${dogAvatar(d, 26)}${esc(d.name)}</button>`).join('')}
+      ${planned ? `<button type="button" class="chip ${s.for_others ? 'on' : ''}" data-dog="andra">🎁 Åt någon annan</button>` : ''}</div>` : ''}
+    ${s.for_others ? '<div class="notice tip">Passet skapas åt en vän eller en grupp. Välj vem längst ner. De lägger in det för sin egen hund.</div>' : ''}
+    ${ed.fromOther ? '<div class="notice tip">Passet kommer från någon annan. Nivåerna är satta efter din hund.</div>' : ''}
 
     <details class="box" id="when"><summary><span>📅 ${esc(fmtDate(s.date, true))}${s.place ? ' · ' + esc(s.place) : ''}${planned ? ' · <b>Planerat</b>' : ''}</span></summary>
       <div class="grid2">
@@ -317,15 +364,17 @@ function renderEditor(app) {
       <label>Anteckningar</label><textarea id="notes" placeholder="Vad gick bra, vad ändrar du till nästa gång?">${esc(s.notes)}</textarea>
     </details>`}
 
-    ${state.groups.length ? `<details class="box" ${ed.shares.length ? 'open' : ''}><summary><span>👥 Dela med grupp${ed.shares.length ? ` (${ed.shares.length})` : ''}</span></summary>
-      ${state.groups.map(g => `<label class="row small" style="color:var(--ink)"><input type="checkbox" class="share" value="${g.id}" ${ed.shares.includes(g.id) ? 'checked' : ''}> ${esc(g.name)}</label>`).join('')}</details>` : ''}
+    ${state.groups.length || (state.friends || []).length ? `<details class="box" ${ed.shares.length || ed.userShares?.length || s.for_others ? 'open' : ''}><summary><span>${s.for_others ? '🎁 Till vem?' : '👥 Dela med vänner och grupper'}${(ed.shares.length + (ed.userShares?.length || 0)) ? ` (${ed.shares.length + (ed.userShares?.length || 0)})` : ''}</span></summary>
+      ${shareChoices(new Set(ed.shares), new Set(ed.userShares || []))}</details>` : ''}
 
     <div class="savebar"><button class="btn" id="save">Spara ${planned ? 'planerat pass' : 'passet'}</button>
       ${ed.isNew ? '<button class="btn secondary" id="discard" style="flex:0 0 auto">Kasta</button>' : `<a class="btn secondary" style="flex:0 0 auto" href="#/pass/${s.id}">Avbryt</a>`}</div>`;
 
   const on = (sel, ev, fn) => { const el = $(sel, app); if (el) el[ev] = fn; };
   $$('[data-dog]', app).forEach(b => b.onclick = async () => {
-    if (b.dataset.dog === s.dog_id) return;
+    if (b.dataset.dog === 'andra') { s.dog_id = null; s.for_others = true; ed.showAll = true; ed.pickDisc = null; ed.progressMap = {}; saveDraft(); return renderEditor(app); }
+    s.for_others = false;
+    if (b.dataset.dog === s.dog_id) return renderEditor(app);
     s.dog_id = b.dataset.dog; ed.pickDisc = null; ed.showAll = false; ed.progressMap = await loadProgress(s.dog_id);
     ed.exercises.forEach(x => { if (x.behavior_id && !x.trials.length) x.level = ed.progressMap[x.behavior_id] || 1; });
     saveDraft(); renderEditor(app);
@@ -337,7 +386,7 @@ function renderEditor(app) {
   on('#dur', 'oninput', e => { s.duration_min = e.target.value ? +e.target.value : null; saveDraft(); });
   on('#notes', 'oninput', e => { s.notes = e.target.value; saveDraft(); });
   for (const k of ['form', 'stress']) $$(`#${k} button`, app).forEach(b => b.onclick = () => { s[k] = s[k] === +b.dataset.n ? null : +b.dataset.n; saveDraft(); renderEditor(app); });
-  $$('.share', app).forEach(c => c.onchange = () => { ed.shares = $$('.share:checked', app).map(x => x.value); saveDraft(); });
+  $$('[data-sg], [data-su]', app).forEach(c => c.onchange = () => { ed.shares = $$('[data-sg]:checked', app).map(x => x.dataset.sg); ed.userShares = $$('[data-su]:checked', app).map(x => x.dataset.su); saveDraft(); });
   on('#openPick', 'onclick', () => { ed.picking = true; renderEditor(app); $('#picker', app)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   on('#addTrack', 'onclick', () => {
     const disc = discOfEx.find(id => state.disciplines.find(d => d.id === id)?.has_track);
@@ -464,8 +513,8 @@ function trackForm(t, planned) {
     <h3>GPS</h3>
     <div class="small muted">Låt skärmen vara på medan du spelar in. Spårläggning: ${pathLength(t.laid_path)} m (${t.laid_path?.length || 0} punkter). Hunden: ${pathLength(t.dog_path)} m.</div>
     <div class="btns">
-      ${recording ? `<button class="btn danger" id="recStop">■ Stoppa inspelning (${recording === 'laid_path' ? 'spårläggning' : 'hunden'})</button><span class="small" id="recInfo"></span>`
-        : `<button class="btn secondary" id="recLaid">● Spela in spårläggning</button>${planned ? '' : '<button class="btn secondary" id="recDog">● Spela in hundens spår</button>'}`}
+      ${recording ? `<button class="btn danger" id="recStop">■ Stoppa ${recording === 'laid_path' ? 'spårläggning' : 'hunden'}</button><span class="small" id="recInfo"></span>`
+        : `<button class="btn secondary" id="recLaid">● Spårläggning</button>${planned ? '' : '<button class="btn secondary" id="recDog">● Hundens väg</button>'}`}
     </div>
     <div class="map" id="tmap" hidden></div>
     ${planned ? '' : `<label>Resultat och kommentar</label><textarea id="tRes">${esc(n('result'))}</textarea>`}
@@ -515,7 +564,9 @@ export function stopRecording() {
 
 async function save(app) {
   const s = ed.session;
-  if (!s.dog_id) return toast('Välj hund');
+  if (!s.dog_id && !s.for_others) return toast('Välj hund');
+  if (s.for_others && !ed.shares.length && !(ed.userShares || []).length) return toast('Välj vem passet är till');
+  if (s.for_others) s.status = 'planerad';
   const done = s.status === 'genomford';
   const exercises = ed.exercises.map((e, i) => ({
     session_id: s.id, behavior_id: e.behavior_id, title: e.title, level: e.level, trials: e.trials || [],
@@ -529,7 +580,7 @@ async function save(app) {
   }
   const track = ed.track ? { ...ed.track, id: ed.track.id || crypto.randomUUID(), session_id: s.id } : null;
   const { session_exercises, tracks, session_shares, group_events, ...session } = s;
-  const payload = { session, exercises, track, shares: ed.shares, progress };
+  const payload = { session, exercises, track, shares: { groups: ed.shares, users: ed.userShares || [] }, progress };
   $('#save', app).disabled = true;
   stopRecording();
   try {
@@ -537,7 +588,8 @@ async function save(app) {
     cacheDel('draft');
     const up = progress.filter(p => p.level !== ed.progressMap[p.behavior_id]).length;
     toast(up ? `Sparat. ${up} nivå${up > 1 ? 'er' : ''} uppdaterade.` : 'Sparat');
-    location.hash = s.status === 'planerad' ? '#/pass?vy=planerade' : `#/pass/${s.id}`;
+    if (s.for_others) toast('Passet är skickat', 2500);
+    location.hash = s.for_others ? `#/pass/${s.id}` : s.status === 'planerad' ? '#/pass?vy=planerade' : `#/pass/${s.id}`;
   } catch (e) {
     if (isNetErr(e)) {
       queueSave(payload); cacheDel('draft');

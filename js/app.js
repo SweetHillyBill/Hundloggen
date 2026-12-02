@@ -5,6 +5,7 @@ import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlan
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
 import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
+import { buildSuggestions, suggestionsHtml } from './forslag.js';
 
 const app = $('#app');
 
@@ -96,6 +97,8 @@ async function viewHome(app) {
     sb.from('dog_progress').select('*').eq('dog_id', d.id).order('updated_at', { ascending: false }).limit(3),
     refreshDots(),
   ]);
+  const gifts = await sb.from('sessions').select('id', { count: 'exact', head: true }).neq('owner_id', state.user.id).eq('for_others', true)
+    .gte('created_at', new Date(Date.now() - 14 * 864e5).toISOString());
   const wk = week.data || [];
   const r = rate(wk.flatMap(s => s.session_exercises.flatMap(e => e.trials || [])));
   const pend = (cacheGet('queue') || []).length;
@@ -124,11 +127,13 @@ async function viewHome(app) {
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
     ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
+    ${gifts.count ? `<div class="list"><div class="item link" data-go="#/pass?vy=tillmig"><span class="ico">🎁</span><div class="grow"><b>${gifts.count} pass till dig</b><div class="sub">Skapade av vänner eller din grupp</div></div><span class="chev">›</span></div></div>` : ''}
     ${unreadG || unreadF ? `<div class="list">
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
         <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
     ${!d.disciplines?.length ? `<div class="card center small">Välj vilka grenar ${esc(d.name)} tränar, så visar appen rätt övningar.<div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${d.id}/andra">Välj grenar</a></div></div>` : ''}
+    <div id="forslag"></div>
     ${progRows ? `<h2>${esc(d.name)} tränar på</h2><div class="list">${progRows}</div>` : ''}
     ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
       const when = `<div class="when"><b>${u.t.getDate()}</b><span>${DAYS[u.t.getDay()]}</span></div>`;
@@ -146,6 +151,7 @@ async function viewHome(app) {
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
       : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
+  if (d.disciplines?.length) buildSuggestions(d).then(sg => { const el = $('#forslag', app); if (el) el.innerHTML = suggestionsHtml(d, sg); }).catch(e => console.warn(e));
   $$('.list [data-id]', app).forEach(c => c.onclick = () => openSession(c));
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
 }

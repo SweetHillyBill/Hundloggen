@@ -104,7 +104,13 @@ export async function loadBase() {
   state.groups = grp.data.map(r => ({ ...r.groups, role: r.role })).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
   state.profile = prof.data;
   state.isAdmin = !!adm.data;
+  await loadFriends().catch(() => { state.friends = []; });
   cacheSet('base', { dogs: state.dogs, disciplines: state.disciplines, behaviors: state.behaviors, groups: state.groups, profile: state.profile });
+}
+export async function loadFriends() {
+  const { data } = await sb.from('friendships').select('requester, addressee, req:profiles!friendships_requester_fkey(id, display_name, photo_url), adr:profiles!friendships_addressee_fkey(id, display_name, photo_url)').eq('status', 'van');
+  state.friends = (data || []).map(f => f.requester === state.user.id ? f.adr : f.req).filter(Boolean).sort((a, b) => a.display_name.localeCompare(b.display_name, 'sv'));
+  return state.friends;
 }
 export async function reloadDogs() {
   const { data, error } = await sb.from('dogs').select('*').eq('owner_id', state.user.id).order('name');
@@ -153,7 +159,7 @@ export function dogAvatar(d, size = 56) {
   return `<span class="avatar ph" style="${s};font-size:${Math.round(size * 0.45)}px">${esc((d?.name || '?').slice(0, 1).toUpperCase())}</span>`;
 }
 
-async function compressImage(file, max = 1000) {
+export async function compressImage(file, max = 1000) {
   let bmp;
   try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch { bmp = await createImageBitmap(file); }

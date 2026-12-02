@@ -254,3 +254,16 @@ details.box[open] { padding-bottom: 12px; }
 .runc { width: 14px; height: 14px; border-radius: 50%; flex: none; }
 .leaflet-control-layers { font-size: 13px; }
 .list .item.check { margin: 0; cursor: pointer; }
+.notice.tip { background: var(--greenbg); }
+.scanbox { background: var(--soft); border-radius: 12px; padding: 10px; margin: 0 0 10px; display: grid; gap: 6px; }
+.mrow { border: 1px solid var(--line); border-radius: 10px; padding: 6px; margin: 0 0 6px; display: grid; gap: 6px; background: #fff; }
+.mgrid { display: grid; grid-template-columns: 1fr 64px 56px 56px; gap: 6px; }
+.mgrid2 { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.mrow input, .mrow select { min-width: 0; padding: 7px 8px; font-size: 14px; }
+
+/* ---------- inget får hamna utanför skärmen ---------- */
+html, body { overflow-x: hidden; }
+main { overflow-x: clip; }
+.btns > .btn, .btns > a.btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card, .box, .list, .grid2 > * { min-width: 0; max-width: 100%; }
+input[type=date], input[type=datetime-local] { display: block; min-height: 40px; line-height: 40px; }
