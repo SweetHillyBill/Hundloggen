@@ -542,3 +542,11 @@ a.pickpill { text-decoration: none; }
 .memmerit { padding: 6px 0; border-top: 1px solid #f1e6cc; } .memmerit:first-of-type { border-top: 0; }
 .memmerit span { display: block; font-size: 14px; color: #7a6a4a; }
 .memend { font-family: Georgia, serif; font-size: 20px; text-align: center; color: #5b4a2e; margin: 22px 0 6px; }
+
+/* Två stora val bredvid varandra */
+.choice2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 4px; }
+.choice { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px; border-radius: 16px; border: 2px solid #ddd4c2; background: #fff; font: inherit; color: var(--ink); cursor: pointer; text-align: center; }
+.choice span { font-size: 34px; line-height: 1; } .choice b { font-size: 17px; } .choice small { font-size: 14px; color: var(--muted); }
+.choice.on { border-color: var(--green); background: #eef5ef; box-shadow: 0 0 0 3px #cfe3d4; }
+/* Runda val och kryssrutor får aldrig bli stora */
+input[type=radio], input[type=checkbox] { width: 24px !important; height: 24px !important; flex: 0 0 24px; margin: 0; accent-color: var(--green); }

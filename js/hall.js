@@ -13,15 +13,15 @@ export function honorDialog(d, done) {
   let kind = d.honor || null;
   const draw = () => openModal(`<h2>🏆 ${esc(d.name)} i Hall of Fame</h2>
     <p class="small muted" style="margin-top:0">Hunden flyttas från din vardag till en egen minnessida. Allt ni gjort tillsammans finns kvar.</p>
-    <div class="list">
-      <label class="item check"><input type="radio" name="k" value="pension" ${kind === 'pension' ? 'checked' : ''}><div class="grow"><b>🏅 Går i pension</b><div class="sub">En välförtjänt vila</div></div></label>
-      <label class="item check"><input type="radio" name="k" value="minne" ${kind === 'minne' ? 'checked' : ''}><div class="grow"><b>🌈 Har gått bort</b><div class="sub">En minnessida för ${esc(d.name)}</div></div></label></div>
+    <div class="choice2">
+      <button type="button" class="choice ${kind === 'pension' ? 'on' : ''}" data-k="pension"><span>🏅</span><b>Går i pension</b><small>En välförtjänt vila</small></button>
+      <button type="button" class="choice ${kind === 'minne' ? 'on' : ''}" data-k="minne"><span>🌈</span><b>Har gått bort</b><small>En minnessida</small></button></div>
     <label>Datum</label><input type="date" id="hd" value="${d.honor_date || new Date().toISOString().slice(0, 10)}">
     <label>Några ord om ${esc(d.name)}</label><textarea id="ht" data-mic maxlength="4000" placeholder="Vem var ${esc(d.name)}? Vad gjorde ${esc(d.name)} speciell?">${esc(d.honor_text || '')}</textarea>
     <label>Ett favoritminne (valfritt)</label><textarea id="hm" data-mic maxlength="2000" placeholder="Den där gången när...">${esc(d.honor_memory || '')}</textarea>
     <div class="btns"><button class="btn" id="hs">Spara</button><button type="button" class="btn secondary" id="hc">Avbryt</button></div>`, s => {
     addMics(s);
-    s.querySelectorAll('[name=k]').forEach(r => r.onchange = () => { kind = r.value; });
+    s.querySelectorAll('[data-k]').forEach(r => r.onclick = () => { kind = r.dataset.k; s.querySelectorAll('[data-k]').forEach(x => x.classList.toggle('on', x === r)); });
     $('#hc', s).onclick = closeModal;
     $('#hs', s).onclick = async () => {
       if (!kind) return toast('Välj pension eller till minne');
