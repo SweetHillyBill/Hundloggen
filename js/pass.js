@@ -488,6 +488,8 @@ const capDisc = id => { const t = (state.disciplines.find(x => x.id === id)?.nam
 function picker() {
   const dog = state.dogs.find(d => d.id === ed.session.dog_id);
   const mine = dog?.disciplines?.length ? dog.disciplines : [];
+  // Utan hund (eller åt någon annan) visas alla grenar direkt, med senast använda gren vald
+  if (!dog) { ed.showAll = true; if (ed.pickDisc == null) ed.pickDisc = cacheGet('lastDisc') || state.disciplines[0]?.id || null; }
   if (ed.pickDisc == null && !ed.showAll) ed.pickDisc = mine.includes(cacheGet('lastDisc')) ? cacheGet('lastDisc') : (mine[0] || null);
   const disc = ed.pickDisc;
   const chipsDiscs = ed.showAll ? state.disciplines.map(d => d.id) : mine;
@@ -496,7 +498,7 @@ function picker() {
   return `<div id="picker">
     <h2 class="stephead" style="margin-top:4px"><span>1</span>${ed.exercises.length ? 'Lägg till en övning till' : 'Välj vad ni ska träna'}</h2>
     <div class="thow">${ed.exercises.length ? 'Tryck på en övning, eller tryck Klar.' : 'Välj gren och tryck sedan på en övning. Du kan lägga till fler efteråt.'}</div>
-    ${!mine.length && !ed.showAll ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
+    ${!mine.length && !ed.showAll && dog ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
       <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
     ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}
       ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler…</button>' : ''}</div>` : ''}
