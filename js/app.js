@@ -155,20 +155,18 @@ async function viewHome(app) {
           <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <a class="btn bigaction" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)} nu</a>
-    <div class="quick">
-      <a href="#/pass/ny?status=planerad&hund=${d.id}"><span>📅</span>Planera ett pass</a>
-      ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<a href="#/spar/ny"><span>👣</span>Lägg ett spår</a>` : ''}
-      <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>${esc(d.name)}s nivåer</a>
-      <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter och mål</a>
-      <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder på ${esc(d.name)}</a>
-      <a href="#/vagg"><span>📌</span>Klotterplanket</a>
-    </div>
     ${(() => { const steps = [
         [true, '🐕 Lägg till din hund', ''],
         [!!d.disciplines?.length, '🐾 Välj vilka grenar ni tränar', `#/hundar/${d.id}/andra`],
         [!!recent.data?.length, '✅ Logga ert första pass', `#/pass/ny?hund=${d.id}`]];
       return steps.every(x => x[0]) ? '' : `<h2>Kom igång, tre steg</h2><div class="list startguide">${steps.map(([done, t, go], i) => `<div class="item link ${done ? 'done' : ''}" ${done ? "" : `data-go="${go}"`}>
         <span class="ico">${done ? '✔️' : (i + 1) + '.'}</span><div class="grow"><b>${t}</b></div>${done ? '' : '<span class="chev">›</span>'}</div>`).join('')}</div>`; })()}
+    <div class="quick mini">
+      <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>Nivåer</a>
+      <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter</a>
+      <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder</a>
+      <a href="#/vagg"><span>📌</span>Planket</a>
+    </div>
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
       <div class="sub">${new Date(f.expires_on) < new Date() ? 'Gick ut' : 'Går ut'} ${fmtDate(f.expires_on)}</div></div><span class="pill orange">Förnya</span></div>`).join('')}</div>` : ''}
