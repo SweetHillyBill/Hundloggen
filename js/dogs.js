@@ -128,7 +128,7 @@ export async function viewDog(app, id, tabArg) {
         <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
         <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
-    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info och filer']]
+    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div id="db"></div>`;
   $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
