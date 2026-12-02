@@ -459,3 +459,14 @@ img { -webkit-user-drag: none; }
 .bigbtns.lbl .u { font-size: 15px; color: var(--ink); }
 .bigbtns.lbl .u span { font-size: 24px; }
 .tcount { font-size: 16px; margin-top: 8px; color: #3f443e; }
+
+/* Nytt pass: steg för steg */
+.stepper { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin: 0 0 14px; }
+.stepper div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: var(--muted); text-align: center; }
+.stepper span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--muted); font-weight: 700; font-size: 16px; }
+.stepper .on { color: var(--ink); } .stepper .on span { background: var(--green); color: #fff; box-shadow: 0 0 0 4px #cfe3d4; }
+.stepper .done span { background: #cfe3d4; color: var(--green); }
+.stephead { display: flex; align-items: center; gap: 10px; font-size: 19px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ink) !important; margin: 18px 0 8px; }
+.stephead span { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 16px; }
+.pickpill { flex: none; padding: 8px 14px; border-radius: 18px; background: var(--green); color: #fff; font-weight: 700; font-size: 15px; }
+.pickpill.on { background: #cfe3d4; color: var(--green); }

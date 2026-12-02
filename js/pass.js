@@ -369,7 +369,19 @@ function renderEditor(app) {
     ${s.for_others ? '<div class="notice tip">Passet skapas åt en vän eller en grupp. Välj vem längst ner. De lägger in det för sin egen hund.</div>' : ''}
     ${ed.fromOther ? '<div class="notice tip">Passet kommer från någon annan. Nivåerna är satta efter din hund.</div>' : ''}
 
-    <details class="box" id="when"><summary><span>📅 ${esc(fmtDate(s.date, true))}${s.place ? ' · ' + esc(s.place) : ''}${planned ? ' · <b>Planerat</b>' : ''}</span></summary>
+
+    ${(() => { const st = !ed.exercises.length ? 1 : planned ? 2 : ed.exercises.some(e => e.trials?.length) ? 3 : 2;
+      const names = planned ? ['Välj övningar', 'Spara'] : ['Välj övning', 'Träna', 'Spara'];
+      return `<div class="stepper">${names.map((n, i) => `<div class="${i + 1 === st ? 'on' : i + 1 < st ? 'done' : ''}"><span>${i + 1 < st ? '✓' : i + 1}</span>${n}</div>`).join('')}</div>`; })()}
+    ${ed.exercises.length && !planned ? `<h2 class="stephead"><span>2</span>Träna${ed.exercises.length > 1 ? ' övningarna' : ''}</h2>` : ''}
+    <div id="exs">${ed.exercises.map((e, i) => exerciseCard(e, i, planned)).join('')}</div>
+
+    ${picking ? picker() : `<div class="btns"><button class="btn secondary" id="openPick">＋ Lägg till en övning till</button></div>`}
+
+    ${ed.track ? `<h2>Spår</h2>${trackForm(ed.track, planned)}`
+      : (hasTrackDisc ? `<button class="btn secondary block" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
+
+    <details class="box" id="when"><summary><span>📅 När och var: ${esc(fmtDate(s.date, true))}${s.place ? ' · ' + esc(s.place) : ''}${planned ? ' · <b>Planerat</b>' : ''}</span></summary>
       <div class="grid2">
         <div><label>Datum och tid</label><input type="datetime-local" id="date" value="${toLocalInput(s.date)}"></div>
         <div><label>Plats</label><input id="place" value="${esc(s.place)}" placeholder="t.ex. skogen"></div>
@@ -380,14 +392,6 @@ function renderEditor(app) {
         <option value="planerad" ${planned ? 'selected' : ''}>Planerat pass</option>
         <option value="installd" ${s.status === 'installd' ? 'selected' : ''}>Inställt</option></select>
     </details>
-
-    <div id="exs">${ed.exercises.map((e, i) => exerciseCard(e, i, planned)).join('')}</div>
-
-    ${picking ? picker() : `<div class="btns"><button class="btn secondary" id="openPick">＋ Lägg till övning</button></div>`}
-
-    ${ed.track ? `<h2>Spår</h2>${trackForm(ed.track, planned)}`
-      : (hasTrackDisc ? `<button class="btn secondary block" id="addTrack">👣 Lägg till spår med längd och GPS</button>` : '')}
-
     <details class="box" id="medbox" ${ed.media.length ? 'open' : ''}><summary><span>📷 Bilder, film och filer${ed.media.length ? ` (${ed.media.length} nya)` : ''}</span></summary>
       ${ed.isNew ? '' : '<div id="smed"></div>'}
       <div id="pmed">${pendingThumbs(ed.media.map((p, i) => ({ ...p, i })).filter(p => !p.behavior_id))}</div>
@@ -410,8 +414,9 @@ function renderEditor(app) {
     ${state.groups.length || (state.friends || []).length ? `<details class="box" ${ed.shares.length || ed.userShares?.length || s.for_others ? 'open' : ''}><summary><span>${s.for_others ? '🎁 Till vem?' : '👥 Dela med vänner och grupper'}${(ed.shares.length + (ed.userShares?.length || 0)) ? ` (${ed.shares.length + (ed.userShares?.length || 0)})` : ''}</span></summary>
       ${shareChoices(new Set(ed.shares), new Set(ed.userShares || []))}</details>` : ''}
 
+    ${ed.exercises.length ? `<h2 class="stephead"><span>${planned ? 2 : 3}</span>${planned ? 'Spara' : 'Klara? Spara passet'}</h2>` : ''}
     <div class="savebar"><button class="btn" id="save">Spara ${planned ? 'planerat pass' : 'passet'}</button>
-      ${ed.isNew ? '<button class="btn secondary" id="discard" style="flex:0 0 auto">Kasta</button>' : `<a class="btn secondary" style="flex:0 0 auto" href="#/pass/${s.id}">Avbryt</a>`}</div>`;
+      ${ed.isNew ? '<button class="btn secondary" id="discard" style="flex:0 0 auto">Avbryt</button>' : `<a class="btn secondary" style="flex:0 0 auto" href="#/pass/${s.id}">Avbryt</a>`}</div>`;
 
   const on = (sel, ev, fn) => { const el = $(sel, app); if (el) el[ev] = fn; };
   $$('[data-dog]', app).forEach(b => b.onclick = async () => {
@@ -486,17 +491,18 @@ function picker() {
   const inPass = new Set(ed.exercises.map(e => e.behavior_id));
   const list = disc ? state.behaviors.filter(b => b.discipline_id === disc) : [];
   return `<div id="picker">
-    <h2 style="margin-top:4px">Lägg till övning</h2>
+    <h2 class="stephead" style="margin-top:4px"><span>1</span>${ed.exercises.length ? 'Lägg till en övning till' : 'Välj vad ni ska träna'}</h2>
+    <div class="thow">${ed.exercises.length ? 'Tryck på en övning, eller tryck Klar.' : 'Välj gren och tryck sedan på en övning. Du kan lägga till fler efteråt.'}</div>
     ${!mine.length && !ed.showAll ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
       <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
     ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}
       ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler…</button>' : ''}</div>` : ''}
     ${disc ? `<div class="list">${list.map(b => {
       const lv = ed.progressMap[b.id] || 1, cur = b.levels.find(l => l.nr === lv);
-      return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><button type="button" class="info" data-info="${b.id}" aria-label="Om övningen">i</button><div class="grow"><b>${esc(b.name)}</b>
-        <div class="sub">Nivå ${lv}/${b.levels.length} · ${esc(cur?.text || '')}</div></div><span class="addbtn">${inPass.has(b.id) ? '✓' : '＋'}</span></div>`;
+      return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><button type="button" class="info" data-info="${b.id}" aria-label="Läs om övningen">?</button><div class="grow"><b>${esc(b.name)}</b>
+        <div class="sub">Nivå ${lv}/${b.levels.length} · ${esc(cur?.text || '')}</div></div><span class="pickpill ${inPass.has(b.id) ? 'on' : ''}">${inPass.has(b.id) ? '✓ Vald' : 'Välj'}</span></div>`;
     }).join('') || '<div class="item small muted">Inga övningar i grenen.</div>'}</div>` : ''}
-    <div class="btns">${ed.exercises.length ? '<button class="btn secondary" id="closePick">Klar</button>' : ''}<button class="btn secondary" id="addFree">＋ Egen övning</button></div></div>`;
+    <div class="btns">${ed.exercises.length ? '<button class="btn" id="closePick">Klar</button>' : ''}<button class="btn secondary" id="addFree">＋ Egen övning</button></div></div>`;
 }
 
 function bindPicker(app) {
