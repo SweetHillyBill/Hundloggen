@@ -84,6 +84,7 @@ export async function viewPassList(app, params) {
     <div class="tabs" id="vyTabs">
       <button data-v="gjorda" class="${tab === 'gjorda' ? 'on' : ''}">Genomförda</button>
       <button data-v="planerade" class="${tab === 'planerade' ? 'on' : ''}">Planerade</button>
+      <button data-v="spar">Spår</button>
     </div>
     ${activeDogs().length > 1 ? `<div class="chips" id="dogTabs">
       <button class="chip ${!dogF ? 'on' : ''}" data-d="">Alla</button>
@@ -91,7 +92,7 @@ export async function viewPassList(app, params) {
     </div>` : ''}
     <div id="list"><p class="muted">Hämtar…</p></div>`;
   const go = (v, d) => { location.hash = `#/pass?vy=${v}${d ? '&hund=' + d : ''}`; };
-  $$('#vyTabs button', app).forEach(b => b.onclick = () => go(b.dataset.v, dogF));
+  $$('#vyTabs button', app).forEach(b => b.onclick = () => b.dataset.v === 'spar' ? (location.hash = '#/spar') : go(b.dataset.v, dogF));
   $$('#dogTabs button', app).forEach(b => b.onclick = () => go(tab, b.dataset.d));
 
   let q = sb.from('sessions').select('*, session_exercises(title, trials, decision, level), tracks(kind, length_m)')

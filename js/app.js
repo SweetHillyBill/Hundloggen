@@ -4,6 +4,7 @@ import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, 
 import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
+import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 
 const app = $('#app');
 
@@ -14,6 +15,10 @@ const routes = [
   [/^#\/pass\/([\w-]+)\/redigera$/, (p, m) => viewPassEdit(app, m[1], p), 'pass'],
   [/^#\/pass\/([\w-]+)$/, (p, m) => viewPassDetail(app, m[1]), 'pass'],
   [/^#\/pass$/, p => viewPassList(app, p), 'pass'],
+  [/^#\/spar\/ny$/, () => viewLay(app), 'pass'],
+  [/^#\/spar\/([\w-]+)\/ga$/, (p, m) => viewRun(app, m[1]), 'pass'],
+  [/^#\/spar\/([\w-]+)$/, (p, m) => viewTrack(app, m[1], p), 'pass'],
+  [/^#\/spar$/, () => viewTracks(app), 'pass'],
   [/^#\/uppgifter$/, () => viewDetails(app), 'uppgifter'],
   [/^#\/hundar\/ny$/, () => viewDogForm(app, null), 'uppgifter'],
   [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'uppgifter'],
@@ -118,6 +123,7 @@ async function viewHome(app) {
           <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
+    ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
     ${unreadG || unreadF ? `<div class="list">
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
