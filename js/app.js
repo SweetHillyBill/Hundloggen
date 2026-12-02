@@ -88,9 +88,10 @@ async function route() {
       const base = h => (h || '#/').split('?')[0];
       const same = state.prevHash != null && base(state.prevHash) === base(state.curHash);
       const y = window.scrollY;
-      if (same) app.style.minHeight = app.offsetHeight + 'px';
+      // Inom samma sida får innehållet aldrig bli lägre än det var, då hoppar inget. Nollställs vid byte till en annan sida.
+      if (same) app.style.minHeight = Math.max(app.offsetHeight, parseInt(app.style.minHeight) || 0) + 'px'; else app.style.minHeight = '';
       const swap = () => { if (!same) window.scrollTo(0, 0); const p = run(); return Promise.race([p, new Promise(r => setTimeout(r, 500))]); };
-      const done = () => { if (same) { window.scrollTo(0, y); setTimeout(() => { app.style.minHeight = ''; }, 400); } };
+      const done = () => { if (same && Math.abs(window.scrollY - y) > 2) window.scrollTo(0, y); };
       if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && state.curHash !== state.prevHash) {
         try { await document.startViewTransition(swap).finished; } catch { }
         done();
