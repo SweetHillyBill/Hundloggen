@@ -347,3 +347,6 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .quick span { font-size: 28px; }
 .startguide .item b { font-size: 17px; }
 .startguide .done b { text-decoration: line-through; color: var(--muted); }
+.chatimg { display: block; max-width: 220px; max-height: 260px; border-radius: 10px; margin: 2px 0 4px; cursor: pointer; background: var(--soft); min-height: 80px; }
+.chatbar form { grid-template-columns: auto 1fr auto; }
+.camb { width: 50px; height: 50px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 24px; cursor: pointer; }

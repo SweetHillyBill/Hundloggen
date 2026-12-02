@@ -1,5 +1,6 @@
 import { requestFriendUser } from './friends.js';
 import { pickPlace, drawPlace, directions } from './karta.js';
+import { imgHtml, fillImages, sendImage, groupFolder } from './chattbild.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet, discIcon, dogAvatar, personAvatar } from './core.js';
 import { sessionCard } from './pass.js';
@@ -11,7 +12,10 @@ export async function viewGroups(app, params) {
   setTitle('Grupper');
   await reloadGroups();
   const unread = await unreadCounts();
+  const { data: inv } = await sb.from('group_friend_invites').select('id, group_id, invited_by, groups(name), profiles!group_friend_invites_invited_by_fkey(display_name)').eq('user_id', state.user.id);
   app.innerHTML = `
+    ${inv?.length ? `<h2 style="margin-top:4px">Inbjudningar</h2><div class="list">${inv.map(i => `<div class="item"><span class="ico">✉️</span><div class="grow"><b>${esc(i.groups?.name || 'Grupp')}</b>
+      <div class="sub">Från ${esc(i.profiles?.display_name || '')}</div></div><button class="btn small" data-acc="${i.id}">Gå med</button><button class="btn ghost small" data-dec="${i.id}">Nej</button></div>`).join('')}</div>` : ''}
     <div class="btns"><button class="btn" id="create">＋ Ny grupp</button><button class="btn secondary" id="join">Gå med med kod</button></div>
     ${state.groups.length ? `<div class="list">${state.groups.map(g => `<div class="item link" data-id="${g.id}"><span class="ico">👥</span><div class="grow"><b>${esc(g.name)}</b>
       <div class="sub">${esc(g.description || (g.role === 'admin' ? 'Du är administratör' : 'Medlem'))}</div></div>
@@ -19,6 +23,9 @@ export async function viewGroups(app, params) {
       : '<div class="card center small muted">Du är inte med i någon grupp ännu. Skapa en egen eller be om en gruppkod.</div>'}`;
   $$('[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/grupper/${c.dataset.id}`; });
   $('#create', app).onclick = () => groupForm();
+  $$('[data-acc]', app).forEach(b => b.onclick = async () => { const { data, error } = await sb.rpc('accept_group_invite', { p_id: b.dataset.acc });
+    if (error) return toast(friendlyError(error)); await reloadGroups(); toast('Du är med i gruppen'); location.hash = `#/grupper/${data}`; });
+  $$('[data-dec]', app).forEach(b => b.onclick = async () => { await sb.from('group_friend_invites').delete().eq('id', b.dataset.dec); viewGroups(app, params); });
   $('#join', app).onclick = () => joinDialog(params.get('kod') || '');
   if (params.get('kod')) joinDialog(params.get('kod'));
 }
@@ -88,7 +95,7 @@ export async function viewGroup(app, id, params) {
 // ---------- chatt ----------
 async function chat(el, g) {
   el.innerHTML = `<div class="chat" id="msgs"><p class="muted small center">Hämtar…</p></div>
-    <div class="chatbar"><form id="cf"><input id="ci" data-mic placeholder="Skriv till gruppen" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
+    <div class="chatbar"><form id="cf"><button type="button" class="camb" id="cimg" aria-label="Skicka bild">📷</button><input id="ci" data-mic placeholder="Skriv till gruppen" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
   const names = await memberNames(g.id);
   const { data, error } = await sb.from('group_messages').select('*').eq('group_id', g.id).order('created_at', { ascending: false }).limit(150);
   if (error) { $('#msgs', el).innerHTML = esc(friendlyError(error)); return; }
@@ -100,9 +107,10 @@ async function chat(el, g) {
       const day = fmtDate(m.created_at); const sep = day !== lastDay ? `<div class="daysep">${esc(day)}</div>` : ''; lastDay = day;
       const me = m.user_id === state.user.id;
       return `${sep}<div class="msg ${me ? 'me' : ''}" data-id="${m.id}">${me ? '' : `<div class="who">${esc(names[m.user_id] || 'Tidigare medlem')}</div>`}
-        ${nl2br(m.body)}<div class="who" style="text-align:right">${fmtTime(m.created_at)}</div></div>`;
+        ${imgHtml(m)}${nl2br(m.body)}<div class="who" style="text-align:right">${fmtTime(m.created_at)}</div></div>`;
     }).join('') || '<div class="empty">Inga meddelanden ännu. Säg hej!</div>';
     window.scrollTo(0, document.body.scrollHeight);
+    fillImages(box).then(() => window.scrollTo(0, document.body.scrollHeight));
     markSeen(g.id);
     $$('.msg.me', box).forEach(m => m.oncontextmenu = async e => { e.preventDefault();
       if (await confirmBox('Ta bort meddelandet?', 'Ta bort')) await sb.from('group_messages').delete().eq('id', m.dataset.id); });
@@ -118,6 +126,9 @@ async function chat(el, g) {
       const i = msgs.findIndex(m => m.id === p.old.id); if (i >= 0) { msgs.splice(i, 1); draw(); }
     }).subscribe();
   state.cleanup.push(() => sb.removeChannel(ch));
+  $('#cimg', el).onclick = () => sendImage(groupFolder(g.id), async path => {
+    const { data, error } = await sb.from('group_messages').insert({ group_id: g.id, user_id: state.user.id, body: '', image_path: path }).select().single();
+    if (error) throw error; if (!msgs.find(m => m.id === data.id)) { msgs.push(data); draw(); } });
   $('#cf', el).onsubmit = async e => {
     e.preventDefault(); const inp = $('#ci', el); const body = inp.value.trim(); if (!body) return;
     inp.value = '';
@@ -276,7 +287,27 @@ async function members(el, g) {
         <button class="btn small secondary" data-copy="${base}?kod=${i.code}">Dela</button><button class="btn ghost small" data-delinv="${i.code}">✕</button></div>`).join('')}</div>` : ''}
       <div class="small muted" style="margin:0 2px 8px">Koden gäller i 30 dagar. Den som saknar konto skapar ett med koden och hamnar direkt i gruppen.</div>
       <div class="btns"><button class="btn" id="newInv">＋ Ny gruppkod</button><button class="btn secondary" id="editG">Ändra grupp</button></div>` : ''}
+    <div class="btns"><button class="btn secondary" id="invFr">＋ Bjud in vänner till gruppen</button></div>
     <div class="dangerzone"><button class="btn danger small" id="leave">Lämna gruppen</button></div>`;
+  $('#invFr', el).onclick = async () => {
+    const memberIds = new Set((m.data || []).map(x => x.user_id));
+    const { data: pend } = await sb.from('group_friend_invites').select('user_id').eq('group_id', g.id);
+    const pendIds = new Set((pend || []).map(x => x.user_id));
+    const fr = (state.friends || []).filter(f => !memberIds.has(f.id));
+    openModal(`<h2>Bjud in vänner till ${esc(g.name)}</h2>
+      ${fr.length ? `<div class="list">${fr.map(f => `<label class="item check">${personAvatar(f, 36)}<span class="grow">${esc(f.display_name)}${pendIds.has(f.id) ? ' <span class="small muted">(inbjuden)</span>' : ''}</span>
+        <input type="checkbox" data-fi="${f.id}" ${pendIds.has(f.id) ? 'disabled checked' : ''}></label>`).join('')}</div>`
+        : '<div class="card small muted">Alla dina vänner är redan med, eller så har du inga vänner i appen än. Lägg till vänner under Vänner.</div>'}
+      <div class="btns"><button class="btn" id="ok">Skicka inbjudan</button><button class="btn secondary" id="cl">Avbryt</button></div>`, s => {
+      $('#cl', s).onclick = closeModal;
+      $('#ok', s).onclick = async () => {
+        const ids = $$('[data-fi]:checked:not(:disabled)', s).map(c => c.dataset.fi);
+        if (!ids.length) return closeModal();
+        const { error } = await sb.from('group_friend_invites').insert(ids.map(u => ({ group_id: g.id, user_id: u })));
+        closeModal(); toast(error ? friendlyError(error) : `Inbjudan skickad till ${ids.length} ${ids.length > 1 ? 'vänner' : 'vän'}`);
+      };
+    });
+  };
   $$('[data-friend]', el).forEach(b => b.onclick = async () => { await requestFriendUser(b.dataset.friend); members(el, g); });
   $$('[data-adm]', el).forEach(b => b.onclick = () => {
     const uid = b.dataset.adm, isA = b.dataset.r === 'admin';

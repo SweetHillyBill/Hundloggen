@@ -43,10 +43,10 @@ Deno.serve(async req => {
   try {
     switch (ev.table) {
       case 'direct_messages':
-        n = await send([r.recipient], 'meddelanden', await name(r.sender), cut(r.body), `#/vanner/${r.sender}`, 'dm' + r.sender); break;
+        n = await send([r.recipient], 'meddelanden', await name(r.sender), r.body ? cut(r.body) : '📷 Skickade en bild', `#/vanner/${r.sender}`, 'dm' + r.sender); break;
       case 'group_messages': {
         const [g, who] = await Promise.all([groupName(r.group_id), name(r.user_id)]);
-        n = await send(await members(r.group_id, r.user_id), 'grupper', g, `${who}: ${cut(r.body)}`, `#/grupper/${r.group_id}`, 'g' + r.group_id); break; }
+        n = await send(await members(r.group_id, r.user_id), 'grupper', g, `${who}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/grupper/${r.group_id}`, 'g' + r.group_id); break; }
       case 'friendships':
         if (ev.op === 'INSERT' && r.status === 'vantar') n = await send([r.addressee], 'vanner', 'Ny vänförfrågan', `${await name(r.requester)} vill bli din vän i Hundloggen`, '#/vanner');
         if (ev.op === 'UPDATE' && r.status === 'van' && ev.old?.status !== 'van') n = await send([r.requester], 'vanner', 'Ni är nu vänner', `${await name(r.addressee)} godkände din vänförfrågan`, `#/profil/${r.addressee}`);
@@ -65,6 +65,8 @@ Deno.serve(async req => {
         const { data: t } = await db.from('laid_tracks').select('title, owner_id').eq('id', r.track_id).maybeSingle();
         const users = r.user_id ? [r.user_id] : await members(r.group_id, t?.owner_id);
         n = await send(users, 'pass', 'Delat spår', `${await name(t?.owner_id)} delade spåret ${t?.title || ''}`, `#/spar/${r.track_id}`); break; }
+      case 'group_friend_invites':
+        n = await send([r.user_id], 'grupper', 'Inbjudan till grupp', `${await name(r.invited_by)} bjuder in dig till ${await groupName(r.group_id)}`, '#/grupper'); break;
       case 'daily': {
         const today = new Date(); const lim = new Date(Date.now() + 14 * 864e5);
         const { data: fs } = await db.from('dog_files').select('owner_id, title, expires_on').not('expires_on', 'is', null)

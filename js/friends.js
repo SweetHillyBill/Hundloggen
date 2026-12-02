@@ -1,3 +1,4 @@
+import { imgHtml, fillImages, sendImage, dmFolder } from './chattbild.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, personAvatar, dogAvatar, discIcon, age, discName } from './core.js';
 
 // Vänner: förfrågningar, lista och direktmeddelanden
@@ -34,7 +35,7 @@ export async function viewFriends(app) {
   // senaste meddelande per vän
   const last = {};
   if (friends.length) {
-    const { data } = await sb.from('direct_messages').select('sender, recipient, body, created_at').order('created_at', { ascending: false }).limit(200);
+    const { data } = await sb.from('direct_messages').select('sender, recipient, body, image_path, created_at').order('created_at', { ascending: false }).limit(200);
     for (const m of data || []) { const o = m.sender === state.user.id ? m.recipient : m.sender; if (!last[o]) last[o] = m; }
   }
   if (!here()) return;
@@ -45,7 +46,7 @@ export async function viewFriends(app) {
     <h2>Vänner</h2>
     ${friends.length ? `<div class="list">${friends.map(f => { const l = last[f.other.id];
       return `<div class="item link" data-u="${f.other.id}">${personAvatar(f.other, 44)}<div class="grow"><b>${esc(f.other.display_name)}</b>
-        <div class="sub">${l ? (l.sender === state.user.id ? 'Du: ' : '') + esc(l.body.slice(0, 60)) : 'Skriv ett meddelande'}</div></div>
+        <div class="sub">${l ? (l.sender === state.user.id ? 'Du: ' : '') + (l.body ? esc(l.body.slice(0, 60)) : '📷 Bild') : 'Skriv ett meddelande'}</div></div>
         ${un.per[f.other.id] ? `<span class="badge-n">${un.per[f.other.id]}</span>` : ''}<button class="btn secondary small" data-dm="${f.other.id}">✉️ Skriv</button></div>`; }).join('')}</div>`
       : '<div class="card center small muted">Inga vänner ännu. Dela din vänkod, skriv in någon annans eller lägg till från en grupp.</div>'}
     ${outgoing.length ? `<h2>Väntar på svar</h2><div class="list">${outgoing.map(f => `<div class="item">${personAvatar(f.other, 36)}<div class="grow"><b>${esc(f.other.display_name)}</b></div>
@@ -108,7 +109,7 @@ export async function viewDirect(app, otherId) {
   if (!p) { app.innerHTML = '<div class="empty">Personen hittades inte.</div>'; return; }
   setTitle(p.display_name, true);
   app.innerHTML = `<div class="chat" id="msgs"><p class="muted small center">Hämtar…</p></div>
-    <div class="chatbar"><form id="cf"><input id="ci" data-mic placeholder="Skriv till ${esc(p.display_name)}" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
+    <div class="chatbar"><form id="cf"><button type="button" class="camb" id="cimg" aria-label="Skicka bild">📷</button><input id="ci" data-mic placeholder="Skriv till ${esc(p.display_name)}" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
   const { data, error } = await sb.from('direct_messages').select('*')
     .or(`and(sender.eq.${state.user.id},recipient.eq.${otherId}),and(sender.eq.${otherId},recipient.eq.${state.user.id})`)
     .order('created_at', { ascending: false }).limit(200);
@@ -119,9 +120,10 @@ export async function viewDirect(app, otherId) {
     let lastDay = '';
     box.innerHTML = msgs.map(m => {
       const day = fmtDate(m.created_at); const sep = day !== lastDay ? `<div class="daysep">${esc(day)}</div>` : ''; lastDay = day;
-      return `${sep}<div class="msg ${m.sender === state.user.id ? 'me' : ''}">${nl2br(m.body)}<div class="who" style="text-align:right">${fmtTime(m.created_at)}</div></div>`;
+      return `${sep}<div class="msg ${m.sender === state.user.id ? 'me' : ''}">${imgHtml(m)}${nl2br(m.body)}<div class="who" style="text-align:right">${fmtTime(m.created_at)}</div></div>`;
     }).join('') || `<div class="empty">Inga meddelanden ännu. Säg hej till ${esc(p.display_name)}!</div>`;
     window.scrollTo(0, document.body.scrollHeight);
+    fillImages(box).then(() => window.scrollTo(0, document.body.scrollHeight));
   };
   draw(); markRead();
   const ch = sb.channel('dm-' + otherId + '-' + Date.now())
@@ -129,6 +131,9 @@ export async function viewDirect(app, otherId) {
       if (!location.hash.startsWith('#/vanner/' + otherId) || x.new.sender !== otherId || msgs.find(m => m.id === x.new.id)) return; msgs.push(x.new); draw(); markRead();
     }).subscribe();
   state.cleanup.push(() => sb.removeChannel(ch));
+  $('#cimg', app).onclick = () => sendImage(dmFolder(otherId), async path => {
+    const { data, error } = await sb.from('direct_messages').insert({ sender: state.user.id, recipient: otherId, body: '', image_path: path }).select().single();
+    if (error) throw error; msgs.push(data); draw(); });
   $('#cf', app).onsubmit = async e => {
     e.preventDefault(); const inp = $('#ci', app); const body = inp.value.trim(); if (!body) return; inp.value = '';
     const { data, error } = await sb.from('direct_messages').insert({ sender: state.user.id, recipient: otherId, body }).select().single();
