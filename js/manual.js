@@ -32,6 +32,7 @@ const KAP = [
   ['👣', 'Spår', [
     ['Lägg ett spår', 'Tryck <b>Lägg ett spår</b> på startsidan och sedan <b>▶ Starta spårläggning</b>. Gå spåret med telefonen. Tryck på knapparna när du lägger ut apporter, vinklar eller blod. Tryck <b>■ Avsluta spåret</b> vid slutet.'],
     ['Gå spåret med hunden', 'Öppna spåret och tryck <b>🐕 Gå spåret med hund</b>. Hundens väg ritas ut bredvid din.'],
+    ['Dela bara startpunkten', 'Tryck <b>Dela</b> på spåret och bocka i <b>🙈 Visa bara startpunkten</b>. Den du delar med ser bara var spåret börjar och kan få vägbeskrivning dit. Hela spåret och föremålen visas först när de har gått spåret med sin hund.'],
     ['Koppla till passet', 'I passet trycker du <b>👣 Hämta lagt spår</b>, så hamnar längd, ålder och karta i passet.'],
     ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
   ]],

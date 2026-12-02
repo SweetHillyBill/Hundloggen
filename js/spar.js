@@ -1,4 +1,4 @@
-import { makeMap } from './karta.js';
+import { makeMap, directions } from './karta.js';
 import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, cacheGet, cacheSet, cacheDel, activeDog, activeDogs, personAvatar, dogAvatar } from './core.js';
 
 // ============ Spårläggaren: lägg spår med GPS, markera föremål, dela, gå spåret med hund ============
@@ -44,6 +44,18 @@ export async function pickLaidTrack(onPick) {
 
 // ---------- karta med vanlig karta och flygfoto ----------
 const mkIcon = (m, n) => L.divIcon({ className: 'mk', html: `<span>${MK[m.type]?.i || '📍'}${n ? `<i>${n}</i>` : ''}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+// Spår som bara delats med startpunkten
+async function startOnly(id) {
+  const { data } = await sb.rpc('laid_track_starts', { p_id: id });
+  const x = (data || [])[0]; if (!x) return null;
+  return { ...x, profiles: { display_name: x.display_name, photo_url: x.photo_url }, path: [], markers: [], start_only: true };
+}
+function drawStart(map, t) {
+  if (!t.start) return;
+  L.marker(t.start, { icon: L.divIcon({ className: 'mk', html: '<span>🚩</span>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).bindPopup('Start').addTo(map);
+  map.setView(t.start, 17);
+}
+
 function drawTrack(map, t, runs = []) {
   const layers = [];
   if (t.path?.length) layers.push(L.polyline(t.path, { color: '#b8742a', weight: 5, opacity: .9 }).addTo(map));
@@ -78,16 +90,19 @@ function startGps(onPoint, onAcc) {
 // ============ lista ============
 export async function viewTracks(app) {
   setTitle('Spår');
-  const [mine, shared] = await Promise.all([
+  const [mine, shared, starts] = await Promise.all([
     sb.from('laid_tracks').select('id, title, kind, laid_at, length_m, markers, track_runs(id)').eq('owner_id', state.user.id).order('laid_at', { ascending: false }).limit(60),
     sb.from('laid_tracks').select('id, title, kind, laid_at, length_m, markers, owner_id, profiles!laid_tracks_owner_id_fkey(display_name, photo_url)').neq('owner_id', state.user.id).order('laid_at', { ascending: false }).limit(60),
+    sb.rpc('laid_track_starts'),
   ]);
+  const sharedAll = [...(shared.data || []), ...(starts.data || []).map(x => ({ ...x, markers: [], start_only: true, profiles: { display_name: x.display_name, photo_url: x.photo_url } }))]
+    .sort((a, b) => new Date(b.laid_at) - new Date(a.laid_at));
   if (mine.error) { app.innerHTML = `<div class="empty">${esc(friendlyError(mine.error))}</div>`; return; }
   const draft = cacheGet('laidDraft');
   const row = (t, who) => {
-    const items = (t.markers || []).filter(m => m.type === 'apport').length;
+    const items = t.start_only ? +t.items : (t.markers || []).filter(m => m.type === 'apport').length;
     return `<div class="item link" data-t="${t.id}">${who ? personAvatar(who, 40) : `<span class="ico">${KIND[t.kind]?.split(' ')[0] || '👣'}</span>`}<div class="grow"><b>${esc(t.title)}</b>
-      <div class="sub">${who ? esc(who.display_name) + ' · ' : ''}${fmtDate(t.laid_at)} ${fmtTime(t.laid_at)}${t.length_m ? ' · ' + t.length_m + ' m' : ''}${items ? ' · ' + items + ' föremål' : ''}</div></div>
+      <div class="sub">${t.start_only ? '🙈 Bara startpunkt · ' : ''}${who ? esc(who.display_name) + ' · ' : ''}${fmtDate(t.laid_at)} ${fmtTime(t.laid_at)}${t.length_m ? ' · ' + t.length_m + ' m' : ''}${items ? ' · ' + items + ' föremål' : ''}</div></div>
       ${t.track_runs?.length ? `<span class="pill green">${t.track_runs.length} gång${t.track_runs.length > 1 ? 'er' : ''}</span>` : '<span class="chev">›</span>'}</div>`;
   };
   app.innerHTML = `
@@ -96,7 +111,7 @@ export async function viewTracks(app) {
     <div class="btns"><a class="btn" href="#/spar/ny">👣 Lägg nytt spår</a></div>
     <h2>Mina spår</h2>
     ${mine.data.length ? `<div class="list">${mine.data.map(t => row(t)).join('')}</div>` : '<div class="card center small muted">Tryck Lägg nytt spår och gå. Appen ritar spåret med GPS och du trycker där du lägger föremål, vinklar eller godis.</div>'}
-    ${shared.data?.length ? `<h2>Delade med mig</h2><div class="list">${shared.data.map(t => row(t, t.profiles)).join('')}</div>` : ''}`;
+    ${sharedAll.length ? `<h2>Delade med mig</h2><div class="list">${sharedAll.map(t => row(t, t.profiles)).join('')}</div>` : ''}`;
   $$('[data-t]', app).forEach(r => r.onclick = () => { location.hash = `#/spar/${r.dataset.t}`; });
   $$('[data-h]', app).forEach(b => b.onclick = () => { location.hash = b.dataset.h; });
 }
@@ -177,7 +192,9 @@ function layRecord(app, d) {
 
 // ============ visa spår ============
 export async function viewTrack(app, id, params) {
-  const { data: t, error } = await sb.from('laid_tracks').select('*, profiles!laid_tracks_owner_id_fkey(display_name, photo_url), laid_track_shares(user_id, group_id)').eq('id', id).maybeSingle();
+  let { data: t, error } = await sb.from('laid_tracks').select('*, profiles!laid_tracks_owner_id_fkey(display_name, photo_url), laid_track_shares(user_id, group_id, start_only)').eq('id', id).maybeSingle();
+  if (!t && !error) t = await startOnly(id);
+  if (t?.start_only) return viewStartOnly(app, t);
   if (error || !t) { app.innerHTML = `<div class="empty">${esc(error ? friendlyError(error) : 'Spåret hittades inte eller är inte delat med dig.')}</div>`; return; }
   const { data: runs } = await sb.from('track_runs').select('*, profiles(display_name)').eq('track_id', id).order('started_at');
   const mine = t.owner_id === state.user.id;
@@ -219,6 +236,21 @@ export async function viewTrack(app, id, params) {
     if (params?.get('ny')) { history.replaceState(null, '', `#/spar/${id}`); setTimeout(() => shareDialog(t, () => viewTrack(app, id, new URLSearchParams())), 400); }
   }
 }
+function viewStartOnly(app, t) {
+  setTitle(t.title, true);
+  app.innerHTML = `
+    <div class="card"><div class="row between"><div><b>${KIND[t.kind] || ''}</b><div class="small muted">Lagt av ${esc(t.profiles?.display_name || '')} · ${fmtDate(t.laid_at)} ${fmtTime(t.laid_at)}</div></div>
+      <span class="pill orange" id="age">${ago(t.laid_at)}</span></div>
+      <div style="margin-top:6px">${t.length_m ? `<span class="pill">${t.length_m} m</span>` : ''}${+t.items ? `<span class="pill">${t.items} föremål</span>` : ''}
+        ${t.wind ? `<span class="pill">Vind: ${esc(t.wind)}</span>` : ''}${t.ground ? `<span class="pill">${esc(t.ground)}</span>` : ''}</div></div>
+    <div class="notice tip">🙈 Spåret är dolt. Du ser bara var det börjar. När du har gått spåret med din hund visas hela spåret, så att ni kan jämföra.</div>
+    ${t.start ? '<div class="mapfull short" id="vm"></div>' : '<div class="card small muted center">Startpunkten saknas för det här spåret.</div>'}
+    <div class="btns"><a class="btn" href="#/spar/${t.id}/ga">🐕 Gå spåret med hund</a>${t.start ? `<a class="btn secondary" href="${directions(t.start[0], t.start[1])}" target="_blank" rel="noopener">🧭 Vägbeskrivning</a>` : ''}</div>`;
+  if (t.start) drawStart(makeMap($('#vm', app)), t);
+  const iv = setInterval(() => { const a = $('#age', app); if (!a) return clearInterval(iv); a.textContent = ago(t.laid_at); }, 30000);
+  state.cleanup.push(() => clearInterval(iv));
+}
+
 function nearestAlong(path, pt) {
   let best = 0, bd = Infinity, acc = 0;
   path.forEach((p, i) => { if (i) acc += dist(path[i - 1], p); const dd = dist(p, pt); if (dd < bd) { bd = dd; best = acc; } });
@@ -230,18 +262,21 @@ async function shareDialog(t, done) {
   const friends = (fr || []).map(f => f.requester === state.user.id ? f.adr : f.req).sort((a, b) => a.display_name.localeCompare(b.display_name, 'sv'));
   const cur = t.laid_track_shares || [];
   const hasU = new Set(cur.filter(s => s.user_id).map(s => s.user_id)), hasG = new Set(cur.filter(s => s.group_id).map(s => s.group_id));
-  openModal(`<h2>Dela spåret</h2><p class="small muted" style="margin-top:0">Den du delar med ser spåret, markeringarna och kan gå det med sin hund.</p>
+  const wasStart = cur.length > 0 && cur.every(x => x.start_only);
+  openModal(`<h2>Dela spåret</h2>
+    <label class="item check" style="border:1px solid var(--line);border-radius:12px;margin-bottom:8px"><span class="ico">🙈</span><span class="grow"><b>Visa bara startpunkten</b><span class="sub" style="display:block">Spåret och föremålen döljs tills de har gått spåret med sin hund.</span></span><input type="checkbox" id="so" ${wasStart ? 'checked' : ''}></label>
     ${friends.length ? `<h2>Vänner</h2><div class="list">${friends.map(p => `<label class="item check">${personAvatar(p, 32)}<span class="grow">${esc(p.display_name)}</span><input type="checkbox" data-u="${p.id}" ${hasU.has(p.id) ? 'checked' : ''}></label>`).join('')}</div>` : ''}
     ${state.groups.length ? `<h2>Grupper</h2><div class="list">${state.groups.map(g => `<label class="item check"><span class="ico">👥</span><span class="grow">${esc(g.name)}</span><input type="checkbox" data-g="${g.id}" ${hasG.has(g.id) ? 'checked' : ''}></label>`).join('')}</div>` : ''}
     ${!friends.length && !state.groups.length ? '<div class="card small muted">Lägg till vänner eller gå med i en grupp för att kunna dela.</div>' : ''}
     <div class="btns"><button class="btn" id="ok">Klar</button></div>`, s => {
     $('#ok', s).onclick = async () => {
-      const ops = [];
+      const ops = [], so = $('#so', s).checked;
+      if (cur.length && so !== wasStart) ops.push(sb.from('laid_track_shares').update({ start_only: so }).eq('track_id', t.id));
       $$('[data-u]', s).forEach(c => { const u = c.dataset.u;
-        if (c.checked && !hasU.has(u)) ops.push(sb.from('laid_track_shares').insert({ track_id: t.id, user_id: u }));
+        if (c.checked && !hasU.has(u)) ops.push(sb.from('laid_track_shares').insert({ track_id: t.id, user_id: u, start_only: so }));
         if (!c.checked && hasU.has(u)) ops.push(sb.from('laid_track_shares').delete().eq('track_id', t.id).eq('user_id', u)); });
       $$('[data-g]', s).forEach(c => { const g = c.dataset.g;
-        if (c.checked && !hasG.has(g)) ops.push(sb.from('laid_track_shares').insert({ track_id: t.id, group_id: g }));
+        if (c.checked && !hasG.has(g)) ops.push(sb.from('laid_track_shares').insert({ track_id: t.id, group_id: g, start_only: so }));
         if (!c.checked && hasG.has(g)) ops.push(sb.from('laid_track_shares').delete().eq('track_id', t.id).eq('group_id', g)); });
       const res = await Promise.all(ops); const bad = res.find(r => r.error);
       closeModal(); if (bad) toast(friendlyError(bad.error)); else if (ops.length) toast('Delning uppdaterad');
@@ -252,13 +287,15 @@ async function shareDialog(t, done) {
 
 // ============ gå spåret med hund ============
 export async function viewRun(app, id) {
-  const { data: t } = await sb.from('laid_tracks').select('*').eq('id', id).maybeSingle();
+  let { data: t } = await sb.from('laid_tracks').select('*').eq('id', id).maybeSingle();
+  if (!t) t = await startOnly(id);
   if (!t) { app.innerHTML = '<div class="empty">Spåret hittades inte.</div>'; return; }
   setTitle('Gå spåret', true);
   const dogs = activeDogs(); let dogId = activeDog()?.id || null;
   const run = { id: crypto.randomUUID(), track_id: id, user_id: state.user.id, dog_name: activeDog()?.name || '', started_at: null, path: [], found: [] };
-  const items = (t.markers || []).filter(m => m.type === 'apport');
+  const items = t.start_only ? Array.from({ length: +t.items || 0 }, (_, i) => ({ id: 'n' + (i + 1) })) : (t.markers || []).filter(m => m.type === 'apport');
   app.innerHTML = `
+    ${t.start_only ? '<div class="notice tip small">🙈 Spåret är dolt. Hela spåret visas när du har sparat gången.</div>' : ''}
     <div class="recbar"><span class="recdot off" id="dot"></span><b id="len">Ålder ${ago(t.laid_at)}</b><span id="acc" class="muted"></span></div>
     <div class="mapfull" id="rm"></div>
     ${items.length ? `<div class="chips" id="fnd">${items.map((m, i) => `<button type="button" class="chip" data-f="${m.id}">🧤 ${i + 1}</button>`).join('')}</div>
@@ -270,7 +307,7 @@ export async function viewRun(app, id) {
       <div style="grid-column:1/-1"><label style="margin-top:0">Anteckning</label><input id="rn" data-mic placeholder="t.ex. tappade vid vinkel 2"></div></div>
       <label class="check" id="asPassW" ${dogId ? '' : 'hidden'}><input type="checkbox" id="asPass" checked> Spara även som pass i hundens logg</label></div>
     <div class="btns" id="ctl"><button class="btn" id="st">▶ Starta hundens spår</button></div>`;
-  const map = makeMap($('#rm', app)); drawTrack(map, t);
+  const map = makeMap($('#rm', app)); if (t.start_only) drawStart(map, t); else drawTrack(map, t);
   const line = L.polyline([], { color: '#2f4a3a', weight: 4, dashArray: '6 6' }).addTo(map);
   const me = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#2b6cb0', fillOpacity: 1 });
   let last = null;
