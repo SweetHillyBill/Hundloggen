@@ -42,6 +42,9 @@ async function signAll(files) {
   }
 }
 
+// Signerade adresser till bilder, för bildspel och liknande
+export async function signedUrls(files) { await signAll(files); return files.map(f => urls[f.path]).filter(Boolean); }
+
 export async function bindMedia(root, files, after) {
   await signAll(files);
   $$('[data-mp]', root).forEach(el => { const u = urls[el.dataset.mp]; if (u) el.src = el.tagName === 'VIDEO' ? u + '#t=0.1' : u; });
