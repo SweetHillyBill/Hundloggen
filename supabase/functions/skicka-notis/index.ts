@@ -65,6 +65,10 @@ Deno.serve(async req => {
         const { data: t } = await db.from('laid_tracks').select('title, owner_id').eq('id', r.track_id).maybeSingle();
         const users = r.user_id ? [r.user_id] : await members(r.group_id, t?.owner_id);
         n = await send(users, 'pass', 'Delat spår', `${await name(t?.owner_id)} delade spåret ${t?.title || ''}`, `#/spar/${r.track_id}`); break; }
+      case 'wall_posts': {
+        const { data: par } = await db.from('wall_posts').select('user_id, discipline_id').eq('id', r.parent_id).maybeSingle();
+        if (par && par.user_id !== r.user_id) n = await send([par.user_id], 'meddelanden', 'Svar på klotterväggen', `${await name(r.user_id)}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/vagg/${par.discipline_id}`);
+        break; }
       case 'group_friend_invites':
         n = await send([r.user_id], 'grupper', 'Inbjudan till grupp', `${await name(r.invited_by)} bjuder in dig till ${await groupName(r.group_id)}`, '#/grupper'); break;
       case 'daily': {

@@ -161,7 +161,8 @@ export async function viewFriendProfile(app, id) {
       ${p.bio ? `<div class="sub">${esc(p.bio)}</div>` : ''}</div></div>
       ${a ? `<div class="stats"><div class="stat"><b>${(dogs.data || []).length}</b><span>hundar</span></div><div class="stat"><b>${a.pass30}</b><span>pass senaste 30 dagar</span></div>
         <div class="stat"><b>${a.senast ? fmtDate(a.senast) : '–'}</b><span>senaste pass</span></div></div>` : ''}</div>
-    ${friend ? `<div class="btns"><a class="btn" href="#/vanner/${id}">✉️ Skriv</a></div>` : '<div class="card small muted center">Ni är inte vänner. Bara vänner kan se profilen.</div>'}
+    ${friend ? `<div class="btns"><a class="btn" href="#/vanner/${id}">✉️ Skriv</a></div>` : `<div class="card small muted center">${fr.data?.status === 'vantar' ? 'Vänförfrågan är skickad.' : 'Ni är inte vänner. Bara vänner kan se hundar och meriter.'}</div>
+      ${fr.data ? '' : '<div class="btns"><button class="btn" id="req">＋ Skicka vänförfrågan</button></div>'}`}
     ${friend ? `<h2>Hundar</h2>${(dogs.data || []).length ? `<div class="list">${dogs.data.map(d => `<div class="item">${dogAvatar(d, 52)}<div class="grow"><b>${esc(d.name)}</b>
         <div class="sub">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
         ${d.disciplines?.length ? `<div class="small">${d.disciplines.map(x => `${discIcon(x)}`).join(' ')}</div>` : ''}</div></div>`).join('')}</div>`
@@ -169,6 +170,7 @@ export async function viewFriendProfile(app, id) {
       ${(res.data || []).length ? `<h2>Meriter</h2><div class="list">${res.data.map(r => `<div class="item"><span class="ico">🏆</span><div class="grow"><b class="small">${esc(r.event_name || 'Merit')}</b>
         <div class="sub">${fmtDate(r.date)} · ${esc(dn[r.dog_id] || '')}${r.outcome ? ' · ' + esc(r.outcome) : ''}${r.points != null ? ` · ${r.points}${r.max_points ? '/' + r.max_points : ''} p` : ''}</div></div></div>`).join('')}</div>` : ''}
       <div class="dangerzone"><button class="btn danger small" id="unf">Ta bort vän</button></div>` : ''}`;
+  const rq = $('#req', app); if (rq) rq.onclick = async () => { await requestFriendUser(id); viewFriendProfile(app, id); };
   const u = $('#unf', app); if (u) u.onclick = async () => {
     if (!await confirmBox(`Ta bort ${p.display_name} som vän?`, 'Ta bort')) return;
     await sb.from('friendships').delete().eq('id', fr.data.id); location.hash = '#/vanner';

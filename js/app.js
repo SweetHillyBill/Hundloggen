@@ -9,6 +9,7 @@ import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK } from './filer.js';
+import { viewWalls, viewWall } from './vagg.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -40,6 +41,8 @@ const routes = [
   [/^#\/vanner$/, () => viewFriends(app), 'vanner'],
   [/^#\/grupper\/([\w-]+)$/, (p, m) => viewGroup(app, m[1], p), 'grupper'],
   [/^#\/grupper$/, p => viewGroups(app, p), 'grupper'],
+  [/^#\/vagg\/([\w-]+)$/, (p, m) => viewWall(app, m[1]), 'grupper'],
+  [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
   [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'uppgifter'],
   [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'uppgifter'],
   [/^#\/bibliotek$/, p => viewLibrary(app, p), 'uppgifter'],
@@ -144,6 +147,8 @@ async function viewHome(app) {
       ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<a href="#/spar/ny"><span>👣</span>Lägg ett spår</a>` : ''}
       <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>${esc(d.name)}s nivåer</a>
       <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter och mål</a>
+      <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder på ${esc(d.name)}</a>
+      <a href="#/vagg"><span>📌</span>Klotterväggar</a>
     </div>
     ${(() => { const steps = [
         [!!d.photo_url, '📷 Lägg till en bild på ' + esc(d.name), `#/hundar/${d.id}/andra`],
