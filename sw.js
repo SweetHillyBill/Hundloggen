@@ -1,5 +1,5 @@
 // Nosboken service worker: appens filer fungerar utan nät, data hämtas alltid från servern.
-const CACHE = 'hundloggen-v35';
+const CACHE = 'hundloggen-v36';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/core.js', 'js/pass.js', 'js/dogs.js', 'js/groups.js', 'js/friends.js', 'js/spar.js', 'js/forslag.js', 'js/ovning.js', 'js/guider.js', 'js/karta.js', 'js/integritet.js', 'js/filer.js', 'js/klasser.js', 'js/notiser.js', 'js/chattbild.js', 'js/media.js', 'js/vagg.js', 'js/manual.js', 'js/config.js',
   'manifest.webmanifest', 'icon.svg', 'icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -30,7 +30,7 @@ self.addEventListener('notificationclick', e => {
   e.notification.close();
   const url = e.notification.data?.url || './';
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
-    for (const c of list) if (c.url.includes('/Hundloggen/')) { c.navigate(url); return c.focus(); }
+    for (const c of list) if (c.url.startsWith(self.registration.scope)) { c.navigate(url); return c.focus(); }
     return clients.openWindow(url);
   }));
 });
