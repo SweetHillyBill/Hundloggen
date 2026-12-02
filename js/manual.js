@@ -1,0 +1,93 @@
+import { $$, esc, setTitle } from './core.js';
+
+// Manualen. Uppdateras varje gång appen får en ny funktion. Ändra MANUAL_DATUM samtidigt.
+export const MANUAL_DATUM = '2 december 2026';
+
+const KAP = [
+  ['🚀', 'Kom igång', [
+    ['Lägg till din hund', 'Tryck på <b>Uppgifter</b> längst ner och sedan rutan <b>＋ Ny hund</b>. Skriv namnet och tryck på de grenar ni tränar så de blir gröna med en bock. Tryck <b>Spara</b>.'],
+    ['Sätt hundens nivå', 'När du valt grenar visas övningarna. Tryck på den nivå hunden klarar i dag. Då får hunden rätt svårighet direkt.'],
+    ['Lägg appen på hemskärmen', 'På Android: tryck på de tre prickarna i webbläsaren och välj <b>Lägg till på startskärmen</b>. På iPhone: tryck på dela knappen och välj <b>Lägg till på hemskärmen</b>. Då fungerar appen som en vanlig app, även utan nät.'],
+    ['Större text', 'Tryck på kugghjulet uppe till höger, sedan <b>Textstorlek</b>.'],
+  ]],
+  ['✅', 'Träna och logga pass', [
+    ['Starta ett pass', 'Tryck på den stora knappen <b>＋ Träna (hundens namn) nu</b> på startsidan. Välj gren och tryck på övningarna ni ska träna.'],
+    ['Under passet', 'Tryck <b>✓</b> när hunden lyckas och <b>✗</b> när den missar. <b>↶</b> ångrar. Efter fem försök föreslår appen om nivån ska höjas, stå kvar eller sänkas.'],
+    ['Läs om en övning', 'Tryck på övningens namn (med <b>ⓘ</b>) så kommer en förklaring och alla nivåer.'],
+    ['Spara', 'Tryck <b>Spara passet</b> längst ner. Saknas nät sparas passet automatiskt när nätet kommer tillbaka.'],
+    ['Utkast', 'Lämnar du ett pass innan du sparat finns det kvar som utkast på startsidan. Tryck på det för att fortsätta.'],
+  ]],
+  ['📷', 'Bilder, film och filer', [
+    ['På ett pass', 'Öppna <b>📷 Bilder, film och filer</b> i passet och tryck <b>Lägg till</b>. Du kommer direkt till telefonens bilder. Du kan välja flera på en gång.'],
+    ['På en övning', 'Tryck <b>📷 Bild eller film på övningen</b> under övningen i passet. Då hamnar filmen även på övningens sida, så du ser hur hunden utvecklas.'],
+    ['Hundens bildarkiv', 'Under hunden finns fliken <b>Bilder</b>. Där samlas alla bilder och filmer på hunden, även de från passen. Tryck på en bild för att se den stor eller ta bort den.'],
+    ['Storlek', 'En film får vara högst 50 MB, ungefär en halv minut. Bilder och PDF högst 10 MB. Bilderna görs mindre automatiskt.'],
+    ['Vem ser bilderna?', 'Bara du. Delar du ett pass ser de du delar med även passets bilder.'],
+  ]],
+  ['📅', 'Planera', [
+    ['Planera ett pass', 'Tryck <b>Planera ett pass</b> på startsidan. Välj datum och övningar och spara. Passet syns under Pass, Planerade.'],
+    ['Plats på kartan', 'Öppna datum och plats i passet och tryck <b>📍 Sätt plats på kartan</b>. De du delar med ser var ni ska ses och kan få vägbeskrivning.'],
+    ['Pass åt någon annan', 'När du planerar, tryck <b>🎁 Åt någon annan</b> och välj vän eller grupp. De får passet och lägger in det för sin egen hund på rätt nivå.'],
+  ]],
+  ['👣', 'Spår', [
+    ['Lägg ett spår', 'Tryck <b>Lägg ett spår</b> på startsidan och sedan <b>▶ Starta spårläggning</b>. Gå spåret med telefonen. Tryck på knapparna när du lägger ut apporter, vinklar eller blod. Tryck <b>■ Avsluta spåret</b> vid slutet.'],
+    ['Gå spåret med hunden', 'Öppna spåret och tryck <b>🐕 Gå spåret med hund</b>. Hundens väg ritas ut bredvid din.'],
+    ['Koppla till passet', 'I passet trycker du <b>👣 Hämta lagt spår</b>, så hamnar längd, ålder och karta i passet.'],
+    ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
+  ]],
+  ['🏆', 'Meriter och mål', [
+    ['Lägg in ett resultat', 'Gå till hunden, fliken <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Fyll i tävlingen och poängen för varje moment.'],
+    ['Skanna protokollet', 'Tryck <b>📷 Skanna protokoll</b> och fota domarprotokollet. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
+    ['Mål', 'Under fliken <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
+    ['Förslag på träning', 'På startsidan visas förslag utifrån resultat, svaga moment och tidigare pass.'],
+  ]],
+  ['📄', 'Papper', [
+    ['Spara intyg', 'Under <b>Uppgifter</b> finns <b>Papper och filer</b>. Fota vaccinationsintyg, registreringsbevis, försäkring och medlemskort.'],
+    ['Påminnelse', 'Fyll i <b>Gäller till</b>, så får du en påminnelse innan pappret går ut.'],
+  ]],
+  ['🤝', 'Vänner', [
+    ['Lägg till en vän', 'Tryck <b>Vänner</b>, sedan <b>＋ Lägg till vän</b> och skriv din väns vänkod. Din egen kod finns under <b>Min vänkod</b>.'],
+    ['Skriv till en vän', 'Tryck <b>✉️ Skriv</b>. Med <b>📷</b> skickar du en bild direkt från telefonens bilder.'],
+    ['Se en väns hundar', 'Tryck på vännen så ser du profilen, hundarna och meriterna.'],
+    ['Dölj det du vill', 'Under <b>Uppgifter</b>, tryck på ditt namn. Där väljer du om vänner får se dina hundar, meriter och träning.'],
+  ]],
+  ['👥', 'Grupper', [
+    ['Skapa en grupp', 'Tryck <b>Grupper</b> och <b>＋ Ny grupp</b>. Dela gruppkoden med de som ska vara med.'],
+    ['Bjud in vänner', 'Öppna gruppen, fliken <b>Medlemmar</b>, och tryck <b>＋ Bjud in vänner till gruppen</b>.'],
+    ['Träffar', 'Under <b>Träffar</b> lägger du in tid och plats. Medlemmarna svarar om de kommer.'],
+    ['Bli vän med en medlem', 'Tryck <b>＋ Vän</b> bredvid medlemmen.'],
+  ]],
+  ['📌', 'Klotterväggar', [
+    ['Vad är det?', 'En öppen vägg för varje gren. Alla som använder Hundloggen kan läsa och skriva, även om ni inte är vänner.'],
+    ['Skriv', 'Tryck <b>Klotterväggar</b> på startsidan eller under Grupper. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
+    ['Svara', 'Skriv i rutan <b>Svara</b> under ett inlägg. Den som skrev får en notis.'],
+    ['Anmäl', 'Tryck <b>⚑</b> om något är otrevligt eller fel. Inlägg som flera anmäler döljs.'],
+    ['Bli vänner', 'Tryck på någons namn för att se profilen och skicka en vänförfrågan.'],
+  ]],
+  ['🎤', 'Prata in text', [
+    ['Så gör du', 'Tryck på mikrofonen i en textruta och prata. Texten skrivs in åt dig. Första gången frågar appen om lov.'],
+  ]],
+  ['🔔', 'Notiser', [
+    ['Slå på notiser', 'Tryck på kugghjulet och sedan <b>🔔 Slå på notiser</b>. Välj vilka notiser du vill ha.'],
+    ['iPhone', 'På iPhone fungerar notiser bara när appen ligger på hemskärmen.'],
+  ]],
+  ['🔒', 'Konto och integritet', [
+    ['Bjuda in någon', 'Appen är bara för inbjudna. Be den som administrerar appen om en inbjudningskod.'],
+    ['Hämta dina uppgifter', 'Kugghjulet och sedan <b>Ladda ner mina uppgifter</b>.'],
+    ['Radera kontot', 'Kugghjulet och sedan <b>Radera mitt konto</b>. Allt tas bort: hundar, pass, bilder, filmer och meddelanden.'],
+    ['Integritetspolicy', 'Finns under kugghjulet. Frågor skickas till calle@landsbergs.se.'],
+  ]],
+];
+
+export function viewManual(app) {
+  setTitle('Hjälp och manual', true);
+  app.innerHTML = `<div class="card small">Tryck på en rubrik för att läsa. <span class="muted">Uppdaterad ${MANUAL_DATUM}.</span></div>
+    <input id="ms" type="search" placeholder="🔍 Sök i manualen" style="margin-bottom:10px">
+    <div id="mk">${KAP.map(([ic, rub, delar]) => `<details class="box manual"><summary><span>${ic} ${esc(rub)}</span></summary>
+      ${delar.map(([t, txt]) => `<div class="mstep" data-txt="${esc((rub + ' ' + t + ' ' + txt.replace(/<[^>]+>/g, '')).toLowerCase())}"><b>${esc(t)}</b><p>${txt}</p></div>`).join('')}</details>`).join('')}</div>
+    <div class="card small muted center">Hittar du inte svaret? Skriv till calle@landsbergs.se</div>`;
+  $$('#ms', app)[0].oninput = e => { const q = e.target.value.trim().toLowerCase();
+    $$('details.manual', app).forEach(d => { let any = false;
+      $$('.mstep', d).forEach(s => { const hit = !q || s.dataset.txt.includes(q); s.hidden = !hit; any ||= hit; });
+      d.hidden = !any; d.open = !!q && any; }); };
+}

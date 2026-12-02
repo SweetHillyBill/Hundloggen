@@ -24,7 +24,7 @@ export async function viewWall(app, disc) {
   setTitle(`${discIcon(disc)} ${discName(disc)}`, true);
   app.innerHTML = `<div class="notice tip small">${RULES}</div>
     <form id="wf" class="card"><textarea id="wt" data-mic maxlength="2000" placeholder="Skriv något till alla som tränar ${esc(discName(disc).toLowerCase())}"></textarea>
-      <div class="btns" style="margin-bottom:0"><button type="button" class="btn secondary" id="wimg" style="flex:0 0 auto">📷</button><button class="btn" id="wsend">Skicka</button></div></form>
+      <div class="btns" style="margin-bottom:0"><button type="button" class="btn secondary" id="wimg" style="flex:0 0 72px">📷</button><button class="btn" id="wsend">Skicka</button></div></form>
     <div id="wl"><p class="muted small">Hämtar…</p></div>`;
   addMics(app);
   const load = () => drawPosts($('#wl', app), disc);

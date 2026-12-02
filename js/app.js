@@ -10,6 +10,7 @@ import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK } from './filer.js';
 import { viewWalls, viewWall } from './vagg.js';
+import { viewManual } from './manual.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -43,6 +44,7 @@ const routes = [
   [/^#\/grupper$/, p => viewGroups(app, p), 'grupper'],
   [/^#\/vagg\/([\w-]+)$/, (p, m) => viewWall(app, m[1]), 'grupper'],
   [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
+  [/^#\/hjalp$/, () => viewManual(app), 'installningar'],
   [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'uppgifter'],
   [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'uppgifter'],
   [/^#\/bibliotek$/, p => viewLibrary(app, p), 'uppgifter'],
@@ -182,7 +184,8 @@ async function viewHome(app) {
     }).join('')}</div>` : ''}
     <h2>Senaste passen med ${esc(d.name)}</h2>
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
-      : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}`;
+      : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}
+    <a class="btn secondary block" href="#/hjalp" style="margin-top:14px">❓ Hjälp och manual</a>`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
   if (!cacheGet('pushAsked')) pushState().then(st => { const el = $('#pushask', app); if (!el || st !== 'av') return;
     el.innerHTML = `<div class="card"><b>🔔 Vill du få notiser?</b><div class="small" style="margin:4px 0 10px">Till exempel när någon skriver till dig eller när det finns en ny träff.</div>
@@ -251,7 +254,8 @@ function profileDialog(done) {
 async function viewSettings(app) {
   setTitle('Inställningar', true);
   app.innerHTML = `
-    <h2 style="margin-top:4px">Konto</h2>
+    <a class="btn block" href="#/hjalp" style="margin:4px 0 6px">❓ Hjälp och manual</a>
+    <h2>Konto</h2>
     <div class="list">
       <div class="item"><span class="ico">✉️</span><div class="grow"><b>Inloggad</b><div class="sub">${esc(state.user.email)}</div></div></div>
       <div class="item link" id="pw"><span class="ico">🔑</span><div class="grow"><b>Byt lösenord</b></div><span class="chev">›</span></div>
@@ -322,11 +326,14 @@ async function exportMyData() {
 }
 
 async function loadInvites(el) {
-  const { data } = await sb.from('invites').select('*').order('created_at', { ascending: false }).limit(30);
+  const { data: all } = await sb.rpc('invite_overview');
+  const data = (all || []).slice(0, 50);
   const base = location.origin + location.pathname;
-  el.innerHTML = `${data?.length ? `<div class="list">${data.map(i => `<div class="item"><div class="grow"><span class="code">${i.code}</span>
-      <div class="sub">${i.note ? esc(i.note.replace(/^admin:/, 'Admin: ')) + ' · ' : ''}${i.max_uses > 1 ? `${i.uses} av ${i.max_uses} använda` : i.uses ? 'Använd ' + fmtDate(i.used_at) : 'Ej använd'}</div></div>
-      ${i.uses >= i.max_uses ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>`).join('')}</div>` : ''}
+  const who = u => `<div class="item link small" style="padding:8px 10px" data-prof="${u.id}"><div class="grow"><b>${esc(u.name || 'Okänd')}</b><div class="sub">${esc(u.email || '')} · ${fmtDate(u.at)}</div></div><span class="chev">›</span></div>`;
+  el.innerHTML = `${data.length ? `<div class="list">${data.map(i => `<div class="item" style="display:block"><div class="row"><div class="grow"><span class="code">${i.code}</span>
+      <div class="sub">${i.note ? esc(i.note.replace(/^admin:/, 'Admin: ')) + ' · ' : ''}${i.uses} av ${i.max_uses} använda</div></div>
+      ${i.uses >= i.max_uses ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>
+      ${i.users.length ? `<details style="margin-top:6px"><summary class="small">👤 ${i.users.length === 1 ? 'Vem har använt den' : `Vilka ${i.users.length} har använt den`}</summary><div class="list" style="margin-top:6px">${i.users.map(who).join('')}</div></details>` : ''}</div>`).join('')}</div>` : ''}
     <form id="nf" class="card"><label style="margin-top:0">Ny inbjudan</label>
       <div class="grid2"><input name="note" placeholder="Namn eller klubb (valfritt)"><input name="max" type="number" inputmode="numeric" min="1" max="1000" value="1" placeholder="Antal personer"></div>
       <div class="small muted" style="margin:6px 0">Antal personer som kan skapa konto med samma kod. Till exempel 30 för en hel kurs.</div>
@@ -334,6 +341,7 @@ async function loadInvites(el) {
   $('#nf', el).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
     const { error } = await sb.rpc('create_app_invite', { p_note: f.get('note') || null, p_max: +f.get('max') || 1 });
     if (error) return toast(friendlyError(error)); loadInvites(el); };
+  $$('[data-prof]', el).forEach(r => r.onclick = () => { location.hash = `#/profil/${r.dataset.prof}`; });
   $$('[data-copy]', el).forEach(b => b.onclick = async () => {
     const text = `Du är inbjuden till Hundloggen: ${b.dataset.copy}`;
     try { if (navigator.share) await navigator.share({ title: 'Hundloggen', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}

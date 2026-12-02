@@ -370,3 +370,6 @@ main { padding-bottom: calc(96px + var(--safe-b)); }
 .whid { opacity: .5; }
 .wreply { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin-top: 10px; }
 .wreply input { margin: 0; min-width: 0; }
+.manual summary span { font-size: 18px; font-weight: 600; }
+.mstep { padding: 10px 2px; border-top: 1px solid var(--soft); }
+.mstep p { margin: 4px 0 0; line-height: 1.5; }
