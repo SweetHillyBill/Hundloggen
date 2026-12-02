@@ -4,7 +4,7 @@ import webpush from 'npm:web-push@3.6.7';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 let cfg: { priv: string; pub: string; hook: string } | null = null;
-const URL0 = 'https://sweethillybill.github.io/Hundloggen/';
+const URL0 = 'https://nosboken.se/';
 const cut = (t: string, n = 120) => (t || '').length > n ? t.slice(0, n - 1) + '…' : (t || '');
 
 async function name(id: string) { const { data } = await db.from('profiles').select('display_name').eq('id', id).maybeSingle(); return data?.display_name || 'Någon'; }
