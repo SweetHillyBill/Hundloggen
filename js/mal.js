@@ -41,7 +41,7 @@ function planHtml(g, p, dog) {
   const left = p.list.filter(x => x.cur < x.tgt), ok = p.list.length - left.length;
   const wk = weeks(g, left.reduce((a, x) => a + x.tgt - x.cur, 0));
   return `${left.length ? `<div class="list">${left.map(x => { const nx = x.b.levels.find(l => l.nr === x.cur + 1);
-      return `<div class="item"><div class="grow"><b>${esc(x.b.name)}</b><div class="sub">Nivå ${x.cur} av ${x.tgt}. Nästa: ${esc(nx?.text || '')}</div></div>
+      return `<div class="item"><div class="grow"><b>${esc(x.b.name)}</b><div class="sub">${x.cur ? `Nu nivå ${x.cur}, mål ${x.tgt}` : `Inte börjat, mål nivå ${x.tgt}`}. Nästa: ${esc(nx?.text || '')}</div></div>
         <a class="pickpill" href="${train(x.b, x.cur)}">Träna</a></div>`; }).join('')}</div>` : ''}
     ${ok ? `<div class="small muted" style="margin-top:6px">✓ ${ok} ${ok === 1 ? 'övning är klar' : 'övningar är klara'}.</div>` : ''}
     ${wk ? `<div class="small" style="margin-top:6px">${(() => { const n = left.reduce((a, x) => a + x.tgt - x.cur, 0), wpS = wk.per;
