@@ -500,8 +500,12 @@ function picker() {
     <div class="thow">${ed.exercises.length ? 'Tryck på en övning, eller tryck Klar.' : 'Välj gren och tryck sedan på en övning. Du kan lägga till fler efteråt.'}</div>
     ${!mine.length && !ed.showAll && dog ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
       <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
-    ${chipsDiscs.length ? `<div class="chips">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}
-      ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler…</button>' : ''}</div>` : ''}
+    ${chipsDiscs.length ? (ed.showAll && chipsDiscs.length > 6
+      // Många grenar: grupperade per kategori och radbrutna, inget sidledsscroll
+      ? Object.entries(CATS).map(([c, n]) => { const ids = chipsDiscs.filter(id => state.disciplines.find(d => d.id === id)?.category === c); return ids.length
+          ? `<div class="catlabel">${esc(n)}</div><div class="chips wrap">${ids.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}</div>` : ''; }).join('')
+      : `<div class="chips wrap">${chipsDiscs.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}
+      ${mine.length && !ed.showAll ? '<button type="button" class="chip" id="showAll">Fler grenar…</button>' : ''}</div>`) : ''}
     ${disc ? `<div class="list">${list.map(b => {
       const lv = ed.progressMap[b.id] || 1, cur = b.levels.find(l => l.nr === lv);
       return `<div class="item link ${inPass.has(b.id) ? 'added' : ''}" data-add="${b.id}"><button type="button" class="info" data-info="${b.id}" aria-label="Läs om övningen">?</button><div class="grow"><b>${esc(b.name)}</b>
