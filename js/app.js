@@ -102,7 +102,9 @@ async function viewHome(app) {
     app.innerHTML = `<div class="greet">${greet}</div>
       <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Nosboken</div>
         <div class="meta">Allt utgår från din hund. Lägg till den, välj vilka grenar ni tränar och ladda upp en bild.</div></div></div>
-      <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till din hund</a></div>`;
+      <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till din hund</a></div>
+      <div class="grid2" style="margin-top:14px"><a class="btn secondary" href="#/vagg">📌 Klotterplanket</a><a class="btn secondary" href="#/hjalp">❓ Hjälp</a></div>
+      <a class="btn secondary block" style="margin-top:8px" href="#/aterkoppling">💬 Fel och förslag</a>`;
     refreshDots(); return;
   }
   const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
