@@ -1,4 +1,4 @@
-import { sb, state, $, $$, esc, nl2br, toast, setTitle, friendlyError, confirmBox, openModal, closeModal, discIcon, personAvatar, addMics, activeDogs } from './core.js';
+import { sb, state, $, $$, esc, nl2br, toast, setTitle, friendlyError, confirmBox, openModal, closeModal, discIcon, personAvatar, addMics, activeDogs, CATS } from './core.js';
 import { pickImage, uploadChatImage, fillImages, imgHtml } from './chattbild.js';
 
 // Klotterväggar: en öppen vägg per gren där alla användare kan skriva.
@@ -14,10 +14,13 @@ export async function viewWalls(app) {
   const cnt = {}; for (const p of data || []) cnt[p.discipline_id] = (cnt[p.discipline_id] || 0) + 1;
   const row = d => `<a class="item link" href="#/vagg/${d.id}"><span class="ico">${discIcon(d.id)}</span><div class="grow"><b>${esc(discName(d.id))}</b>
     <div class="sub">${cnt[d.id] ? `${cnt[d.id]} nya inlägg i veckan` : 'Inga nya inlägg i veckan'}</div></div><span class="chev">›</span></a>`;
-  const others = state.disciplines.filter(d => !mine.includes(d.id));
-  app.innerHTML = `<div class="card small muted">Här kan alla som använder Nosboken prata om sin gren. Fråga, tipsa och pepp varandra.</div>
-    ${mine.length ? `<h2>Dina grenar</h2><div class="list">${state.disciplines.filter(d => mine.includes(d.id)).map(row).join('')}</div>` : ''}
-    <h2>${mine.length ? 'Övriga grenar' : 'Alla grenar'}</h2><div class="list">${others.map(row).join('')}</div>`;
+  const catBox = ([c, n]) => { const ds = state.disciplines.filter(d => d.category === c); if (!ds.length) return '';
+    const nya = ds.reduce((a, d) => a + (cnt[d.id] || 0), 0);
+    return `<details class="box fold"><summary><span>${esc(n)} <small class="muted">${ds.length} grenar${nya ? ` · ${nya} nya inlägg i veckan` : ''}</small></span></summary>
+      <div class="list" style="margin-top:6px">${ds.map(row).join('')}</div></details>`; };
+  app.innerHTML = `<div class="card small muted">Här kan alla som använder Nosboken prata om sin gren. Fråga, tipsa och pepp varandra. Tryck på en kategori för att se grenarna.</div>
+    ${mine.length ? `<h2>Dina grenar</h2><div class="list">${state.disciplines.filter(d => mine.includes(d.id)).map(row).join('')}</div><h2>Alla kategorier</h2>` : ''}
+    ${Object.entries(CATS).map(catBox).join('')}`;
 }
 
 export async function viewWall(app, disc) {

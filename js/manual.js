@@ -61,7 +61,7 @@ const KAP = [
   ]],
   ['📌', 'Klotterväggar', [
     ['Vad är det?', 'En öppen vägg för varje gren. Alla som använder Nosboken kan läsa och skriva, även om ni inte är vänner.'],
-    ['Skriv', 'Tryck <b>Klotterväggar</b> på startsidan eller under Grupper. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
+    ['Skriv', 'Tryck <b>Klotterväggar</b> på startsidan eller under Grupper. Dina egna grenar ligger överst. Övriga grenar hittar du under sin kategori, till exempel Sport, Bruks och IGP eller Jakt. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
     ['Svara', 'Skriv i rutan <b>Svara</b> under ett inlägg. Den som skrev får en notis.'],
     ['Anmäl', 'Tryck <b>⚑</b> om något är otrevligt eller fel. Inlägg som flera anmäler döljs.'],
     ['Bli vänner', 'Tryck på någons namn för att se profilen och skicka en vänförfrågan.'],
