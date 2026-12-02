@@ -24,7 +24,8 @@ export async function checkRosettes() {
   try {
     const ids = state.dogs.map(d => d.id);
     const { data } = await sb.from('dog_rosettes').select('*').in('dog_id', ids).eq('seen', false).order('earned_at').limit(20);
-    if (!data?.length || !$('#modal').hidden) return;
+    // Vänta om man håller på att skriva i ett fönster, annars firar vi direkt
+    if (!data?.length || (!$('#modal').hidden && $('#sheet input:focus, #sheet textarea:focus'))) return;
     const r = data[data.length - 1], d = state.dogs.find(x => x.id === r.dog_id), b = state.behaviors.find(x => x.id === r.behavior_id);
     const lv = b?.levels?.find(l => l.nr === r.level);
     const more = data.length - 1;
