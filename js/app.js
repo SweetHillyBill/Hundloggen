@@ -9,6 +9,7 @@ import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK } from './filer.js';
+import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
 
@@ -159,6 +160,7 @@ async function viewHome(app) {
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
         <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
+    <div id="pushask"></div>
     <div id="forslag"></div>
     ${progRows ? `<h2>${esc(d.name)} tränar på</h2><div class="list">${progRows}</div>` : ''}
     ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
@@ -177,6 +179,11 @@ async function viewHome(app) {
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
       : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
+  if (!cacheGet('pushAsked')) pushState().then(st => { const el = $('#pushask', app); if (!el || st !== 'av') return;
+    el.innerHTML = `<div class="card"><b>🔔 Vill du få notiser?</b><div class="small" style="margin:4px 0 10px">Till exempel när någon skriver till dig eller när det finns en ny träff.</div>
+      <div class="btns" style="margin:0"><button class="btn" id="pa1">Ja, slå på</button><button class="btn secondary" id="pa2">Inte nu</button></div></div>`;
+    $('#pa1', el).onclick = async () => { cacheSet('pushAsked', 1); await enablePush(); el.innerHTML = ''; };
+    $('#pa2', el).onclick = () => { cacheSet('pushAsked', 1); el.innerHTML = ''; }; });
   if (d.disciplines?.length) buildSuggestions(d).then(sg => { const el = $('#forslag', app); if (el) { el.innerHTML = suggestionsHtml(d, sg); $$('[data-ov]', el).forEach(r => r.onclick = () => openGuide(r.dataset.ov)); } }).catch(e => console.warn(e));
   $$('.list [data-id]', app).forEach(c => c.onclick = () => openSession(c));
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
@@ -252,6 +259,7 @@ async function viewSettings(app) {
       ${cacheGet('micOK') ? '<div class="item link" id="micOff"><span class="ico">🎤</span><div class="grow"><b>Stäng av röstinmatning</b><div class="sub">Återkalla samtycket</div></div><span class="chev">›</span></div>' : ''}
       <div class="item link" id="delAcc"><span class="ico">🗑️</span><div class="grow"><b style="color:var(--bad)">Radera mitt konto</b><div class="sub">Tar bort konto, hundar, pass och spår för gott</div></div><span class="chev">›</span></div>
     </div>
+    <h2>Notiser</h2><div id="nsec"><p class="muted small">Hämtar…</p></div>
     <h2>Textstorlek</h2>
     <div class="tabs" id="ts">${[['1', 'Normal'], ['1.12', 'Stor'], ['1.25', 'Extra stor']].map(([v, n]) => `<button data-z="${v}" class="${(cacheGet('zoom') || '1') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <h2>Prata in text</h2>
@@ -268,6 +276,7 @@ async function viewSettings(app) {
   $('#out', app).onclick = async () => { await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload(); };
   $('#pw', app).onclick = () => newPasswordDialog();
   $('#exp', app).onclick = exportMyData;
+  notifySection($('#nsec', app), () => viewSettings(app));
   $$('#ts [data-z]', app).forEach(b => b.onclick = () => { cacheSet('zoom', b.dataset.z); applyZoom(); viewSettings(app); });
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
   const mo = $('#micOff', app); if (mo) mo.onclick = () => { cacheDel('micOK'); toast('Röstinmatning avstängd'); viewSettings(app); };
