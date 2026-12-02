@@ -1,4 +1,4 @@
-import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, loadBase, cacheGet, cacheDel, dogName, activeDogs, dogAvatar, discIcon,
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, loadBase, cacheGet, cacheSet, cacheDel, dogName, activeDogs, dogAvatar, discIcon,
   age, activeDog, setActiveDog, personAvatar, uploadMyPhoto, watchMics, canDictate } from './core.js';
 import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate, getDrafts } from './pass.js';
 import { viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
@@ -11,6 +11,10 @@ import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK } from './filer.js';
 
 const app = $('#app');
+
+// ============ textstorlek ============
+export function applyZoom() { document.documentElement.style.zoom = cacheGet('zoom') || '1'; }
+applyZoom();
 
 // ============ router ============
 const routes = [
@@ -133,8 +137,20 @@ async function viewHome(app) {
           <div class="stat"><b>${wk.reduce((a, s) => a + (s.duration_min || 0), 0)}</b><span>minuter</span></div>
           <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
-    <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
-    ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
+    <a class="btn bigaction" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)} nu</a>
+    <div class="quick">
+      <a href="#/pass/ny?status=planerad&hund=${d.id}"><span>📅</span>Planera ett pass</a>
+      ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<a href="#/spar/ny"><span>👣</span>Lägg ett spår</a>` : ''}
+      <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>${esc(d.name)}s nivåer</a>
+      <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter och mål</a>
+    </div>
+    ${(() => { const steps = [
+        [!!d.photo_url, '📷 Lägg till en bild på ' + esc(d.name), `#/hundar/${d.id}/andra`],
+        [!!d.disciplines?.length, '🐾 Välj vilka grenar ni tränar', `#/hundar/${d.id}/andra`],
+        [!!progRows || !!prog.data?.length, '📈 Välj nivå på övningarna', `#/hundar/${d.id}/andra`],
+        [!!recent.data?.length, '✅ Logga ert första pass', `#/pass/ny?hund=${d.id}`]];
+      return steps.every(x => x[0]) ? '' : `<h2>Kom igång, steg för steg</h2><div class="list startguide">${steps.map(([done, t, go], i) => `<div class="item link ${done ? 'done' : ''}" data-go="${go}">
+        <span class="ico">${done ? '✔️' : (i + 1) + '.'}</span><div class="grow"><b>${t}</b></div>${done ? '' : '<span class="chev">›</span>'}</div>`).join('')}</div>`; })()}
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
       <div class="sub">${new Date(f.expires_on) < new Date() ? 'Gick ut' : 'Går ut'} ${fmtDate(f.expires_on)}</div></div><span class="pill orange">Förnya</span></div>`).join('')}</div>` : ''}
@@ -143,7 +159,6 @@ async function viewHome(app) {
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
         <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
-    ${!d.disciplines?.length ? `<div class="card center small">Välj vilka grenar ${esc(d.name)} tränar, så visar appen rätt övningar.<div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${d.id}/andra">Välj grenar</a></div></div>` : ''}
     <div id="forslag"></div>
     ${progRows ? `<h2>${esc(d.name)} tränar på</h2><div class="list">${progRows}</div>` : ''}
     ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
@@ -237,6 +252,8 @@ async function viewSettings(app) {
       ${cacheGet('micOK') ? '<div class="item link" id="micOff"><span class="ico">🎤</span><div class="grow"><b>Stäng av röstinmatning</b><div class="sub">Återkalla samtycket</div></div><span class="chev">›</span></div>' : ''}
       <div class="item link" id="delAcc"><span class="ico">🗑️</span><div class="grow"><b style="color:var(--bad)">Radera mitt konto</b><div class="sub">Tar bort konto, hundar, pass och spår för gott</div></div><span class="chev">›</span></div>
     </div>
+    <h2>Textstorlek</h2>
+    <div class="tabs" id="ts">${[['1', 'Normal'], ['1.12', 'Stor'], ['1.25', 'Extra stor']].map(([v, n]) => `<button data-z="${v}" class="${(cacheGet('zoom') || '1') === v ? 'on' : ''}">${n}</button>`).join('')}</div>
     <h2>Prata in text</h2>
     <div class="card small">${canDictate
       ? 'Tryck 🎤 i ett textfält och prata. Texten skrivs ut medan du pratar. Tryck igen för att sluta. Taligenkänningen görs av telefonens webbläsare.'
@@ -251,6 +268,7 @@ async function viewSettings(app) {
   $('#out', app).onclick = async () => { await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload(); };
   $('#pw', app).onclick = () => newPasswordDialog();
   $('#exp', app).onclick = exportMyData;
+  $$('#ts [data-z]', app).forEach(b => b.onclick = () => { cacheSet('zoom', b.dataset.z); applyZoom(); viewSettings(app); });
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
   const mo = $('#micOff', app); if (mo) mo.onclick = () => { cacheDel('micOK'); toast('Röstinmatning avstängd'); viewSettings(app); };
   $('#delAcc', app).onclick = async () => {

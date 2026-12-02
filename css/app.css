@@ -281,3 +281,69 @@ input[type=date], input[type=datetime-local] { display: block; min-height: 40px;
 .lvchips { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
 .lvchips button { min-width: 30px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 13px; cursor: pointer; padding: 0 6px; }
 .lvchips button.on { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* ===================== Tydligt och lättläst (äldre användare) ===================== */
+:root { --muted: #565b54; --line: #d9d4c8; --gap: 12px; }
+html, body { font-size: 17px; line-height: 1.45; }
+h2 { font-size: 14px; color: #3f443e; margin: 22px 2px 8px; letter-spacing: .04em; }
+h3 { font-size: 17px; }
+.card h2, .sheet h2 { font-size: 20px; }
+.small { font-size: 15px; }
+.item { min-height: 60px; padding: 12px 14px; gap: 14px; }
+.item b { font-size: 17px; }
+.item .sub { font-size: 15px; }
+.item .chev { font-size: 26px; color: #8c877b; }
+.ico { font-size: 22px; }
+.pill { font-size: 14px; padding: 2px 10px; }
+.btn { height: 52px; font-size: 17px; border-radius: 12px; padding: 0 16px; }
+.btn.small { height: 44px; font-size: 16px; padding: 0 14px; border-radius: 10px; }
+.btn.ghost { height: 44px; font-size: 16px; min-width: 44px; }
+.btn.secondary { border: 1px solid #d6d0c2; }
+.linkbtn { font-size: 16px; padding: 10px 0; }
+label { font-size: 15px; color: #3f443e; margin: 14px 0 6px; }
+input, select, textarea { height: 50px; font-size: 17px; border-radius: 12px; border-color: #cfc9bb; }
+textarea { min-height: 96px; }
+input[type=checkbox] { width: 24px; height: 24px; }
+.check { font-size: 17px; min-height: 44px; }
+.tabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); padding: 4px; }
+.tabs button { height: 44px; font-size: 15px; color: #3f443e; }
+.chip { min-height: 42px; font-size: 16px; padding: 0 14px; }
+.scale button { height: 46px; font-size: 17px; }
+.tabbar a { font-size: 13px; padding: 8px 0 7px; }
+.tabbar a span { font-size: 24px; filter: none; opacity: .55; }
+.tabbar a.active span { opacity: 1; }
+.tabbar a.active { color: var(--green); }
+main { padding-bottom: calc(96px + var(--safe-b)); }
+.topbar h1 { font-size: 20px; }
+.iconbtn { font-size: 32px; width: 44px; height: 48px; }
+.gear { font-size: 26px; width: 48px; }
+.tile .nm { font-size: 14px; }
+.tile { min-height: 86px; }
+.dogtile b { font-size: 16px; }
+.dogtile span { font-size: 14px; }
+.stat b { font-size: 22px; }
+.stat span { font-size: 13px; }
+.notice { font-size: 16px; padding: 12px 14px; }
+.toast { font-size: 17px; }
+.bigbtns button { min-height: 72px; font-size: 30px; }
+.decision button { min-height: 46px; font-size: 16px; }
+.lvchips button { min-width: 44px; height: 44px; font-size: 16px; }
+.mkgrid button { font-size: 13px; padding: 10px 2px 8px; }
+.mkgrid button span { font-size: 26px; }
+.msg { font-size: 17px; }
+.chatbar input { height: 50px; }
+.doghero .name { font-size: 30px; }
+.doghero .meta { font-size: 15px; }
+.greet { font-size: 16px; }
+.empty, .card.center { font-size: 16px; }
+.steps li { font-size: 16px; }
+.policy { font-size: 16px; }
+:focus-visible { outline: 3px solid #2b6cb0; outline-offset: 2px; }
+/* stor primärknapp på framsidan */
+.bigaction { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 64px; font-size: 20px; border-radius: 16px; margin: 0 0 var(--gap); }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 var(--gap); }
+.quick a, .quick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 84px; background: #fff; border: 1px solid var(--line);
+  border-radius: 16px; font: inherit; font-size: 16px; font-weight: 650; color: var(--ink); cursor: pointer; text-align: center; padding: 8px; }
+.quick span { font-size: 28px; }
+.startguide .item b { font-size: 17px; }
+.startguide .done b { text-decoration: line-through; color: var(--muted); }

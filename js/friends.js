@@ -46,7 +46,7 @@ export async function viewFriends(app) {
     ${friends.length ? `<div class="list">${friends.map(f => { const l = last[f.other.id];
       return `<div class="item link" data-u="${f.other.id}">${personAvatar(f.other, 44)}<div class="grow"><b>${esc(f.other.display_name)}</b>
         <div class="sub">${l ? (l.sender === state.user.id ? 'Du: ' : '') + esc(l.body.slice(0, 60)) : 'Skriv ett meddelande'}</div></div>
-        ${un.per[f.other.id] ? `<span class="badge-n">${un.per[f.other.id]}</span>` : ''}<button class="btn ghost small" data-dm="${f.other.id}" aria-label="Meddelande">✉️</button></div>`; }).join('')}</div>`
+        ${un.per[f.other.id] ? `<span class="badge-n">${un.per[f.other.id]}</span>` : ''}<button class="btn secondary small" data-dm="${f.other.id}">✉️ Skriv</button></div>`; }).join('')}</div>`
       : '<div class="card center small muted">Inga vänner ännu. Dela din vänkod, skriv in någon annans eller lägg till från en grupp.</div>'}
     ${outgoing.length ? `<h2>Väntar på svar</h2><div class="list">${outgoing.map(f => `<div class="item">${personAvatar(f.other, 36)}<div class="grow"><b>${esc(f.other.display_name)}</b></div>
       <button class="btn ghost small" data-no="${f.id}">Ångra</button></div>`).join('')}</div>` : ''}`;
