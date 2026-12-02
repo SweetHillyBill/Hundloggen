@@ -10,7 +10,7 @@ const KAP = [
     ['＋ knappen', 'Den gröna <b>＋</b> knappen mitt i nedre menyn samlar allt du kan lägga till: logga eller planera pass, lägga spår, bild eller film på hunden, papper och inlägg på Klotterplanket.'],
     ['Hundens sida', 'Hundens sida har fyra flikar. <b>Utveckling</b> rymmer Nivåer, Meriter och Mål. <b>Arkiv</b> rymmer Bilder och film samt Papper. Sedan <b>Hälsa</b> och <b>Info</b>.'],
     ['Sätt hundens nivå', 'Varje övning tränas i steg, från lätt (steg 1) till svårt. Under <b>Var är hunden i dag?</b> trycker du på en gren och sedan <b>Ändra</b> vid övningen. Då ser du alla steg i klartext. Tryck på det steg hunden klarar säkert i dag.'],
-    ['Lägg appen på hemskärmen', 'På Android: tryck på de tre prickarna i webbläsaren och välj <b>Lägg till på startskärmen</b>. På iPhone: tryck på dela knappen och välj <b>Lägg till på hemskärmen</b>. Då fungerar appen som en vanlig app, även utan nät.'],
+    ['Installera som app', 'Nosboken laddas inte ner från en appbutik. Du lägger den på hemskärmen från webbläsaren. <b>Android:</b> öppna nosboken.se i Chrome, tryck på de tre prickarna och välj <b>Installera app</b> eller <b>Lägg till på startskärmen</b>. <b>iPhone:</b> öppna nosboken.se i Safari, tryck på dela knappen och välj <b>Lägg till på hemskärmen</b>. Steg för steg finns under kugghjulet, <a href="#/installera">📲 Installera som app</a>.'],
     ['Större text', 'Tryck på kugghjulet uppe till höger, sedan <b>Textstorlek</b>.'],
   ]],
   ['✅', 'Träna och logga pass', [

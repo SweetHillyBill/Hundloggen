@@ -13,6 +13,7 @@ import { pickMedia, uploadMany } from './media.js';
 import { viewWalls, viewWall } from './vagg.js';
 import { viewManual } from './manual.js';
 import { viewFeedback } from './feedback.js';
+import { viewInstall, installCard, bindInstallCard } from './install.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -48,6 +49,7 @@ const routes = [
   [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
   [/^#\/hjalp$/, () => viewManual(app), 'installningar'],
   [/^#\/aterkoppling$/, () => viewFeedback(app), 'installningar'],
+  [/^#\/installera$/, () => viewInstall(app), 'installningar'],
   [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'uppgifter'],
   [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'uppgifter'],
   [/^#\/bibliotek$/, p => viewLibrary(app, p), 'uppgifter'],
@@ -167,6 +169,7 @@ async function viewHome(app) {
       <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder</a>
       <a href="#/vagg"><span>📌</span>Planket</a>
     </div>
+    ${installCard()}
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
       <div class="sub">${new Date(f.expires_on) < new Date() ? 'Gick ut' : 'Går ut'} ${fmtDate(f.expires_on)}</div></div><span class="pill orange">Förnya</span></div>`).join('')}</div>` : ''}
@@ -202,7 +205,7 @@ async function viewHome(app) {
     $('#pa2', el).onclick = () => { cacheSet('pushAsked', 1); el.innerHTML = ''; }; });
   if (d.disciplines?.length) buildSuggestions(d).then(sg => { const el = $('#forslag', app); if (el) { el.innerHTML = suggestionsHtml(d, sg); $$('[data-ov]', el).forEach(r => r.onclick = () => openGuide(r.dataset.ov)); } }).catch(e => console.warn(e));
   $$('.list [data-id]', app).forEach(c => c.onclick = () => openSession(c));
-  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; }); bindInstallCard(app);
   $$('[data-ovg]', app).forEach(c => c.onclick = () => openGuide(c.dataset.ovg));
 }
 
@@ -263,6 +266,7 @@ async function viewSettings(app) {
   setTitle('Inställningar', true);
   app.innerHTML = `
     <div class="grid2" style="margin:4px 0 6px"><a class="btn" href="#/hjalp">❓ Hjälp och manual</a><a class="btn secondary" href="#/aterkoppling">💬 Fel och förslag</a></div>
+    <a class="btn secondary block" style="margin-bottom:6px" href="#/installera">📲 Installera som app</a>
     <h2>Konto</h2>
     <div class="list">
       <div class="item"><span class="ico">✉️</span><div class="grow"><b>Inloggad</b><div class="sub">${esc(state.user.email)}</div></div></div>
