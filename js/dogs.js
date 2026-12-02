@@ -6,6 +6,7 @@ import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
 import { mediaBlock, pendingThumbs, addPending, flushPending } from './media.js';
 import { KLASSER, klass, readiness } from './klasser.js';
 import { goalsTab } from './mal.js';
+import { rosettesTab } from './rosett.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -118,7 +119,7 @@ export async function viewDogForm(app, id) {
 
 // Flikar på hundsidan. Utveckling och Arkiv har underflikar.
 const DTABS = [
-  ['utv', 'Utveckling', [['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål']]],
+  ['utv', 'Utveckling', [['niva', 'Nivåer'], ['rosetter', 'Rosetter'], ['meriter', 'Meriter'], ['mal', 'Mål']]],
   ['arkiv', 'Arkiv', [['bilder', 'Bilder och film'], ['papper', 'Papper']]],
   ['halsa', 'Hälsa'], ['info', 'Info']];
 
@@ -182,6 +183,7 @@ export async function viewDog(app, id, tabArg) {
     return filesBlock($('#pf', body), { dog_id: id }, { dog_id: id });
   }
   if (tab === 'meriter') return results(app, body, d);
+  if (tab === 'rosetter') return rosettesTab(body, d);
   if (tab === 'mal') return goalsTab(body, d, goals.data || [], progMap, () => viewDog(app, id, 'mal'));
   if (tab === 'halsa') {
     body.innerHTML = `<div class="list">${(health.data || []).map(h => `<div class="item"><span class="ico">${HI[h.kind] || '📝'}</span><div class="grow"><b class="small">${esc(HK[h.kind] || h.kind)}</b>

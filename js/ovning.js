@@ -1,6 +1,7 @@
 import { sb, state, $, $$, esc, setTitle, openModal, closeModal, behavior, discIcon, discName, activeDog, toast, friendlyError } from './core.js';
 import { mediaBlock } from './media.js';
 import { GUIDER } from './guider.js';
+import { checkRosettes } from './rosett.js';
 
 // Djupare förklaring av en övning: vad, varför, utrustning, steg, nivåer, vanliga fel och tips
 export const guideFor = b => b ? GUIDER[`${b.discipline_id}|${b.name}`] || null : null;
@@ -37,7 +38,7 @@ async function setLevel(dog, b, lv) {
   const r = lv ? await sb.from('dog_progress').upsert({ dog_id: dog.id, behavior_id: b.id, level: lv, updated_at: new Date().toISOString() })
     : await sb.from('dog_progress').delete().eq('dog_id', dog.id).eq('behavior_id', b.id);
   if (r.error) { toast(friendlyError(r.error)); return false; }
-  toast(lv ? `${dog.name}: ${b.name} nivå ${lv}` : 'Nivån borttagen'); return true;
+  toast(lv ? `${dog.name}: ${b.name} nivå ${lv}` : 'Nivån borttagen'); setTimeout(checkRosettes, 700); return true;
 }
 function bindLevels(root, d, b, again) {
   $$('[data-setlv]', root).forEach(li => li.onclick = async () => { if (await setLevel(d, b, +li.dataset.setlv)) again(); });

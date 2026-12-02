@@ -14,6 +14,7 @@ import { viewWalls, viewWall } from './vagg.js';
 import { viewManual } from './manual.js';
 import { viewFeedback } from './feedback.js';
 import { viewInstall, installCard, bindInstallCard } from './install.js';
+import { checkRosettes, rosetteCount } from './rosett.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -82,7 +83,7 @@ async function route() {
     if (m) {
       $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
       $('#gearBtn').classList.toggle('on', tab === 'installningar');
-      const run = async () => { try { await fn(params, m); addIntro(path); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
+      const run = async () => { try { await fn(params, m); addIntro(path); setTimeout(checkRosettes, 400); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
       // Mjuk övergång: gamla sidan ligger kvar tills den nya är klar (högst en halv sekund), sedan tonas de över
       // Samma sida med annan flik: behåll var man är på sidan och låt inte sidan krympa medan nya fliken hämtas
       const base = h => (h || '#/').split('?')[0];
@@ -194,7 +195,7 @@ async function viewHome(app) {
       <div class="shade"><div class="name">${esc(d.name)}</div>
         <div class="meta">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
         ${d.disciplines?.length ? `<div class="discs">${d.disciplines.map(discIcon).join(' ')}</div>` : ''}
-        ${weekStrip(wk, d)}</div></div>
+        ${weekStrip(wk, d)}</div><a class="roschip" id="rosc" href="#/hundar/${d.id}?flik=rosetter" hidden></a></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <a class="btn bigaction" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)} nu</a>
     ${(() => { const steps = [
@@ -240,6 +241,7 @@ async function viewHome(app) {
     ${installCard()}
     <div class="footlinks"><a href="#/hjalp">❓ Hjälp</a><a href="#/aterkoppling">💬 Fel och förslag</a></div>`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
+  rosetteCount(d.id).then(n => { const el = $('#rosc', app); if (el && n) { el.textContent = `🏵️ ${n} ${n === 1 ? 'rosett' : 'rosetter'}`; el.hidden = false; } });
   if (!cacheGet('pushAsked')) pushState().then(st => { const el = $('#pushask', app); if (!el || st !== 'av') return;
     el.innerHTML = `<div class="card"><b>🔔 Vill du få notiser?</b><div class="small" style="margin:4px 0 10px">Till exempel när någon skriver till dig eller när det finns en ny träff.</div>
       <div class="btns" style="margin:0"><button class="btn" id="pa1">Ja, slå på</button><button class="btn secondary" id="pa2">Inte nu</button></div></div>`;

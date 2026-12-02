@@ -497,3 +497,19 @@ a.pickpill { text-decoration: none; }
 .daytip .tiptext { font-size: 17px; line-height: 1.45; margin-top: 4px; color: var(--ink); }
 .footlinks { display: flex; justify-content: center; gap: 22px; margin: 22px 0 6px; }
 .footlinks a { color: var(--muted); font-size: 15px; }
+
+/* Rosetter */
+.rosette { display: inline-block; vertical-align: middle; filter: drop-shadow(0 2px 3px rgba(0,0,0,.18)); }
+.rosrow { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.rosstat { display: flex; align-items: center; gap: 14px; }
+.roschip { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,.92); color: var(--ink); border-radius: 99px; padding: 6px 12px; font-size: 15px; font-weight: 700; text-decoration: none; }
+.roschip[hidden] { display: none; }
+.celebrate { text-align: center; position: relative; z-index: 1; }
+.celebrate .big { margin: 6px 0 4px; animation: rosin .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+.celebrate h2 { font-size: 26px !important; margin: 4px 0 8px !important; }
+@keyframes rosin { from { transform: scale(.2) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2s ease-in forwards; opacity: .9; }
+@keyframes fall { to { transform: translateY(560px) rotate(540deg); opacity: 0; } }
+.sheet { position: relative; }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .celebrate .big { animation: none; } }
