@@ -305,7 +305,7 @@ input, select, textarea { height: 50px; font-size: 17px; border-radius: 12px; bo
 textarea { min-height: 96px; }
 input[type=checkbox] { width: 24px; height: 24px; }
 .check { font-size: 17px; min-height: 44px; }
-.tabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); padding: 4px; }
+.tabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); padding: 4px; }
 .tabs button { height: 44px; font-size: 15px; color: #3f443e; }
 .chip { min-height: 42px; font-size: 16px; padding: 0 14px; }
 .scale button { height: 46px; font-size: 17px; }
