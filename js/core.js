@@ -70,12 +70,18 @@ export function friendlyError(e) {
 // ---------- modal ----------
 export function openModal(html, onMount) {
   const m = $('#modal'), s = $('#sheet');
-  s.innerHTML = html; m.hidden = false; s.scrollTop = 0; document.documentElement.classList.add('modal-open');
+  s.innerHTML = html; s.scrollTop = 0;
+  if (m.hidden) { lockY = window.scrollY; const b = document.body.style; b.position = 'fixed'; b.top = `-${lockY}px`; b.left = '0'; b.right = '0'; b.width = '100%'; }
+  m.hidden = false; document.documentElement.classList.add('modal-open');
   m.onclick = e => { if (e.target === m) closeModal(); };
   onMount && onMount(s);
   return s;
 }
-export function closeModal() { $('#modal').hidden = true; $('#sheet').innerHTML = ''; document.documentElement.classList.remove('modal-open'); }
+let lockY = 0;
+export function closeModal() {
+  const m = $('#modal'); const was = !m.hidden; m.hidden = true; $('#sheet').innerHTML = ''; document.documentElement.classList.remove('modal-open');
+  if (was) { const b = document.body.style; b.position = b.top = b.left = b.right = b.width = ''; window.scrollTo(0, lockY); }
+}
 
 export function confirmBox(text, okText = 'Ja') {
   return new Promise(res => {

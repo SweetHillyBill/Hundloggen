@@ -419,3 +419,12 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .step1 { display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .step1 .num { flex: 0 0 28px; height: 28px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 15px; }
 .guidelv { padding: 12px; }
+
+/* Blad ovanpå sidan: tydlig ram och mörkare bakgrund, så det syns att det är ett eget fönster */
+.modal { background: rgba(20, 28, 22, .62); }
+.sheet { border: 3px solid var(--green); border-bottom: 0; box-shadow: 0 -8px 30px rgba(0,0,0,.35); padding-top: 10px; }
+.sheet::before { content: ''; display: block; width: 48px; height: 5px; border-radius: 3px; background: #c9c2b2; margin: 0 auto 10px; }
+/* Nedre menyn: fem lika breda flikar, ikon och text centrerade */
+.tabbar { grid-template-columns: repeat(5, 1fr) !important; }
+.tabbar a { justify-content: center; text-align: center; }
+.sheet button#cl.ghost, .sheet .row > #cl { min-width: 48px; height: 48px; border-radius: 50%; background: var(--soft); font-size: 22px; font-weight: 700; color: var(--ink); }
