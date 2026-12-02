@@ -1,4 +1,5 @@
 import { activeDog } from './core.js';
+import { MK, applyLaid, pickLaidTrack } from './spar.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar } from './core.js';
 
@@ -35,6 +36,9 @@ export function drawMap(el, track) {
   const layers = [];
   if (laid.length) layers.push(L.polyline(laid, { color: '#b8742a', weight: 4 }).addTo(map));
   if (dog.length) layers.push(L.polyline(dog, { color: '#2f4a3a', weight: 3, dashArray: '6 6' }).addTo(map));
+  let nr = 0;
+  for (const m of track?.markers || []) { const num = m.type === 'apport' ? ++nr : 0;
+    layers.push(L.marker([m.lat, m.lng], { icon: L.divIcon({ className: 'mk', html: `<span>${MK[m.type]?.i || '📍'}${num ? `<i>${num}</i>` : ''}</span>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map)); }
   const b = L.featureGroup(layers).getBounds();
   map.fitBounds(b.pad(0.2));
   setTimeout(() => map.invalidateSize(), 150);
@@ -167,7 +171,8 @@ export async function viewPassDetail(app, id) {
         ${tr.wind ? `<span class="pill">Vind: ${esc(tr.wind)}</span>` : ''}${tr.ground ? `<span class="pill">${esc(tr.ground)}</span>` : ''}</div>
       <div class="map" id="map"></div>
       ${tr.laid_path?.length || tr.dog_path?.length ? '<div class="small muted">Brun linje: spårläggning. Grön streckad: hunden.</div>' : ''}
-      ${tr.result ? `<p class="small">${nl2br(tr.result)}</p>` : ''}</div>` : ''}
+      ${tr.result ? `<p class="small">${nl2br(tr.result)}</p>` : ''}
+      ${tr.laid_track_id ? `<a class="btn secondary small block" style="margin-top:8px" href="#/spar/${tr.laid_track_id}">👣 Öppna spåret i spårläggaren</a>` : ''}</div>` : ''}
     ${mine ? `<div class="btns" style="margin-top:4px"><a class="btn" href="#/pass/${s.id}/redigera">Ändra</a><button class="btn secondary" id="share">Dela</button><button class="btn secondary" id="copy">Gör om</button></div>
       <div class="small muted center">${s.session_shares?.length ? 'Delat med ' + s.session_shares.map(x => esc(state.groups.find(g => g.id === x.group_id)?.name || '')).join(', ') : 'Inte delat med någon grupp'}</div>
       <div class="dangerzone"><button class="btn danger small" id="del">Ta bort passet</button></div>` : ''}`;
@@ -455,6 +460,7 @@ function trackForm(t, planned) {
       <div><label>Vind</label><input id="tWind" value="${esc(n('wind'))}" placeholder="t.ex. sidvind"></div>
       <div><label>Underlag</label><input id="tGround" value="${esc(n('ground'))}" placeholder="t.ex. hygge, åker"></div>
     </div>
+    ${t.laid_track_id ? '<div class="small" style="margin-top:8px">👣 Hämtat från spårläggaren</div>' : `<button class="btn secondary small block" style="margin-top:10px" id="fromLaid">👣 Hämta spår från spårläggaren</button>`}
     <h3>GPS</h3>
     <div class="small muted">Låt skärmen vara på medan du spelar in. Spårläggning: ${pathLength(t.laid_path)} m (${t.laid_path?.length || 0} punkter). Hunden: ${pathLength(t.dog_path)} m.</div>
     <div class="btns">
@@ -480,6 +486,7 @@ function bindTrack(app) {
   $('#recLaid', app) && ($('#recLaid', app).onclick = () => start('laid_path'));
   $('#recDog', app) && ($('#recDog', app).onclick = () => start('dog_path'));
   $('#recStop', app) && ($('#recStop', app).onclick = () => { stopRecording(); if (!t.length_m && t.laid_path?.length) t.length_m = pathLength(t.laid_path); saveDraft(); renderEditor(app); });
+  $('#fromLaid', app) && ($('#fromLaid', app).onclick = () => pickLaidTrack(lt => { applyLaid(t, lt); saveDraft(); renderEditor(app); }));
   drawMap($('#tmap', app), t);
 }
 

@@ -1,4 +1,4 @@
-import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, cacheGet, cacheSet, cacheDel, activeDog, personAvatar } from './core.js';
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, cacheGet, cacheSet, cacheDel, activeDog, activeDogs, personAvatar, dogAvatar } from './core.js';
 
 // ============ Spårläggaren: lägg spår med GPS, markera föremål, dela, gå spåret med hund ============
 export const MK = {
@@ -21,6 +21,25 @@ export function ago(t) {
   return `${Math.floor(h / 24)} dygn`;
 }
 const dur = (a, b) => { const m = Math.round((new Date(b) - new Date(a)) / 60000); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+
+// ---------- koppling till pass ----------
+const TRK = { viltspar: 'viltspar', bruksspar: 'bruksspar', personsok: 'bruksspar', sok: 'sok', ovrigt: 'ovrigt' };
+export function applyLaid(t, lt) {
+  const items = (lt.markers || []).filter(m => m.type === 'apport').length;
+  Object.assign(t, { kind: TRK[lt.kind] || 'ovrigt', laid_at: lt.laid_at, length_m: lt.length_m, laid_path: lt.path, markers: lt.markers, laid_track_id: lt.id,
+    articles: items || t.articles, angles: (lt.markers || []).filter(m => m.type === 'vinkel').length || t.angles, wind: lt.wind || t.wind, ground: lt.ground || t.ground });
+}
+export async function pickLaidTrack(onPick) {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const { data, error } = await sb.from('laid_tracks').select('*, profiles!laid_tracks_owner_id_fkey(display_name)').gte('laid_at', since).order('laid_at', { ascending: false }).limit(30);
+  if (error) return toast(friendlyError(error));
+  openModal(`<h2>Välj spår</h2>${data.length ? `<div class="list">${data.map(t => `<div class="item link" data-p="${t.id}"><span class="ico">${KIND[t.kind]?.split(' ')[0] || '👣'}</span><div class="grow"><b>${esc(t.title)}</b>
+      <div class="sub">${t.owner_id === state.user.id ? '' : esc(t.profiles?.display_name || '') + ' · '}${fmtDate(t.laid_at)} ${fmtTime(t.laid_at)}${t.length_m ? ' · ' + t.length_m + ' m' : ''} · ${ago(t.laid_at)} gammalt</div></div><span class="chev">›</span></div>`).join('')}</div>`
+    : '<div class="card small muted">Inga spår lagda de senaste 30 dagarna.</div>'}<div class="btns"><button class="btn secondary" id="cl">Avbryt</button></div>`, s => {
+    $('#cl', s).onclick = closeModal;
+    $$('[data-p]', s).forEach(r => r.onclick = () => { closeModal(); onPick(data.find(x => x.id === r.dataset.p)); });
+  });
+}
 
 // ---------- karta med vanlig karta och flygfoto ----------
 function makeMap(el) {
@@ -190,6 +209,7 @@ export async function viewTrack(app, id, params) {
     ${runs?.length ? `<h2>Gånger med hund</h2><div class="list">${runs.map((r, i) => `<div class="item"><span class="runc" style="background:${['#2f4a3a', '#2b6cb0', '#8e44ad', '#c0392b'][i % 4]}"></span>
       <div class="grow"><b class="small">${esc(r.dog_name || 'Hund')} · ${esc(r.profiles?.display_name || '')}</b>
       <div class="sub">${fmtDate(r.started_at)} · ålder ${dur(t.laid_at, r.started_at)}${r.path?.length ? ' · ' + pathLen(r.path) + ' m' : ''}${items.length ? ` · hittade ${(r.found || []).length} av ${items.length}` : ''}${r.notes ? ' · ' + esc(r.notes) : ''}</div></div>
+      ${r.session_id && r.user_id === state.user.id ? `<a class="btn ghost small" href="#/pass/${r.session_id}">Pass</a>` : ''}
       ${r.user_id === state.user.id || mine ? `<button class="btn ghost small" data-delrun="${r.id}">✕</button>` : ''}</div>`).join('')}</div>` : ''}
     ${mine ? `<details class="box"><summary>Vind, underlag och anteckning</summary><form id="ef">
       <div class="grid2"><div><label>Vind</label><input name="wind" value="${esc(t.wind || '')}" placeholder="t.ex. sidvind"></div><div><label>Underlag</label><input name="ground" value="${esc(t.ground || '')}" placeholder="t.ex. hygge"></div></div>
@@ -245,30 +265,52 @@ export async function viewRun(app, id) {
   const { data: t } = await sb.from('laid_tracks').select('*').eq('id', id).maybeSingle();
   if (!t) { app.innerHTML = '<div class="empty">Spåret hittades inte.</div>'; return; }
   setTitle('Gå spåret', true);
-  const dog = activeDog();
-  const run = { id: crypto.randomUUID(), track_id: id, user_id: state.user.id, dog_name: dog?.name || '', started_at: null, path: [], found: [] };
+  const dogs = activeDogs(); let dogId = activeDog()?.id || null;
+  const run = { id: crypto.randomUUID(), track_id: id, user_id: state.user.id, dog_name: activeDog()?.name || '', started_at: null, path: [], found: [] };
   const items = (t.markers || []).filter(m => m.type === 'apport');
   app.innerHTML = `
     <div class="recbar"><span class="recdot off" id="dot"></span><b id="len">Ålder ${ago(t.laid_at)}</b><span id="acc" class="muted"></span></div>
     <div class="mapfull" id="rm"></div>
     ${items.length ? `<div class="chips" id="fnd">${items.map((m, i) => `<button type="button" class="chip" data-f="${m.id}">🧤 ${i + 1}</button>`).join('')}</div>
       <div class="small muted" style="margin:-4px 2px 8px">Tryck på föremålen hunden hittar.</div>` : ''}
-    <div class="card" style="padding:10px"><div class="grid2"><div><label style="margin-top:0">Hund</label><input id="dn" value="${esc(run.dog_name)}"></div>
-      <div><label style="margin-top:0">Anteckning</label><input id="rn" placeholder="t.ex. tappade vid vinkel 2"></div></div></div>
+    <div class="card" style="padding:10px">
+      ${dogs.length ? `<div class="chips" id="dg" style="margin:0 0 6px">${dogs.map(x => `<button type="button" class="chip ${x.id === dogId ? 'on' : ''}" data-dog="${x.id}">${dogAvatar(x, 24)}${esc(x.name)}</button>`).join('')}
+        <button type="button" class="chip ${dogId ? '' : 'on'}" data-dog="">Annan hund</button></div>` : ''}
+      <div class="grid2"><div id="dnw" ${dogId ? 'hidden' : ''}><label style="margin-top:0">Hundens namn</label><input id="dn" value=""></div>
+      <div style="grid-column:1/-1"><label style="margin-top:0">Anteckning</label><input id="rn" data-mic placeholder="t.ex. tappade vid vinkel 2"></div></div>
+      <label class="check" id="asPassW" ${dogId ? '' : 'hidden'}><input type="checkbox" id="asPass" checked> Spara även som pass i hundens logg</label></div>
     <div class="btns" id="ctl"><button class="btn" id="st">▶ Starta hundens spår</button></div>`;
   const map = makeMap($('#rm', app)); drawTrack(map, t);
   const line = L.polyline([], { color: '#2f4a3a', weight: 4, dashArray: '6 6' }).addTo(map);
   const me = L.circleMarker([0, 0], { radius: 8, color: '#fff', weight: 3, fillColor: '#2b6cb0', fillOpacity: 1 });
   let last = null;
+  $$('#dg [data-dog]', app).forEach(b => b.onclick = () => {
+    dogId = b.dataset.dog || null; $$('#dg [data-dog]', app).forEach(x => x.classList.toggle('on', x === b));
+    $('#dnw', app).hidden = !!dogId; $('#asPassW', app).hidden = !dogId;
+  });
   $$('[data-f]', app).forEach(b => b.onclick = () => { const i = run.found.indexOf(b.dataset.f); if (i >= 0) run.found.splice(i, 1); else run.found.push(b.dataset.f); b.classList.toggle('on', i < 0); });
   state.cleanup.push(stopGps);
   const finish = async () => {
     stopGps();
-    run.dog_name = $('#dn', app).value.trim() || null; run.notes = $('#rn', app).value.trim() || null;
+    const own = dogs.find(x => x.id === dogId);
+    run.dog_id = own?.id || null; run.dog_name = own?.name || $('#dn', app).value.trim() || null; run.notes = $('#rn', app).value.trim() || null;
     if (!run.started_at) run.started_at = new Date().toISOString();
+    let sid = null;
+    if (own && $('#asPass', app)?.checked) {
+      sid = crypto.randomUUID();
+      const mins = Math.max(1, Math.round((Date.now() - new Date(run.started_at)) / 60000));
+      let r = await sb.from('sessions').insert({ id: sid, owner_id: state.user.id, dog_id: own.id, status: 'genomford', date: run.started_at, duration_min: mins, notes: run.notes });
+      if (r.error) return toast(friendlyError(r.error));
+      const tr = { id: crypto.randomUUID(), session_id: sid, started_at: run.started_at, dog_path: run.path, articles_found: items.length ? run.found.length : null, result: run.notes };
+      applyLaid(tr, t);
+      r = await sb.from('tracks').insert(tr);
+      if (r.error) return toast(friendlyError(r.error));
+      run.session_id = sid;
+    }
     const { error } = await sb.from('track_runs').insert(run);
     if (error) return toast(friendlyError(error));
-    toast('Gången sparad'); location.hash = `#/spar/${id}`;
+    if (sid) { toast('Sparat som pass. Lägg till övning och försök om du vill.', 3500); location.hash = `#/pass/${sid}/redigera`; }
+    else { toast('Gången sparad'); location.hash = `#/spar/${id}`; }
   };
   $('#st', app).onclick = () => {
     run.started_at = new Date().toISOString(); $('#dot', app).classList.remove('off');
