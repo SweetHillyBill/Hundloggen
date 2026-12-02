@@ -556,3 +556,7 @@ create policy "delning ta bort" on public.session_shares for delete to authentic
 alter publication supabase_realtime add table public.group_messages;
 alter publication supabase_realtime add table public.group_events;
 alter publication supabase_realtime add table public.event_signups;
+
+-- Gör det möjligt att hämta namn via group_members -> profiles
+alter table public.group_members
+  add constraint group_members_user_profile_fk foreign key (user_id) references public.profiles(id) on delete cascade;

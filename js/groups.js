@@ -106,7 +106,7 @@ async function chat(el, g) {
       if (await confirmBox('Ta bort meddelandet?', 'Ta bort')) await sb.from('group_messages').delete().eq('id', m.dataset.id); });
   };
   draw();
-  const ch = sb.channel('chatt-' + g.id)
+  const ch = sb.channel('chatt-' + g.id + '-' + Date.now())
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'group_messages', filter: `group_id=eq.${g.id}` }, async p => {
       if (msgs.find(m => m.id === p.new.id)) return;
       if (!names[p.new.user_id]) Object.assign(names, await memberNames(g.id));
@@ -131,7 +131,7 @@ async function memberNames(gid) {
 }
 
 // ---------- träffar (gemensamma pass) ----------
-async function events(el, g) {
+async function events(el, g, subscribe = true) {
   const from = new Date(Date.now() - 30 * 864e5).toISOString();
   const [ev, names] = await Promise.all([
     sb.from('group_events').select('*, event_signups(*)').eq('group_id', g.id).gte('starts_at', from).order('starts_at'),
@@ -162,15 +162,18 @@ async function events(el, g) {
   el.innerHTML = `<div class="btns"><button class="btn" id="newE">＋ Planera träff</button></div>
     ${up.map(card).join('') || '<div class="empty">Inga kommande träffar.</div>'}
     ${past.length ? `<details><summary class="muted">Tidigare (${past.length})</summary>${past.map(card).join('')}</details>` : ''}`;
-  $('#newE', el).onclick = () => eventForm(g, null, () => events(el, g));
+  $('#newE', el).onclick = () => eventForm(g, null, () => events(el, g, false));
   $$('[data-e]', el).forEach(c => {
     const e = ev.data.find(x => x.id === c.dataset.e);
-    $$('[data-s]', c).forEach(b => b.onclick = () => signup(e, b.dataset.s, () => events(el, g)));
-    const ed = $('[data-edit]', c); if (ed) ed.onclick = () => eventForm(g, e, () => events(el, g));
+    $$('[data-s]', c).forEach(b => b.onclick = () => signup(e, b.dataset.s, () => events(el, g, false)));
+    const ed = $('[data-edit]', c); if (ed) ed.onclick = () => eventForm(g, e, () => events(el, g, false));
   });
-  const ch = sb.channel('traffar-' + g.id)
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'event_signups' }, () => events(el, g))
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'group_events', filter: `group_id=eq.${g.id}` }, () => events(el, g))
+  if (!subscribe) return;
+  let t = null;
+  const refresh = () => { clearTimeout(t); t = setTimeout(() => { if (document.body.contains(el)) events(el, g, false); }, 400); };
+  const ch = sb.channel('traffar-' + g.id + '-' + Date.now())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'event_signups' }, refresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'group_events', filter: `group_id=eq.${g.id}` }, refresh)
     .subscribe();
   state.cleanup.push(() => sb.removeChannel(ch));
 }
