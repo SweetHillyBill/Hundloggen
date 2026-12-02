@@ -110,6 +110,21 @@ document.addEventListener('pointerdown', e => {
 $('#backBtn').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
 // ============ översikt: hunden i fokus ============
+const TIPS = ['Korta pass på fem minuter ger ofta mer än ett långt pass.', 'Avsluta passet medan hunden fortfarande tycker att det är roligt.',
+  'Belöna inom en sekund, så förstår hunden vad belöningen gällde.', 'Det som sitter hemma behöver också övas på nya platser.',
+  'Hunden befäster det den lärt sig medan den vilar. Vila är också träning.', 'Variera belöningen: godis, lek och beröm.',
+  'Går något fel två gånger i rad? Gör det lite lättare.', 'Hundar läser ditt kroppsspråk mer än dina ord.',
+  'Skriv en rad efter passet. Om en månad är du glad att du gjorde det.', 'Nosarbete är fin hjärngympa, även för äldre hundar.',
+  'Träna när hunden är pigg, inte direkt efter en lång promenad.', 'Fira små framsteg. De blir till stora.',
+  'Ge en tydlig startsignal och en tydlig slutsignal på passet.', 'En lugn hund lär sig bättre än en uppvarvad. Börja med lite lugn.'];
+function weekStrip(wk, d) {
+  const now = new Date(), mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const days = new Set(wk.map(s => Math.floor((new Date(s.date) - mon) / 864e5)));
+  const today = Math.floor((now - mon) / 864e5), n = wk.length;
+  const line = n === 0 ? `Dags för veckans första pass med ${esc(d.name)}!` : n < 3 ? `${n} pass den här veckan. Bra start!` : `${n} pass den här veckan. Snyggt jobbat! 🏅`;
+  return `<div class="week">${['M', 'T', 'O', 'T', 'F', 'L', 'S'].map((l, i) => `<div class="${days.has(i) ? 'on' : ''} ${i === today ? 'today' : ''}"><span>${days.has(i) ? '🐾' : ''}</span>${l}</div>`).join('')}</div>
+    <div class="weekline">${line}</div>`;
+}
 const DAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
 export async function refreshDots() {
   try {
@@ -125,9 +140,12 @@ async function viewHome(app) {
   const name = (state.profile?.display_name || '').split(' ')[0];
   const now = new Date();
   const greet = `Hej${name ? ' ' + esc(name) : ''} · ${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleString('sv-SE', { month: 'long' })}`;
+  const hr = now.getHours(), hello = hr < 5 ? 'God natt' : hr < 10 ? 'God morgon' : hr < 13 ? 'Hej' : hr < 18 ? 'God eftermiddag' : 'God kväll';
+  const dateLong = now.toLocaleDateString('sv-SE', { weekday: 'long', day: 'numeric', month: 'long' });
+  const welcome = `<div class="welcome"><div class="hello">${hello}${name ? ', ' + esc(name) : ''}! 👋</div><div class="date">${dateLong.charAt(0).toUpperCase() + dateLong.slice(1)}</div></div>`;
   const d = activeDog();
   if (!d) {
-    app.innerHTML = `<div class="greet">${greet}</div>
+    app.innerHTML = `${welcome}
       <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Nosboken</div>
         <div class="meta">Allt utgår från din hund. Lägg till den, välj vilka grenar ni tränar och ladda upp en bild.</div></div></div>
       <h2>Kom igång, tre steg</h2><div class="list startguide">
@@ -147,7 +165,7 @@ async function viewHome(app) {
       .gte('date', new Date(Date.now() - 864e5).toISOString()).order('date').limit(3),
     sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('dog_id', d.id).eq('status', 'genomford')
       .order('date', { ascending: false }).limit(4),
-    sb.from('sessions').select('duration_min, session_exercises(trials)').eq('dog_id', d.id).eq('status', 'genomford').gte('date', weekStart.toISOString()),
+    sb.from('sessions').select('date, duration_min, session_exercises(trials)').eq('dog_id', d.id).eq('status', 'genomford').gte('date', weekStart.toISOString()),
     groupIds.length ? sb.from('group_events').select('*, event_signups(user_id, status)').in('group_id', groupIds).gte('starts_at', now.toISOString()).order('starts_at').limit(3) : { data: [] },
     sb.from('dog_progress').select('*').eq('dog_id', d.id).order('updated_at', { ascending: false }).limit(3),
     refreshDots(),
@@ -170,15 +188,13 @@ async function viewHome(app) {
       <div class="bar"><i style="width:${Math.round(p.level / max * 100)}%"></i></div><div class="sub">${esc(cur?.text || '')}</div></div></div>`; }).join('');
 
   app.innerHTML = `
-    <div class="greet">${greet}</div>
+    ${welcome}
     ${dogs.length > 1 ? `<div class="dogpick">${dogs.map(x => `<button data-dog="${x.id}" class="${x.id === d.id ? 'on' : ''}">${dogAvatar(x, 44)}${esc(x.name)}</button>`).join('')}</div>` : ''}
     <div class="doghero">${d.photo_url ? `<img class="cover" src="${esc(d.photo_url)}" alt="${esc(d.name)}">` : `<div class="ini">${esc(d.name.slice(0, 1).toUpperCase())}</div>`}
       <div class="shade"><div class="name">${esc(d.name)}</div>
         <div class="meta">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
         ${d.disciplines?.length ? `<div class="discs">${d.disciplines.map(discIcon).join(' ')}</div>` : ''}
-        <div class="stats"><div class="stat"><b>${wk.length}</b><span>pass i veckan</span></div>
-          <div class="stat"><b>${wk.reduce((a, s) => a + (s.duration_min || 0), 0)}</b><span>minuter</span></div>
-          <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div></div>
+        ${weekStrip(wk, d)}</div></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <a class="btn bigaction" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)} nu</a>
     ${(() => { const steps = [
@@ -187,13 +203,8 @@ async function viewHome(app) {
         [!!recent.data?.length, '✅ Logga ert första pass', `#/pass/ny?hund=${d.id}`]];
       return steps.every(x => x[0]) ? '' : `<h2>Kom igång, tre steg</h2><div class="list startguide">${steps.map(([done, t, go], i) => `<div class="item link ${done ? 'done' : ''}" ${done ? "" : `data-go="${go}"`}>
         <span class="ico">${done ? '✔️' : (i + 1) + '.'}</span><div class="grow"><b>${t}</b></div>${done ? '' : '<span class="chev">›</span>'}</div>`).join('')}</div>`; })()}
-    <div class="quick mini">
-      <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>Nivåer</a>
-      <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter</a>
-      <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder</a>
-      <a href="#/vagg"><span>📌</span>Planket</a>
-    </div>
-    ${installCard()}
+    <div id="forslag"></div>
+    <div class="todo">
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
       <div class="sub">${new Date(f.expires_on) < new Date() ? 'Gick ut' : 'Går ut'} ${fmtDate(f.expires_on)}</div></div><span class="pill orange">Förnya</span></div>`).join('')}</div>` : ''}
@@ -202,10 +213,8 @@ async function viewHome(app) {
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
         <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
-    <div id="pushask"></div>
-    <div id="forslag"></div>
-    ${progRows ? `<h2>${esc(d.name)} tränar på</h2><div class="list">${progRows}</div>` : ''}
-    ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
+    </div>
+    ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.slice(0, 2).map(u => {
       const when = `<div class="when"><b>${u.t.getDate()}</b><span>${DAYS[u.t.getDay()]}</span></div>`;
       if (u.kind === 'pass') {
         const ex = u.s.session_exercises.map(e => e.title).join(', ');
@@ -217,10 +226,19 @@ async function viewHome(app) {
         <div class="sub">${fmtTime(u.e.starts_at)} · ${esc(g?.name || '')}${u.e.place ? ' · ' + esc(u.e.place) : ''}</div></div>
         <span class="pill ${me?.status === 'kommer' ? 'green' : 'orange'}">${me ? { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Nej' }[me.status] : 'Svara'}</span></div>`;
     }).join('')}</div>` : ''}
-    <h2>Senaste passen med ${esc(d.name)}</h2>
-    ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
-      : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}
-    <div class="grid2" style="margin-top:14px"><a class="btn secondary" href="#/hjalp">❓ Hjälp</a><a class="btn secondary" href="#/aterkoppling">💬 Fel och förslag</a></div>`;
+    <div class="quick mini">
+      <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>Nivåer</a>
+      <a href="#/hundar/${d.id}?flik=mal"><span>🎯</span>Mål</a>
+      <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder</a>
+      <a href="#/vagg"><span>📌</span>Planket</a>
+    </div>
+    <div class="card daytip"><div class="small muted">💡 Dagens tips</div><div class="tiptext">${TIPS[Math.floor(Date.now() / 864e5) % TIPS.length]}</div></div>
+    <h2>Senaste passen</h2>
+    ${recent.data?.length ? `<div class="list">${recent.data.slice(0, 2).map(s => sessionCard(s)).join('')}</div><a class="linkbtn" href="#/pass">Visa alla pass ›</a>`
+      : `<div class="card center"><div style="font-size:34px">🐾</div><b>Inga pass ännu</b><div class="small muted">Tryck på Träna ${esc(d.name)} nu när ni kör, så hamnar passet här.</div></div>`}
+    <div id="pushask"></div>
+    ${installCard()}
+    <div class="footlinks"><a href="#/hjalp">❓ Hjälp</a><a href="#/aterkoppling">💬 Fel och förslag</a></div>`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
   if (!cacheGet('pushAsked')) pushState().then(st => { const el = $('#pushask', app); if (!el || st !== 'av') return;
     el.innerHTML = `<div class="card"><b>🔔 Vill du få notiser?</b><div class="small" style="margin:4px 0 10px">Till exempel när någon skriver till dig eller när det finns en ny träff.</div>

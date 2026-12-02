@@ -117,9 +117,9 @@ export async function buildSuggestions(dog) {
 export function suggestionsHtml(dog, s) {
   if (!s.list.length && !s.tips.length) return '';
   const link = s.list.slice(0, 3).map(x => `${x.b.id}:${x.level}`).join(',');
-  return `<h2>Förslag till nästa pass</h2>
-    ${s.tips.map(t => `<div class="notice tip">${t.i} ${esc(t.t)}</div>`).join('')}
-    ${s.list.length ? `<div class="list">${s.list.map(x => `<div class="item link" data-ov="${x.b.id}"><span class="ico">${discIcon(x.b.discipline_id)}</span><div class="grow">
+  return `<h2>Förslag till i dag</h2>
+    ${s.tips.slice(0, 1).map(t => `<div class="notice tip">${t.i} ${esc(t.t)}</div>`).join('')}
+    ${s.list.length ? `<div class="list">${s.list.slice(0, 3).map(x => `<div class="item link" data-ov="${x.b.id}"><span class="ico">${discIcon(x.b.discipline_id)}</span><div class="grow">
       <div class="row between"><b class="small">${esc(x.b.name)}</b><span class="small muted">Nivå ${x.level}</span></div>
       <div class="sub">${x.why.slice(0, 2).map(esc).join(' · ')}</div></div></div>`).join('')}</div>
     <div class="btns"><a class="btn secondary" href="#/pass/ny?hund=${dog.id}&ovning=${link}">Starta pass med förslagen</a></div>` : ''}`;
