@@ -7,6 +7,7 @@ import { mediaBlock, pendingThumbs, addPending, flushPending } from './media.js'
 import { KLASSER, klass, readiness } from './klasser.js';
 import { goalsTab } from './mal.js';
 import { rosettesTab } from './rosett.js';
+import { honorDialog } from './hall.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -50,6 +51,7 @@ export async function viewDogForm(app, id) {
       <label>Övrigt</label><textarea name="notes">${esc(d.notes || '')}</textarea>
       <label class="check"><input type="checkbox" name="fd" ${d.friends_details !== false ? 'checked' : ''}> Vänner får se nivåer, rosetter och meriter för hunden</label>
       ${id ? `<label class="check"><input type="checkbox" name="archived" ${d.archived ? 'checked' : ''}> Arkivera hunden</label>` : ''}
+      ${id && !d.honor ? `<button type="button" class="btn secondary block" id="tohall" style="margin-top:10px">🏆 Flytta till Hall of Fame</button><div class="small muted">För en hund som går i pension eller har gått bort.</div>` : ''}
     </details>
     <div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn secondary" id="cancel">Avbryt</button>' : ''}</div>
     ${id ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort hunden</button></div>' : ''}
@@ -89,6 +91,7 @@ export async function viewDogForm(app, id) {
     $('#av', app).innerHTML = `<img class="avatar" style="width:72px;height:72px" src="${URL.createObjectURL(photoFile)}">`;
   };
   const c = $('#cancel', app); if (c) c.onclick = () => history.back();
+  const th = $('#tohall', app); if (th) th.onclick = () => honorDialog(d, () => { location.hash = `#/hall/${d.id}`; });
   $('#f', app).onsubmit = async e => {
     e.preventDefault();
     const f = new FormData(e.target);

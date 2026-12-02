@@ -15,6 +15,7 @@ import { viewManual } from './manual.js';
 import { viewFeedback } from './feedback.js';
 import { viewInstall, installCard, bindInstallCard } from './install.js';
 import { checkRosettes, rosetteCount } from './rosett.js';
+import { viewHall, viewMemorial, honored } from './hall.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -49,6 +50,8 @@ const routes = [
   [/^#\/vagg\/([\w-]+)\/([0-9a-f-]{36})$/, (p, m) => viewThread(app, m[1], m[2]), 'grupper'],
   [/^#\/vagg\/([\w-]+)$/, (p, m) => viewWall(app, m[1]), 'grupper'],
   [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
+  [/^#\/hall$/, () => viewHall(app), 'uppgifter'],
+  [/^#\/hall\/([0-9a-f-]{36})$/, (p, m) => viewMemorial(app, m[1]), 'uppgifter'],
   [/^#\/vanhund\/([0-9a-f-]{36})$/, (p, m) => viewFriendDog(app, m[1]), 'vanner'],
   [/^#\/hjalp$/, () => viewManual(app), 'installningar'],
   [/^#\/aterkoppling$/, () => viewFeedback(app), 'installningar'],
@@ -258,11 +261,12 @@ async function viewHome(app) {
 // ============ uppgifter: hundar och jag ============
 function viewDetails(app) {
   setTitle('Uppgifter');
-  const arch = state.dogs.filter(d => d.archived);
+  const arch = state.dogs.filter(d => d.archived && !d.honor), hof = honored();
   const p = state.profile || {};
   app.innerHTML = `
     <h2 style="margin-top:4px">Mina hundar</h2>
     <div class="dogs">${activeDogs().map(dogTile).join('')}<div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
+    ${hof.length ? `<a class="hallentry" href="#/hall"><span>🏆</span><div class="grow"><b>Hall of Fame</b><div class="sub">${hof.map(d => esc(d.name)).join(', ')}</div></div><span class="chev">›</span></a>` : ''}
     ${arch.length ? `<details class="box"><summary>Arkiverade hundar (${arch.length})</summary><div class="dogs" style="margin-top:8px">${arch.map(dogTile).join('')}</div></details>` : ''}
     <h2>Om mig</h2>
     <div class="list"><div class="item link" id="me">${personAvatar(p, 48)}<div class="grow"><b>${esc(p.display_name || '')}</b>

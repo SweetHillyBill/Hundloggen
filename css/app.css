@@ -520,3 +520,25 @@ a.pickpill { text-decoration: none; }
 .tmeta { font-size: 14px; color: var(--green); margin-top: 3px; font-weight: 600; }
 .ttitle { font-size: 21px !important; text-transform: none !important; letter-spacing: 0 !important; color: var(--ink) !important; margin: 0 0 10px !important; }
 .replybox { margin-top: 14px; border: 2px solid #b9d3bf; }
+
+/* Hall of Fame och minnessida: varm och lugn */
+.hallentry { display: flex; align-items: center; gap: 12px; margin: 12px 0 4px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #fff6e2, #f6e7c8); border: 1px solid #e8d3a3; color: var(--ink); text-decoration: none; }
+.hallentry > span:first-child { font-size: 30px; }
+.hallintro { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 18px; line-height: 1.5; color: #5b4a2e; text-align: center; margin: 6px 10px 16px; }
+.hallgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.hallcard { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 10px; border-radius: 18px; background: #fffaf0; border: 1px solid #ecdcb8; text-decoration: none; color: var(--ink); text-align: center; }
+.hallcard .avatar, .memtop .avatar { box-shadow: 0 0 0 4px #fff, 0 0 0 7px #d9b45f; }
+.hallcard b { font-family: Georgia, serif; font-size: 20px; } .hallcard span { font-size: 14px; color: #7a6a4a; }
+.memorial { background: linear-gradient(180deg, #fff8ea, #fdf3e0 60%, #f8ecd4); border-radius: 22px; padding: 22px 16px 18px; margin: 0 -4px; border: 1px solid #ecdcb8; }
+.memorial.minne { background: linear-gradient(180deg, #fbf5ff, #fdf3e8 55%, #f8ecd4); }
+.memtop { text-align: center; }
+.memname { font-family: Georgia, 'Times New Roman', serif; font-size: 38px; font-weight: 700; color: #3d3020; margin-top: 14px; line-height: 1.1; }
+.memspan { font-size: 18px; color: #6d5a38; margin-top: 6px; } .membreed { font-size: 15px; color: #8a7853; margin-top: 2px; }
+.memtext { font-family: Georgia, serif; font-style: italic; font-size: 19px; line-height: 1.55; color: #3d3020; margin: 20px 6px; padding: 0 0 0 14px; border-left: 3px solid #d9b45f; }
+.memcard { background: rgba(255,255,255,.75); border-radius: 16px; padding: 14px; margin-top: 12px; border: 1px solid #efe2c4; }
+.memlabel { font-size: 15px; font-weight: 700; color: #6d5a38; margin-bottom: 8px; }
+.memstats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.memstats b { display: block; font-size: 26px; font-family: Georgia, serif; color: #3d3020; } .memstats span { font-size: 13px; color: #7a6a4a; }
+.memmerit { padding: 6px 0; border-top: 1px solid #f1e6cc; } .memmerit:first-of-type { border-top: 0; }
+.memmerit span { display: block; font-size: 14px; color: #7a6a4a; }
+.memend { font-family: Georgia, serif; font-size: 20px; text-align: center; color: #5b4a2e; margin: 22px 0 6px; }
