@@ -1,4 +1,4 @@
-import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, personAvatar } from './core.js';
+import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, personAvatar, dogAvatar, discIcon, age, discName } from './core.js';
 
 // Vänner: förfrågningar, lista och direktmeddelanden
 async function loadFriends() {
@@ -46,11 +46,12 @@ export async function viewFriends(app) {
     ${friends.length ? `<div class="list">${friends.map(f => { const l = last[f.other.id];
       return `<div class="item link" data-u="${f.other.id}">${personAvatar(f.other, 44)}<div class="grow"><b>${esc(f.other.display_name)}</b>
         <div class="sub">${l ? (l.sender === state.user.id ? 'Du: ' : '') + esc(l.body.slice(0, 60)) : 'Skriv ett meddelande'}</div></div>
-        ${un.per[f.other.id] ? `<span class="badge-n">${un.per[f.other.id]}</span>` : '<span class="chev">›</span>'}</div>`; }).join('')}</div>`
+        ${un.per[f.other.id] ? `<span class="badge-n">${un.per[f.other.id]}</span>` : ''}<button class="btn ghost small" data-dm="${f.other.id}" aria-label="Meddelande">✉️</button></div>`; }).join('')}</div>`
       : '<div class="card center small muted">Inga vänner ännu. Dela din vänkod, skriv in någon annans eller lägg till från en grupp.</div>'}
     ${outgoing.length ? `<h2>Väntar på svar</h2><div class="list">${outgoing.map(f => `<div class="item">${personAvatar(f.other, 36)}<div class="grow"><b>${esc(f.other.display_name)}</b></div>
       <button class="btn ghost small" data-no="${f.id}">Ångra</button></div>`).join('')}</div>` : ''}`;
-  $$('[data-u]', app).forEach(r => r.onclick = () => { location.hash = `#/vanner/${r.dataset.u}`; });
+  $$('[data-u]', app).forEach(r => r.onclick = () => { location.hash = `#/profil/${r.dataset.u}`; });
+  $$('[data-dm]', app).forEach(b => b.onclick = ev => { ev.stopPropagation(); location.hash = `#/vanner/${b.dataset.dm}`; });
   $$('[data-yes]', app).forEach(b => b.onclick = async () => {
     const { error } = await sb.from('friendships').update({ status: 'van' }).eq('id', b.dataset.yes);
     if (error) return toast(friendlyError(error)); toast('Ni är nu vänner'); viewFriends(app);
@@ -133,5 +134,38 @@ export async function viewDirect(app, otherId) {
     const { data, error } = await sb.from('direct_messages').insert({ sender: state.user.id, recipient: otherId, body }).select().single();
     if (error) { inp.value = body; return toast(/row-level/i.test(error.message) ? 'Ni behöver vara vänner för att skriva' : friendlyError(error)); }
     msgs.push(data); draw();
+  };
+}
+
+// ============ en väns profil ============
+export async function viewFriendProfile(app, id) {
+  const [{ data: p }, fr] = await Promise.all([
+    sb.from('profiles').select('id, display_name, photo_url, bio').eq('id', id).maybeSingle(),
+    sb.from('friendships').select('id, status').or(`and(requester.eq.${state.user.id},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${state.user.id})`).maybeSingle()]);
+  if (!p) { app.innerHTML = '<div class="empty">Profilen hittades inte.</div>'; return; }
+  setTitle(p.display_name, true);
+  const friend = fr.data?.status === 'van';
+  const [dogs, res, act] = friend ? await Promise.all([
+    sb.from('dogs').select('id, name, breed, birth_date, photo_url, disciplines').eq('owner_id', id).eq('archived', false).order('name'),
+    sb.from('dog_results').select('event_name, date, outcome, points, max_points, placement, dog_id, kind').eq('owner_id', id).lte('date', new Date().toISOString().slice(0, 10)).order('date', { ascending: false }).limit(6),
+    sb.rpc('friend_activity', { p_user: id })]) : [{ data: [] }, { data: [] }, { data: null }];
+  const dn = Object.fromEntries((dogs.data || []).map(d => [d.id, d.name]));
+  const a = act.data;
+  app.innerHTML = `
+    <div class="hero"><div class="row">${personAvatar(p, 64)}<div class="grow"><div class="hi">${esc(p.display_name)}</div>
+      ${p.bio ? `<div class="sub">${esc(p.bio)}</div>` : ''}</div></div>
+      ${a ? `<div class="stats"><div class="stat"><b>${(dogs.data || []).length}</b><span>hundar</span></div><div class="stat"><b>${a.pass30}</b><span>pass senaste 30 dagar</span></div>
+        <div class="stat"><b>${a.senast ? fmtDate(a.senast) : '–'}</b><span>senaste pass</span></div></div>` : ''}</div>
+    ${friend ? `<div class="btns"><a class="btn" href="#/vanner/${id}">✉️ Skriv</a></div>` : '<div class="card small muted center">Ni är inte vänner. Bara vänner kan se profilen.</div>'}
+    ${friend ? `<h2>Hundar</h2>${(dogs.data || []).length ? `<div class="list">${dogs.data.map(d => `<div class="item">${dogAvatar(d, 52)}<div class="grow"><b>${esc(d.name)}</b>
+        <div class="sub">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
+        ${d.disciplines?.length ? `<div class="small">${d.disciplines.map(x => `${discIcon(x)}`).join(' ')}</div>` : ''}</div></div>`).join('')}</div>`
+      : '<div class="card small muted center">Hundarna visas inte.</div>'}
+      ${(res.data || []).length ? `<h2>Meriter</h2><div class="list">${res.data.map(r => `<div class="item"><span class="ico">🏆</span><div class="grow"><b class="small">${esc(r.event_name || 'Merit')}</b>
+        <div class="sub">${fmtDate(r.date)} · ${esc(dn[r.dog_id] || '')}${r.outcome ? ' · ' + esc(r.outcome) : ''}${r.points != null ? ` · ${r.points}${r.max_points ? '/' + r.max_points : ''} p` : ''}</div></div></div>`).join('')}</div>` : ''}
+      <div class="dangerzone"><button class="btn danger small" id="unf">Ta bort vän</button></div>` : ''}`;
+  const u = $('#unf', app); if (u) u.onclick = async () => {
+    if (!await confirmBox(`Ta bort ${p.display_name} som vän?`, 'Ta bort')) return;
+    await sb.from('friendships').delete().eq('id', fr.data.id); location.hash = '#/vanner';
   };
 }

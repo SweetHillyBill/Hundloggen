@@ -3,7 +3,7 @@ import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError
 import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate, getDrafts } from './pass.js';
 import { viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
-import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
+import { viewFriends, viewDirect, friendUnread, myCodeDialog, viewFriendProfile } from './friends.js';
 import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
@@ -28,6 +28,7 @@ const routes = [
   [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'uppgifter'],
   [/^#\/hundar\/([\w-]+)$/, (p, m) => viewDog(app, m[1], p.get('flik') || undefined), 'uppgifter'],
   [/^#\/hundar$/, () => viewDetails(app), 'uppgifter'],
+  [/^#\/profil\/([\w-]+)$/, (p, m) => viewFriendProfile(app, m[1]), 'vanner'],
   [/^#\/vanner\/([\w-]+)$/, (p, m) => viewDirect(app, m[1]), 'vanner'],
   [/^#\/vanner$/, () => viewFriends(app), 'vanner'],
   [/^#\/grupper\/([\w-]+)$/, (p, m) => viewGroup(app, m[1], p), 'grupper'],
@@ -193,13 +194,20 @@ function profileDialog(done) {
     <div class="photo-pick"><span id="av">${personAvatar(p, 64)}</span><label class="btn secondary small" style="margin:0;display:inline-flex">📷 ${p.photo_url ? 'Byt bild' : 'Lägg till bild'}
       <input type="file" id="ph" accept="image/*" hidden></label></div>
     <label>Namn som visas för vänner och grupper</label><input name="n" value="${esc(p.display_name || '')}" required>
+    <label>Kort om dig</label><input name="bio" value="${esc(p.bio || '')}" placeholder="t.ex. Tränar viltspår och bruks i Sörmland" maxlength="140">
+    <h3 style="margin-top:14px">Vad vänner får se</h3>
+    <label class="check"><input type="checkbox" name="sd" ${p.show_dogs !== false ? 'checked' : ''}> Mina hundar</label>
+    <label class="check"><input type="checkbox" name="sm" ${p.show_merits !== false ? 'checked' : ''}> Hundarnas meriter</label>
+    <label class="check"><input type="checkbox" name="sa" ${p.show_activity !== false ? 'checked' : ''}> Hur mycket jag tränar (antal pass)</label>
+    <div class="small muted">Pass, spår och anteckningar syns aldrig för andra om du inte delar dem.</div>
     <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="cl">Avbryt</button></div></form>`, s => {
     $('#cl', s).onclick = closeModal;
     $('#ph', s).onchange = e => { file = e.target.files[0]; if (file) $('#av', s).innerHTML = `<img class="avatar" style="width:64px;height:64px" src="${URL.createObjectURL(file)}">`; };
     $('#pf', s).onsubmit = async e => {
-      e.preventDefault(); const n = new FormData(e.target).get('n').trim();
-      const r = await sb.from('profiles').update({ display_name: n }).eq('id', state.user.id);
-      if (r.error) return toast(friendlyError(r.error)); state.profile.display_name = n;
+      e.preventDefault(); const f = new FormData(e.target);
+      const row = { display_name: f.get('n').trim(), bio: f.get('bio').trim() || null, show_dogs: !!f.get('sd'), show_merits: !!f.get('sm'), show_activity: !!f.get('sa') };
+      const r = await sb.from('profiles').update(row).eq('id', state.user.id);
+      if (r.error) return toast(friendlyError(r.error)); Object.assign(state.profile, row);
       if (file) { try { await uploadMyPhoto(file); } catch (err) { toast('Bilden kunde inte sparas: ' + friendlyError(err), 4000); } }
       closeModal(); toast('Sparat'); done && done();
     };
