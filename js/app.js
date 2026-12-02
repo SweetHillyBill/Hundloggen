@@ -278,7 +278,7 @@ async function viewSettings(app) {
     ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
     <h2>Om Nosboken</h2>
     <div class="card small">
-      <p style="margin-top:0">Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
+      <p style="margin-top:0"><b>Träning och gemenskap för hundar och hundägare.</b> Logga och planera träningen, och träffa andra i vänner, grupper och på klotterväggarna.</p><p>Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
       <p>Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt, med vissa undantag för jakt och träning.</p>
       <p class="muted" style="margin-bottom:0">Dina hundar och pass syns bara för dig och för grupper du själv delar ett pass med. Meddelanden till vänner syns bara för er två.</p>
     </div>`;
@@ -367,7 +367,7 @@ function viewAuth(mode = 'in') {
   if (code && mode === 'in' && !viewAuth._shown) { viewAuth._shown = true; mode = 'ny'; }
   app.innerHTML = `<div class="auth">
     <div class="logo">🐾</div><h2 class="center" style="margin-top:.2rem">Nosboken</h2>
-    <p class="center muted small">Träningsdagbok för alla hundar. Planera, logga och träna tillsammans.</p>
+    <p class="center muted" style="font-size:17px">Träning och gemenskap för hundar och hundägare.</p><p class="center muted small">Logga och planera träningen, hitta träningskompisar, gå med i grupper och prata med andra som tränar samma sak.</p>
     <div class="tabs" style="justify-content:center"><button data-m="in" class="${mode === 'in' ? 'on' : ''}">Logga in</button><button data-m="ny" class="${mode === 'ny' ? 'on' : ''}">Skapa konto</button></div>
     <form id="af" class="card">
       ${mode === 'ny' ? `<label>Ditt namn</label><input name="name" required autocomplete="name">` : ''}

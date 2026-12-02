@@ -83,7 +83,8 @@ const KAP = [
 
 export function viewManual(app) {
   setTitle('Hjälp och manual', true);
-  app.innerHTML = `<div class="card small">Tryck på en rubrik för att läsa. <span class="muted">Uppdaterad ${MANUAL_DATUM}.</span></div>
+  app.innerHTML = `<div class="card"><b>Nosboken är träning och gemenskap för hundar och hundägare.</b><div class="small" style="margin-top:4px">Här loggar och planerar du träningen och träffar andra som tränar: vänner, grupper och klotterväggar.</div></div>
+    <div class="card small">Tryck på en rubrik för att läsa. <span class="muted">Uppdaterad ${MANUAL_DATUM}.</span></div>
     <input id="ms" type="search" placeholder="🔍 Sök i manualen" style="margin-bottom:10px">
     <div id="mk">${KAP.map(([ic, rub, delar]) => `<details class="box manual"><summary><span>${ic} ${esc(rub)}</span></summary>
       ${delar.map(([t, txt]) => `<div class="mstep" data-txt="${esc((rub + ' ' + t + ' ' + txt.replace(/<[^>]+>/g, '')).toLowerCase())}"><b>${esc(t)}</b><p>${txt}</p></div>`).join('')}</details>`).join('')}</div>

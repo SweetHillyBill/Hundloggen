@@ -1,7 +1,7 @@
 {
   "name": "Nosboken",
   "short_name": "Nosboken",
-  "description": "Träningsdagbok för alla hundar. Planera, logga och träna tillsammans.",
+  "description": "Träning och gemenskap för hundar och hundägare. Logga träningen, träffa andra hundägare och träna tillsammans.",
   "lang": "sv",
   "start_url": "./",
   "scope": "./",
