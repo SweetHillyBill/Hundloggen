@@ -1,5 +1,6 @@
+import { requestFriendUser } from './friends.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, fmtTime, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet, discIcon, dogAvatar } from './core.js';
+  confirmBox, discName, activeDogs, reloadGroups, cacheGet, cacheSet, discIcon, dogAvatar, personAvatar } from './core.js';
 import { sessionCard } from './pass.js';
 
 const STATUS = { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Kan inte' };
@@ -86,7 +87,7 @@ export async function viewGroup(app, id, params) {
 // ---------- chatt ----------
 async function chat(el, g) {
   el.innerHTML = `<div class="chat" id="msgs"><p class="muted small center">Hämtar…</p></div>
-    <div class="chatbar"><form id="cf"><input id="ci" placeholder="Skriv till gruppen" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
+    <div class="chatbar"><form id="cf"><input id="ci" data-mic placeholder="Skriv till gruppen" autocomplete="off"><button class="btn">Skicka</button></form></div>`;
   const names = await memberNames(g.id);
   const { data, error } = await sb.from('group_messages').select('*').eq('group_id', g.id).order('created_at', { ascending: false }).limit(150);
   if (error) { $('#msgs', el).innerHTML = esc(friendlyError(error)); return; }
@@ -244,28 +245,39 @@ async function shared(el, g) {
 // ---------- medlemmar ----------
 async function members(el, g) {
   const isAdmin = g.role === 'admin';
-  const [m, inv] = await Promise.all([
-    sb.from('group_members').select('user_id, role, joined_at, profiles(display_name)').eq('group_id', g.id).order('joined_at'),
-    isAdmin ? sb.from('group_invites').select('*').eq('group_id', g.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }) : { data: [] }]);
+  const [m, inv, fr] = await Promise.all([
+    sb.from('group_members').select('user_id, role, joined_at, profiles(display_name, photo_url)').eq('group_id', g.id).order('joined_at'),
+    isAdmin ? sb.from('group_invites').select('*').eq('group_id', g.id).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }) : { data: [] },
+    sb.from('friendships').select('requester, addressee, status')]);
+  const rel = {};
+  for (const f of fr.data || []) rel[f.requester === state.user.id ? f.addressee : f.requester] = f.status;
   const base = location.origin + location.pathname;
-  el.innerHTML = `<div class="list">${(m.data || []).map(x => `<div class="item"><span class="avatar ph" style="width:36px;height:36px;font-size:15px">${esc((x.profiles?.display_name || '?').slice(0, 1))}</span>
-      <div class="grow"><b>${esc(x.profiles?.display_name || '')}</b>${x.user_id === state.user.id ? ' <span class="small muted">(du)</span>' : ''}
+  el.innerHTML = `<div class="list">${(m.data || []).map(x => { const self = x.user_id === state.user.id;
+    return `<div class="item">${personAvatar(x.profiles, 36)}
+      <div class="grow"><b>${esc(x.profiles?.display_name || '')}</b>${self ? ' <span class="small muted">(du)</span>' : ''}
       <div class="sub">${x.role === 'admin' ? 'Administratör' : 'Medlem'} sedan ${fmtDate(x.joined_at)}</div></div>
-      ${isAdmin && x.user_id !== state.user.id ? `<button class="btn ghost small" data-role="${x.user_id}" data-r="${x.role === 'admin' ? 'medlem' : 'admin'}">${x.role === 'admin' ? 'Ta admin' : 'Gör admin'}</button>
-        <button class="btn ghost small" data-kick="${x.user_id}">✕</button>` : ''}</div>`).join('')}</div>
+      ${self ? '' : rel[x.user_id] === 'van' ? `<a class="btn ghost small" href="#/vanner/${x.user_id}">✉️</a>`
+        : rel[x.user_id] ? '<span class="small muted">Förfrågan</span>' : `<button class="btn secondary small" data-friend="${x.user_id}">＋ Vän</button>`}
+      ${isAdmin && !self ? `<button class="btn ghost small" data-adm="${x.user_id}" data-r="${x.role}" data-n="${esc(x.profiles?.display_name || '')}">⋯</button>` : ''}</div>`; }).join('')}</div>
     ${isAdmin ? `<h2>Bjud in</h2>
       ${(inv.data || []).length ? `<div class="list">${inv.data.map(i => `<div class="item"><div class="grow"><span class="code">${i.code}</span><div class="sub">Gäller till ${fmtDate(i.expires_at)}</div></div>
         <button class="btn small secondary" data-copy="${base}?kod=${i.code}">Dela</button><button class="btn ghost small" data-delinv="${i.code}">✕</button></div>`).join('')}</div>` : ''}
       <div class="small muted" style="margin:0 2px 8px">Koden gäller i 30 dagar. Den som saknar konto skapar ett med koden och hamnar direkt i gruppen.</div>
       <div class="btns"><button class="btn" id="newInv">＋ Ny gruppkod</button><button class="btn secondary" id="editG">Ändra grupp</button></div>` : ''}
     <div class="dangerzone"><button class="btn danger small" id="leave">Lämna gruppen</button></div>`;
-  $$('[data-role]', el).forEach(b => b.onclick = async () => {
-    const r = await sb.from('group_members').update({ role: b.dataset.r }).eq('group_id', g.id).eq('user_id', b.dataset.role);
-    if (r.error) return toast(friendlyError(r.error)); members(el, g); });
-  $$('[data-kick]', el).forEach(b => b.onclick = async () => {
-    if (!await confirmBox('Ta bort personen ur gruppen?', 'Ta bort')) return;
-    const r = await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', b.dataset.kick);
-    if (r.error) return toast(friendlyError(r.error)); members(el, g); });
+  $$('[data-friend]', el).forEach(b => b.onclick = async () => { await requestFriendUser(b.dataset.friend); members(el, g); });
+  $$('[data-adm]', el).forEach(b => b.onclick = () => {
+    const uid = b.dataset.adm, isA = b.dataset.r === 'admin';
+    openModal(`<h2>${b.dataset.n}</h2><div class="btns" style="grid-template-columns:1fr"><button class="btn secondary" id="ro">${isA ? 'Ta bort som administratör' : 'Gör till administratör'}</button>
+      <button class="btn danger" id="ki">Ta bort ur gruppen</button><button class="btn ghost" id="cl">Avbryt</button></div>`, s => {
+      $('#cl', s).onclick = closeModal;
+      $('#ro', s).onclick = async () => { const r = await sb.from('group_members').update({ role: isA ? 'medlem' : 'admin' }).eq('group_id', g.id).eq('user_id', uid);
+        closeModal(); if (r.error) return toast(friendlyError(r.error)); members(el, g); };
+      $('#ki', s).onclick = async () => { closeModal(); if (!await confirmBox('Ta bort personen ur gruppen?', 'Ta bort')) return;
+        const r = await sb.from('group_members').delete().eq('group_id', g.id).eq('user_id', uid);
+        if (r.error) return toast(friendlyError(r.error)); members(el, g); };
+    });
+  });
   $$('[data-copy]', el).forEach(b => b.onclick = async () => {
     const text = `Gå med i ${g.name} i Hundloggen: ${b.dataset.copy}`;
     try { if (navigator.share) await navigator.share({ title: 'Hundloggen', text }); else { await navigator.clipboard.writeText(text); toast('Länken kopierad'); } } catch {}

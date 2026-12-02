@@ -205,3 +205,35 @@ details.box[open] { padding-bottom: 12px; }
 .code { font-family: ui-monospace, monospace; font-size: 16px; letter-spacing: .12em; font-weight: 700; }
 .photo-pick { display: flex; align-items: center; gap: 14px; }
 .dangerzone { text-align: center; margin-top: 22px; }
+
+/* ---------- prata in ---------- */
+.micwrap { position: relative; display: block; }
+.micwrap textarea { padding-right: 44px; }
+.micwrap.inl { flex: 1; min-width: 0; }
+.micwrap.inl input { padding-right: 42px; }
+.mic { position: absolute; right: 5px; bottom: 5px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--soft); font-size: 16px; cursor: pointer; }
+.micwrap.inl .mic { top: 50%; bottom: auto; transform: translateY(-50%); }
+.mic.on { background: var(--accent); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(201,111,44,.2); } }
+
+/* ---------- topbar kugghjul ---------- */
+.gear { font-size: 21px; width: 40px; text-align: center; color: #fff; }
+
+/* ---------- hunden i fokus ---------- */
+.doghero { position: relative; border-radius: 18px; overflow: hidden; margin: 0 0 var(--gap); background: linear-gradient(160deg, #2f4a3a, #5d8a6d); color: #fff; min-height: 210px; display: flex; flex-direction: column; justify-content: flex-end; }
+.doghero img.cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.doghero .ini { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); font-size: 84px; font-weight: 700; opacity: .25; }
+.doghero .shade { position: relative; padding: 46px 14px 12px; background: linear-gradient(transparent, rgba(0,0,0,.62)); }
+.doghero .name { font-size: 26px; font-weight: 750; line-height: 1.1; }
+.doghero .meta { font-size: 13px; opacity: .9; margin-top: 2px; }
+.doghero .discs { margin-top: 4px; font-size: 16px; letter-spacing: 2px; }
+.doghero .edit { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,.35); color: #fff; border-radius: 99px; padding: 4px 10px; font-size: 12px; }
+.doghero .stats { margin-top: 10px; }
+.doghero .stat { background: rgba(255,255,255,.18); backdrop-filter: blur(3px); }
+.greet { font-size: 13px; color: var(--muted); margin: 0 2px 8px; }
+.dogpick { display: flex; gap: 10px; overflow-x: auto; margin: 0 0 10px; padding: 2px; scrollbar-width: none; }
+.dogpick button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font: inherit; font-size: 11px; color: var(--muted); cursor: pointer; min-width: 52px; }
+.dogpick button .avatar { outline: 2px solid transparent; outline-offset: 2px; }
+.dogpick button.on { color: var(--ink); font-weight: 650; }
+.dogpick button.on .avatar { outline-color: var(--green); }
+.badge-n { background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 7px; font-size: 12px; font-weight: 650; }

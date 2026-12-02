@@ -1,3 +1,4 @@
+import { activeDog } from './core.js';
 import { sb, state, $, $$, esc, nl2br, fmtDate, toLocalInput, toast, setTitle, friendlyError, openModal, closeModal,
   confirmBox, discName, dogName, behavior, activeDogs, cacheGet, cacheSet, cacheDel, queueSave, CATS, discIcon, dogAvatar } from './core.js';
 
@@ -204,7 +205,7 @@ let watchId = null, wakeLock = null, recording = null;
 
 function blankSession(status) {
   return {
-    session: { id: crypto.randomUUID(), owner_id: state.user.id, dog_id: activeDogs()[0]?.id || null, status: status || 'genomford',
+    session: { id: crypto.randomUUID(), owner_id: state.user.id, dog_id: activeDog()?.id || null, status: status || 'genomford',
       date: new Date().toISOString(), place: '', weather: '', form: null, stress: null, duration_min: null, notes: '',
       plan_id: null, group_event_id: null },
     exercises: [], track: null, shares: [], progressMap: {}, isNew: true,
@@ -356,9 +357,9 @@ function bindEx(app, card) {
   const q = sel => $(sel, card);
   const tap = (el, fn) => { if (!el) return; el.addEventListener('click', ev => { ev.preventDefault(); fn(); }); };
   const re = () => { saveDraft(); refreshEx(app, i); };
-  tap(q('.y'), () => { e.trials.push(true); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate(15); });
-  tap(q('.n'), () => { e.trials.push(false); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); });
-  tap(q('.u'), () => { e.trials.pop(); autoDecision(e); re(); });
+  tap(q('.bigbtns .y'), () => { e.trials.push(true); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate(15); });
+  tap(q('.bigbtns .n'), () => { e.trials.push(false); autoDecision(e); re(); if (navigator.vibrate) navigator.vibrate([10, 40, 10]); });
+  tap(q('.bigbtns .u'), () => { e.trials.pop(); autoDecision(e); re(); });
   tap(q('.lvlbtn'), () => { e._lvl = !e._lvl; refreshEx(app, i); });
   $$('[data-lv]', card).forEach(li => tap(li, () => { e.level = +li.dataset.lv; e.trials = []; e.decision = null; e.manual = false; e._lvl = false; re(); }));
   $$('.decision button', card).forEach(b => tap(b, () => { e.decision = e.decision === b.dataset.d ? null : b.dataset.d; e.manual = true; re(); }));

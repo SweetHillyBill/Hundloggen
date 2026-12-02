@@ -1,5 +1,5 @@
 import { sb, state, $, $$, esc, nl2br, fmtDate, todayISO, age, toast, setTitle, friendlyError, openModal, closeModal,
-  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto } from './core.js';
+  confirmBox, discName, behavior, activeDogs, reloadDogs, reloadBehaviors, CATS, discIcon, dogAvatar, uploadDogPhoto, setActiveDog } from './core.js';
 import { rate } from './pass.js';
 
 export const shortDisc = id => discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, '');
@@ -75,20 +75,21 @@ export function viewDogForm(app, id) {
     if (r.error) { btn.disabled = false; return toast(friendlyError(r.error)); }
     if (photoFile) { try { await uploadDogPhoto(r.data.id, photoFile); } catch (err) { toast('Bilden kunde inte sparas: ' + friendlyError(err), 4000); } }
     await reloadDogs(); toast('Sparat');
+    if (!id) setActiveDog(r.data.id);
     location.hash = `#/hundar/${r.data.id}`;
   };
   if (id) $('#del', app).onclick = async () => {
     if (!await confirmBox(`Ta bort ${d.name} och alla pass, nivåer och anteckningar? Arkivera i stället om du vill spara historiken.`, 'Ta bort allt')) return;
     const r = await sb.from('dogs').delete().eq('id', id);
     if (r.error) return toast(friendlyError(r.error));
-    await reloadDogs(); toast('Borttagen'); location.hash = '#/hundar';
+    await reloadDogs(); toast('Borttagen'); location.hash = '#/uppgifter';
   };
 }
 
 export async function viewDog(app, id, tabArg) {
   const d = state.dogs.find(x => x.id === id);
   if (!d) { app.innerHTML = '<div class="empty">Hunden hittades inte.</div>'; return; }
-  setTitle(d.name, true);
+  setTitle(d.name, true); setActiveDog(id);
   const tab = tabArg || new URLSearchParams(location.hash.split('?')[1] || '').get('flik') || 'niva';
   const since = new Date(Date.now() - 56 * 864e5).toISOString();
   const [prog, goals, health, sess] = await Promise.all([
@@ -114,7 +115,7 @@ export async function viewDog(app, id, tabArg) {
         <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
         <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
-    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
+    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
       .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
     <div id="db"></div>`;
   $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
@@ -135,6 +136,7 @@ export async function viewDog(app, id, tabArg) {
     }).join('');
     return;
   }
+  if (tab === 'meriter') return results(app, body, d);
   if (tab === 'mal') {
     body.innerHTML = `<div class="list">${(goals.data || []).map(g => `<label class="item" style="margin:0;font-weight:400;font-size:15px;color:var(--ink)">
         <input type="checkbox" data-g="${g.id}" ${g.done ? 'checked' : ''}>
@@ -183,6 +185,64 @@ export async function viewDog(app, id, tabArg) {
       ${row('Övrigt', d.notes)}</div>
     <div class="btns"><a class="btn secondary" href="#/pass?hund=${id}">Alla pass</a><a class="btn secondary" href="#/planer?hund=${id}">Planer</a></div>`;
 }
+// ============ meriter: tävlingar, prov, titlar ============
+const RK = { tavling: 'Tävling', prov: 'Prov', titel: 'Titel eller utmärkelse', utstallning: 'Utställning', ovrigt: 'Övrigt' };
+const RI = { tavling: '🏆', prov: '📋', titel: '🎖️', utstallning: '🎀', ovrigt: '⭐' };
+async function results(app, body, d) {
+  const { data, error } = await sb.from('dog_results').select('*').eq('dog_id', d.id).order('date', { ascending: false });
+  if (error) { body.innerHTML = `<div class="empty">${esc(friendlyError(error))}</div>`; return; }
+  const titles = data.filter(x => x.kind === 'titel');
+  const starts = data.filter(x => x.kind === 'tavling' || x.kind === 'prov');
+  const ok = starts.filter(x => /godk|uppfl|1:a|cert|pris/i.test(x.outcome || '') || x.placement === 1).length;
+  body.innerHTML = `
+    ${data.length ? `<div class="stats" style="margin:0 0 10px"><div class="stat card" style="margin:0"><b>${starts.length}</b><span>starter</span></div>
+      <div class="stat card" style="margin:0"><b>${ok}</b><span>godkända eller vinster</span></div><div class="stat card" style="margin:0"><b>${titles.length}</b><span>titlar</span></div></div>` : ''}
+    <div class="list">${data.map(x => `<div class="item link" data-r="${x.id}"><span class="ico">${RI[x.kind]}</span><div class="grow">
+        <div class="row between"><b class="small">${esc(x.event_name || RK[x.kind])}</b>${x.placement ? `<span class="pill ${x.placement <= 3 ? 'green' : ''}">${x.placement}:a</span>` : ''}</div>
+        <div class="sub">${fmtDate(x.date)}${x.discipline_id ? ' · ' + discIcon(x.discipline_id) + ' ' + esc(shortDisc(x.discipline_id)) : ''}${x.klass ? ' · ' + esc(x.klass) : ''}</div>
+        ${x.points != null || x.outcome ? `<div class="sub"><b>${x.points != null ? x.points + (x.max_points ? ' av ' + x.max_points : '') + ' p' : ''}${x.points != null && x.outcome ? ' · ' : ''}${esc(x.outcome || '')}</b></div>` : ''}</div></div>`).join('')
+      || `<div class="item muted small">Inga meriter ännu. Lägg in tävlingar, prov, titlar och utmärkelser för ${esc(d.name)}.</div>`}</div>
+    <div class="btns"><button class="btn" id="addR">＋ Lägg till merit</button></div>`;
+  $('#addR', body).onclick = () => resultForm(app, d);
+  $$('[data-r]', body).forEach(r => r.onclick = () => resultForm(app, d, data.find(x => x.id === r.dataset.r)));
+}
+function resultForm(app, d, x = null) {
+  const v = x || { kind: 'tavling', date: todayISO(), discipline_id: d.disciplines?.[0] || '' };
+  const discs = [...new Set([...(d.disciplines || []), ...(v.discipline_id ? [v.discipline_id] : [])])];
+  openModal(`<h2>${x ? 'Ändra merit' : 'Ny merit'}</h2><form id="rf">
+    <div class="chips" id="rk">${Object.entries(RK).map(([k, t]) => `<button type="button" class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${RI[k]} ${t.split(' ')[0]}</button>`).join('')}</div>
+    <label>Namn på tävling, prov eller titel</label><input name="event_name" value="${esc(v.event_name || '')}" placeholder="t.ex. SBK Sörmland viltspårprov">
+    <div class="grid2"><div><label>Datum</label><input type="date" name="date" value="${v.date}"></div>
+      <div><label>Gren</label><select name="discipline_id"><option value="">Ingen</option>${(discs.length ? discs : state.disciplines.map(z => z.id)).map(id => `<option value="${id}" ${v.discipline_id === id ? 'selected' : ''}>${esc(shortDisc(id))}</option>`).join('')}</select></div>
+      <div><label>Klass</label><input name="klass" value="${esc(v.klass || '')}" placeholder="t.ex. Anlagsklass"></div>
+      <div><label>Ort</label><input name="place" value="${esc(v.place || '')}"></div>
+      <div><label>Poäng</label><input type="number" step="0.5" inputmode="decimal" name="points" value="${v.points ?? ''}"></div>
+      <div><label>Av max</label><input type="number" step="0.5" inputmode="decimal" name="max_points" value="${v.max_points ?? ''}"></div>
+      <div><label>Placering</label><input type="number" inputmode="numeric" name="placement" value="${v.placement ?? ''}"></div>
+      <div><label>Resultat</label><input name="outcome" list="outc" value="${esc(v.outcome || '')}" placeholder="t.ex. Godkänd"></div></div>
+    <datalist id="outc"><option>Godkänd</option><option>Ej godkänd</option><option>1:a pris</option><option>2:a pris</option><option>3:e pris</option><option>Uppflyttad</option><option>Certifikat</option><option>Bryter</option></datalist>
+    <label>Domare</label><input name="judge" value="${esc(v.judge || '')}">
+    <label>Anteckning</label><textarea name="notes" placeholder="Vad gick bra, vad tränar vi på nu?">${esc(v.notes || '')}</textarea>
+    <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="cl">Avbryt</button></div>
+    ${x ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort</button></div>' : ''}</form>`, s => {
+    let kind = v.kind;
+    $$('#rk [data-k]', s).forEach(b => b.onclick = () => { kind = b.dataset.k; $$('#rk [data-k]', s).forEach(z => z.classList.toggle('on', z === b)); });
+    $('#cl', s).onclick = closeModal;
+    if (x) $('#del', s).onclick = async () => { closeModal(); if (!await confirmBox('Ta bort meriten?', 'Ta bort')) return;
+      await sb.from('dog_results').delete().eq('id', x.id); viewDog(app, d.id, 'meriter'); };
+    $('#rf', s).onsubmit = async e => {
+      e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+      const num = k => f[k] === '' ? null : +f[k];
+      const row = { dog_id: d.id, kind, date: f.date, discipline_id: f.discipline_id || null, event_name: f.event_name.trim() || null, klass: f.klass.trim() || null,
+        place: f.place.trim() || null, points: num('points'), max_points: num('max_points'), placement: num('placement'), outcome: f.outcome.trim() || null,
+        judge: f.judge.trim() || null, notes: f.notes.trim() || null };
+      const r = x ? await sb.from('dog_results').update(row).eq('id', x.id) : await sb.from('dog_results').insert(row);
+      if (r.error) return toast(friendlyError(r.error));
+      closeModal(); toast('Sparat'); viewDog(app, d.id, 'meriter');
+    };
+  });
+}
+
 const row = (k, v) => v ? `<div class="item"><div class="grow"><div class="sub">${k}</div><div>${nl2br(v)}</div></div></div>` : '';
 const HK = { vikt: 'Vikt', skada: 'Skada eller hälta', lop: 'Löp', vaccination: 'Vaccination', veterinar: 'Veterinärbesök', avmaskning: 'Avmaskning', ovrigt: 'Övrigt' };
 const HI = { vikt: '⚖️', skada: '🩹', lop: '🔴', vaccination: '💉', veterinar: '🩺', avmaskning: '💊', ovrigt: '📝' };

@@ -174,3 +174,72 @@ export async function uploadDogPhoto(dogId, file) {
   if (r.error) throw r.error;
   return url;
 }
+
+// ---------- vald hund (appen utgår alltid från en hund) ----------
+export function activeDog() {
+  const list = activeDogs(); const id = cacheGet('activeDog');
+  return list.find(d => d.id === id) || list[0] || null;
+}
+export const setActiveDog = id => cacheSet('activeDog', id);
+
+// ---------- profilbild ----------
+export async function uploadMyPhoto(file) {
+  const blob = await compressImage(file, 600);
+  const path = `${state.user.id}/jag.jpg`;
+  const { error } = await sb.storage.from('hundbilder').upload(path, blob, { upsert: true, contentType: 'image/jpeg', cacheControl: '3600' });
+  if (error) throw error;
+  const url = sb.storage.from('hundbilder').getPublicUrl(path).data.publicUrl + '?v=' + Date.now();
+  const r = await sb.from('profiles').update({ photo_url: url }).eq('id', state.user.id);
+  if (r.error) throw r.error;
+  state.profile.photo_url = url; return url;
+}
+export function personAvatar(p, size = 40) {
+  return dogAvatar({ name: p?.display_name || '?', photo_url: p?.photo_url }, size);
+}
+
+// ---------- prata in text ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+export const canDictate = !!SR;
+let rec = null, recBtn = null;
+function stopDictation() { if (rec) { try { rec.stop(); } catch {} } }
+function startDictation(btn, field) {
+  if (rec) { const same = recBtn === btn; stopDictation(); if (same) return; }
+  rec = new SR(); recBtn = btn;
+  rec.lang = 'sv-SE'; rec.continuous = true; rec.interimResults = true;
+  const base = field.value ? field.value.replace(/\s*$/, ' ') : '';
+  let finalText = '';
+  rec.onresult = ev => {
+    let interim = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const t = ev.results[i][0].transcript;
+      if (ev.results[i].isFinal) finalText += t; else interim += t;
+    }
+    let txt = (finalText + interim).trim();
+    if (!base) txt = txt.charAt(0).toUpperCase() + txt.slice(1);
+    field.value = base + txt;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  rec.onerror = ev => { if (ev.error === 'not-allowed') toast('Tillåt mikrofonen för appen i webbläsaren', 3500); else if (ev.error !== 'aborted' && ev.error !== 'no-speech') toast('Taligenkänningen avbröts'); };
+  rec.onend = () => { btn.classList.remove('on'); if (recBtn === btn) { rec = null; recBtn = null; } };
+  btn.classList.add('on');
+  try { rec.start(); } catch { btn.classList.remove('on'); rec = null; }
+}
+// Lägger en mikrofonknapp på alla textfält med flera rader och på fält märkta data-mic
+export function addMics(root) {
+  if (!canDictate || !root) return;
+  root.querySelectorAll('textarea, input[data-mic]').forEach(f => {
+    if (f.dataset.micDone) return; f.dataset.micDone = '1';
+    const wrap = document.createElement('span'); wrap.className = 'micwrap' + (f.tagName === 'INPUT' ? ' inl' : '');
+    f.parentNode.insertBefore(wrap, f); wrap.appendChild(f);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'mic'; b.setAttribute('aria-label', 'Prata in'); b.textContent = '🎤';
+    b.addEventListener('click', ev => { ev.preventDefault(); startDictation(b, f); });
+    wrap.appendChild(b);
+  });
+}
+export function watchMics() {
+  if (!canDictate) return;
+  const run = () => { addMics(document.getElementById('app')); addMics(document.getElementById('sheet')); };
+  new MutationObserver(run).observe(document.getElementById('app'), { childList: true, subtree: true });
+  new MutationObserver(run).observe(document.getElementById('sheet'), { childList: true, subtree: true });
+  window.addEventListener('hashchange', stopDictation);
+}

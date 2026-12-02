@@ -1,7 +1,9 @@
-import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon } from './core.js';
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon,
+  age, activeDog, setActiveDog, personAvatar, uploadMyPhoto, watchMics, canDictate } from './core.js';
 import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate } from './pass.js';
 import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
+import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
 
 const app = $('#app');
 
@@ -12,19 +14,23 @@ const routes = [
   [/^#\/pass\/([\w-]+)\/redigera$/, (p, m) => viewPassEdit(app, m[1], p), 'pass'],
   [/^#\/pass\/([\w-]+)$/, (p, m) => viewPassDetail(app, m[1]), 'pass'],
   [/^#\/pass$/, p => viewPassList(app, p), 'pass'],
-  [/^#\/hundar\/ny$/, () => viewDogForm(app, null), 'hundar'],
-  [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'hundar'],
-  [/^#\/hundar\/([\w-]+)$/, (p, m) => viewDog(app, m[1]), 'hundar'],
-  [/^#\/hundar$/, () => viewDogs(app), 'hundar'],
+  [/^#\/uppgifter$/, () => viewDetails(app), 'uppgifter'],
+  [/^#\/hundar\/ny$/, () => viewDogForm(app, null), 'uppgifter'],
+  [/^#\/hundar\/([\w-]+)\/andra$/, (p, m) => viewDogForm(app, m[1]), 'uppgifter'],
+  [/^#\/hundar\/([\w-]+)$/, (p, m) => viewDog(app, m[1], p.get('flik') || undefined), 'uppgifter'],
+  [/^#\/hundar$/, () => viewDetails(app), 'uppgifter'],
+  [/^#\/vanner\/([\w-]+)$/, (p, m) => viewDirect(app, m[1]), 'vanner'],
+  [/^#\/vanner$/, () => viewFriends(app), 'vanner'],
   [/^#\/grupper\/([\w-]+)$/, (p, m) => viewGroup(app, m[1], p), 'grupper'],
   [/^#\/grupper$/, p => viewGroups(app, p), 'grupper'],
-  [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'mer'],
-  [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'mer'],
-  [/^#\/bibliotek$/, p => viewLibrary(app, p), 'mer'],
-  [/^#\/planer\/ny$/, p => viewPlanForm(app, null, p), 'mer'],
-  [/^#\/planer\/([\w-]+)$/, (p, m) => viewPlanForm(app, m[1], p), 'mer'],
-  [/^#\/planer$/, p => viewPlans(app, p), 'mer'],
-  [/^#\/mer$/, () => viewMore(app), 'mer'],
+  [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'uppgifter'],
+  [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'uppgifter'],
+  [/^#\/bibliotek$/, p => viewLibrary(app, p), 'uppgifter'],
+  [/^#\/planer\/ny$/, p => viewPlanForm(app, null, p), 'uppgifter'],
+  [/^#\/planer\/([\w-]+)$/, (p, m) => viewPlanForm(app, m[1], p), 'uppgifter'],
+  [/^#\/planer$/, p => viewPlans(app, p), 'uppgifter'],
+  [/^#\/installningar$/, () => viewSettings(app), 'installningar'],
+  [/^#\/mer$/, () => viewSettings(app), 'installningar'],
 ];
 
 async function route() {
@@ -38,6 +44,7 @@ async function route() {
     const m = path.match(re);
     if (m) {
       $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+      $('#gearBtn').classList.toggle('on', tab === 'installningar');
       window.scrollTo(0, 0);
       try { await fn(params, m); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; }
       return;
@@ -48,51 +55,80 @@ async function route() {
 window.addEventListener('hashchange', route);
 $('#backBtn').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
 
-// ============ översikt ============
+// ============ översikt: hunden i fokus ============
 const DAYS = ['sön', 'mån', 'tis', 'ons', 'tor', 'fre', 'lör'];
+export async function refreshDots() {
+  try {
+    const [g, f] = await Promise.all([unreadCounts(), friendUnread()]);
+    $('#groupDot').hidden = !Object.values(g).some(Boolean);
+    $('#friendDot').hidden = !f.total;
+    return { g, f };
+  } catch { return { g: {}, f: { total: 0, per: {} } }; }
+}
+
 async function viewHome(app) {
   setTitle('Hundloggen');
   const name = (state.profile?.display_name || '').split(' ')[0];
   const now = new Date();
+  const greet = `Hej${name ? ' ' + esc(name) : ''} · ${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleString('sv-SE', { month: 'long' })}`;
+  const d = activeDog();
+  if (!d) {
+    app.innerHTML = `<div class="greet">${greet}</div>
+      <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Hundloggen</div>
+        <div class="meta">Allt utgår från din hund. Lägg till den, välj vilka grenar ni tränar och ladda upp en bild.</div></div></div>
+      <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till din hund</a></div>`;
+    refreshDots(); return;
+  }
   const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
   const groupIds = state.groups.map(g => g.id);
-  const [planned, recent, week, evs] = await Promise.all([
-    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('owner_id', state.user.id).eq('status', 'planerad')
+  const [planned, recent, week, evs, prog, dots] = await Promise.all([
+    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('dog_id', d.id).eq('status', 'planerad')
       .gte('date', new Date(Date.now() - 864e5).toISOString()).order('date').limit(3),
-    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('owner_id', state.user.id).eq('status', 'genomford')
+    sb.from('sessions').select('*, session_exercises(title, trials), tracks(kind, length_m)').eq('dog_id', d.id).eq('status', 'genomford')
       .order('date', { ascending: false }).limit(4),
-    sb.from('sessions').select('duration_min, session_exercises(trials)').eq('owner_id', state.user.id).eq('status', 'genomford').gte('date', weekStart.toISOString()),
+    sb.from('sessions').select('duration_min, session_exercises(trials)').eq('dog_id', d.id).eq('status', 'genomford').gte('date', weekStart.toISOString()),
     groupIds.length ? sb.from('group_events').select('*, event_signups(user_id, status)').in('group_id', groupIds).gte('starts_at', now.toISOString()).order('starts_at').limit(3) : { data: [] },
+    sb.from('dog_progress').select('*').eq('dog_id', d.id).order('updated_at', { ascending: false }).limit(3),
+    refreshDots(),
   ]);
-  const unread = await unreadCounts();
-  const totalUnread = Object.values(unread).reduce((a, b) => a + b, 0);
-  $('#groupDot').hidden = !totalUnread;
   const wk = week.data || [];
-  const trials = wk.flatMap(s => s.session_exercises.flatMap(e => e.trials || []));
-  const r = rate(trials);
+  const r = rate(wk.flatMap(s => s.session_exercises.flatMap(e => e.trials || [])));
   const pend = (cacheGet('queue') || []).length;
   const upcoming = [
     ...(planned.data || []).map(s => ({ t: new Date(s.date), kind: 'pass', s })),
     ...(evs.data || []).map(e => ({ t: new Date(e.starts_at), kind: 'traff', e })),
   ].sort((a, b) => a.t - b.t).slice(0, 3);
+  const dogs = activeDogs();
+  const unreadG = Object.values(dots.g).reduce((a, b) => a + b, 0), unreadF = dots.f.total;
+  const progRows = (prog.data || []).map(p => { const b = state.behaviors.find(x => x.id === p.behavior_id); if (!b) return '';
+    const max = b.levels.length || 1; const cur = b.levels.find(l => l.nr === p.level);
+    return `<div class="item link" data-go="#/hundar/${d.id}"><span class="ico">${discIcon(b.discipline_id)}</span><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b><span class="small muted">Nivå ${p.level}/${max}</span></div>
+      <div class="bar"><i style="width:${Math.round(p.level / max * 100)}%"></i></div><div class="sub">${esc(cur?.text || '')}</div></div></div>`; }).join('');
 
   app.innerHTML = `
-    <div class="hero"><div class="hi">Hej${name ? ' ' + esc(name) : ''}!</div>
-      <div class="sub">${DAYS[now.getDay()]} ${now.getDate()} ${now.toLocaleString('sv-SE', { month: 'long' })}</div>
-      <div class="stats"><div class="stat"><b>${wk.length}</b><span>pass i veckan</span></div>
-        <div class="stat"><b>${wk.reduce((a, s) => a + (s.duration_min || 0), 0)}</b><span>minuter</span></div>
-        <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div>
+    <div class="greet">${greet}</div>
+    ${dogs.length > 1 ? `<div class="dogpick">${dogs.map(x => `<button data-dog="${x.id}" class="${x.id === d.id ? 'on' : ''}">${dogAvatar(x, 44)}${esc(x.name)}</button>`).join('')}</div>` : ''}
+    <div class="doghero">${d.photo_url ? `<img class="cover" src="${esc(d.photo_url)}" alt="${esc(d.name)}">` : `<div class="ini">${esc(d.name.slice(0, 1).toUpperCase())}</div>`}
+      <a class="edit" href="#/hundar/${d.id}/andra">${d.photo_url ? 'Ändra' : '📷 Lägg till bild'}</a>
+      <div class="shade"><div class="name">${esc(d.name)}</div>
+        <div class="meta">${esc([d.breed, age(d.birth_date)].filter(Boolean).join(' · '))}</div>
+        ${d.disciplines?.length ? `<div class="discs">${d.disciplines.map(discIcon).join(' ')}</div>` : ''}
+        <div class="stats"><div class="stat"><b>${wk.length}</b><span>pass i veckan</span></div>
+          <div class="stat"><b>${wk.reduce((a, s) => a + (s.duration_min || 0), 0)}</b><span>minuter</span></div>
+          <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade</span></div></div></div></div>
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
-    ${state.dogs.length ? `<div class="btns"><a class="btn" href="#/pass/ny">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera</a></div>` : ''}
-    <h2>Mina hundar</h2>
-    <div class="dogs">${activeDogs().map(dogTile).join('')}<div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
-    ${totalUnread ? `<div class="list"><div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${totalUnread} nya meddelanden</b>
-      <div class="sub">${state.groups.filter(g => unread[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div></div>` : ''}
+    <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
+    ${unreadG || unreadF ? `<div class="list">
+      ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
+      ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
+        <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
+    ${!d.disciplines?.length ? `<div class="card center small">Välj vilka grenar ${esc(d.name)} tränar, så visar appen rätt övningar.<div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${d.id}/andra">Välj grenar</a></div></div>` : ''}
+    ${progRows ? `<h2>${esc(d.name)} tränar på</h2><div class="list">${progRows}</div>` : ''}
     ${upcoming.length ? `<h2>Kommande</h2><div class="list">${upcoming.map(u => {
       const when = `<div class="when"><b>${u.t.getDate()}</b><span>${DAYS[u.t.getDay()]}</span></div>`;
       if (u.kind === 'pass') {
         const ex = u.s.session_exercises.map(e => e.title).join(', ');
-        return `<div class="item link" data-go="#/pass/${u.s.id}/redigera">${when}<div class="grow"><b>Planerat pass · ${esc(dogName(u.s.dog_id))}</b>
+        return `<div class="item link" data-go="#/pass/${u.s.id}/redigera">${when}<div class="grow"><b>Planerat pass</b>
           <div class="sub">${fmtTime(u.s.date)}${ex ? ' · ' + esc(ex) : ''}</div></div><span class="chev">›</span></div>`;
       }
       const g = state.groups.find(x => x.id === u.e.group_id); const me = u.e.event_signups.find(x => x.user_id === state.user.id);
@@ -100,39 +136,79 @@ async function viewHome(app) {
         <div class="sub">${fmtTime(u.e.starts_at)} · ${esc(g?.name || '')}${u.e.place ? ' · ' + esc(u.e.place) : ''}</div></div>
         <span class="pill ${me?.status === 'kommer' ? 'green' : 'orange'}">${me ? { kommer: 'Kommer', kanske: 'Kanske', kommer_inte: 'Nej' }[me.status] : 'Svara'}</span></div>`;
     }).join('')}</div>` : ''}
-    <h2>Senaste passen</h2>
+    <h2>Senaste passen med ${esc(d.name)}</h2>
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
-      : `<div class="card center small muted">${state.dogs.length ? 'Inga pass ännu. Tryck Logga pass när ni tränar.' : 'Börja med att lägga till din hund och välja vilka grenar ni tränar.'}</div>`}`;
-  $$('[data-id]', app).forEach(c => c.onclick = () => c.classList.contains('dogtile') ? (location.hash = `#/hundar/${c.dataset.id}`) : openSession(c));
+      : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}`;
+  $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
+  $$('.list [data-id]', app).forEach(c => c.onclick = () => openSession(c));
   $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
-  $('[data-new]', app).onclick = () => { location.hash = '#/hundar/ny'; };
 }
 
-// ============ mer ============
-async function viewMore(app) {
-  setTitle('Mer');
+// ============ uppgifter: hundar och jag ============
+function viewDetails(app) {
+  setTitle('Uppgifter');
+  const arch = state.dogs.filter(d => d.archived);
+  const p = state.profile || {};
   app.innerHTML = `
+    <h2 style="margin-top:4px">Mina hundar</h2>
+    <div class="dogs">${activeDogs().map(dogTile).join('')}<div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
+    ${arch.length ? `<details class="box"><summary>Arkiverade hundar (${arch.length})</summary><div class="dogs" style="margin-top:8px">${arch.map(dogTile).join('')}</div></details>` : ''}
+    <h2>Om mig</h2>
+    <div class="list"><div class="item link" id="me">${personAvatar(p, 48)}<div class="grow"><b>${esc(p.display_name || '')}</b>
+      <div class="sub">${esc(state.user.email)}</div></div><span class="chev">›</span></div>
+      <div class="item link" id="code"><span class="ico">🤝</span><div class="grow"><b>Min vänkod</b><div class="sub">${esc(p.friend_code || '')}</div></div><span class="chev">›</span></div></div>
+    <h2>Träning</h2>
     <div class="list">
-      <div class="item link" data-go="#/bibliotek"><span class="ico">📚</span><div class="grow"><b>Bibliotek</b><div class="sub">Grenar, övningar och nivåer</div></div><span class="chev">›</span></div>
       <div class="item link" data-go="#/planer"><span class="ico">🗓️</span><div class="grow"><b>Planer</b><div class="sub">Fokusövningar och pass per vecka</div></div><span class="chev">›</span></div>
+      <div class="item link" data-go="#/bibliotek"><span class="ico">📚</span><div class="grow"><b>Bibliotek</b><div class="sub">Grenar, övningar och nivåer</div></div><span class="chev">›</span></div>
+    </div>`;
+  $$('.dogtile[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/hundar/${c.dataset.id}`; });
+  $('[data-new]', app).onclick = () => { location.hash = '#/hundar/ny'; };
+  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
+  $('#code', app).onclick = () => myCodeDialog();
+  $('#me', app).onclick = () => profileDialog(() => viewDetails(app));
+}
+
+function profileDialog(done) {
+  const p = state.profile || {}; let file = null;
+  openModal(`<h2>Om mig</h2><form id="pf">
+    <div class="photo-pick"><span id="av">${personAvatar(p, 64)}</span><label class="btn secondary small" style="margin:0;display:inline-flex">📷 ${p.photo_url ? 'Byt bild' : 'Lägg till bild'}
+      <input type="file" id="ph" accept="image/*" hidden></label></div>
+    <label>Namn som visas för vänner och grupper</label><input name="n" value="${esc(p.display_name || '')}" required>
+    <div class="btns"><button class="btn">Spara</button><button type="button" class="btn secondary" id="cl">Avbryt</button></div></form>`, s => {
+    $('#cl', s).onclick = closeModal;
+    $('#ph', s).onchange = e => { file = e.target.files[0]; if (file) $('#av', s).innerHTML = `<img class="avatar" style="width:64px;height:64px" src="${URL.createObjectURL(file)}">`; };
+    $('#pf', s).onsubmit = async e => {
+      e.preventDefault(); const n = new FormData(e.target).get('n').trim();
+      const r = await sb.from('profiles').update({ display_name: n }).eq('id', state.user.id);
+      if (r.error) return toast(friendlyError(r.error)); state.profile.display_name = n;
+      if (file) { try { await uploadMyPhoto(file); } catch (err) { toast('Bilden kunde inte sparas: ' + friendlyError(err), 4000); } }
+      closeModal(); toast('Sparat'); done && done();
+    };
+  });
+}
+
+// ============ inställningar (kugghjulet) ============
+async function viewSettings(app) {
+  setTitle('Inställningar', true);
+  app.innerHTML = `
+    <h2 style="margin-top:4px">Konto</h2>
+    <div class="list">
+      <div class="item"><span class="ico">✉️</span><div class="grow"><b>Inloggad</b><div class="sub">${esc(state.user.email)}</div></div></div>
+      <div class="item link" id="pw"><span class="ico">🔑</span><div class="grow"><b>Byt lösenord</b></div><span class="chev">›</span></div>
+      <div class="item link" id="out"><span class="ico">↩️</span><div class="grow"><b>Logga ut</b></div><span class="chev">›</span></div>
     </div>
-    <h2>Profil</h2>
-    <form class="card" id="pf"><label style="margin-top:0">Namn som visas i grupper</label><input name="n" value="${esc(state.profile?.display_name || '')}" required>
-      <div class="small muted" style="margin:6px 0 10px">Inloggad som ${esc(state.user.email)}</div>
-      <div class="btns" style="margin:0"><button class="btn small">Spara</button><button type="button" class="btn small secondary" id="pw">Lösenord</button><button type="button" class="btn small secondary" id="out">Logga ut</button></div></form>
+    <h2>Prata in text</h2>
+    <div class="card small">${canDictate
+      ? 'Tryck 🎤 i ett textfält och prata. Texten skrivs ut medan du pratar. Tryck igen för att sluta. Taligenkänningen görs av telefonens webbläsare.'
+      : 'Den här webbläsaren saknar taligenkänning. Använd Chrome på Android eller Safari på iPhone, eller mikrofonen på telefonens tangentbord.'}</div>
     ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
     <h2>Om Hundloggen</h2>
     <div class="card small">
       <p style="margin-top:0">Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
       <p>Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt, med vissa undantag för jakt och träning.</p>
-      <p class="muted" style="margin-bottom:0">Dina hundar och pass syns bara för dig och för grupper du själv delar ett pass med.</p>
+      <p class="muted" style="margin-bottom:0">Dina hundar och pass syns bara för dig och för grupper du själv delar ett pass med. Meddelanden till vänner syns bara för er två.</p>
     </div>`;
-  $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
-  $('#pf', app).onsubmit = async e => {
-    e.preventDefault(); const n = new FormData(e.target).get('n').trim();
-    const r = await sb.from('profiles').update({ display_name: n }).eq('id', state.user.id);
-    if (r.error) return toast(friendlyError(r.error)); state.profile.display_name = n; toast('Sparat');
-  };
   $('#out', app).onclick = async () => { await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload(); };
   $('#pw', app).onclick = () => newPasswordDialog();
   if (state.isAdmin) loadInvites($('#inv', app));
@@ -168,7 +244,7 @@ function newPasswordDialog() {
 
 // ============ inloggning ============
 function viewAuth(mode = 'in') {
-  $('#tabbar').hidden = true; setTitle('Hundloggen');
+  $('#tabbar').hidden = true; $('#gearBtn').hidden = true; setTitle('Hundloggen');
   const q = new URLSearchParams(location.search);
   const code = q.get('inbjudan') || q.get('kod') || '';
   if (code && mode === 'in' && !viewAuth._shown) { viewAuth._shown = true; mode = 'ny'; }
@@ -216,7 +292,7 @@ function viewAuth(mode = 'in') {
 // ============ start ============
 async function start(session) {
   state.user = session.user;
-  $('#tabbar').hidden = false;
+  $('#tabbar').hidden = false; $('#gearBtn').hidden = false;
   try { await loadBase(); }
   catch (e) {
     const c = cacheGet('base');
@@ -230,7 +306,9 @@ async function start(session) {
     location.hash = `#/grupper?kod=${code}`;
   } else if (q.get('inbjudan')) history.replaceState(null, '', location.pathname + location.hash);
   flushQueue();
+  watchMics();
   route();
+  setInterval(() => { if (document.visibilityState === 'visible') refreshDots(); }, 60000);
 }
 
 let started = false;
