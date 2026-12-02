@@ -470,3 +470,13 @@ img { -webkit-user-drag: none; }
 .stephead span { flex: 0 0 30px; height: 30px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 16px; }
 .pickpill { flex: none; padding: 8px 14px; border-radius: 18px; background: var(--green); color: #fff; font-weight: 700; font-size: 15px; }
 .pickpill.on { background: #cfe3d4; color: var(--green); }
+
+/* Mål och färdplan */
+.goal { padding: 14px; }
+.roadmap { list-style: none; margin: 0 0 12px; padding: 0; }
+.roadmap li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-left: 3px solid var(--line); margin-left: 15px; padding-left: 14px; position: relative; }
+.roadmap li .n { position: absolute; left: -17px; top: 8px; width: 30px; height: 30px; border-radius: 50%; background: var(--soft); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+.roadmap li .grow { padding-left: 14px; font-size: 16px; }
+.roadmap li.done .n { background: #cfe3d4; color: var(--green); } .roadmap li.done b { color: var(--muted); font-weight: 500; }
+.roadmap li.now .n { background: var(--green); color: #fff; box-shadow: 0 0 0 4px #cfe3d4; } .roadmap li.now { border-left-color: var(--green); }
+a.pickpill { text-decoration: none; }

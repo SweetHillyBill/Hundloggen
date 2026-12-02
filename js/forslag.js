@@ -61,6 +61,9 @@ export async function buildSuggestions(dog) {
       if (level[b.id]) add(b, compDays <= 3 ? 5 : 20, `${upcoming.event_name || 'Tävling'} om ${compDays} dagar`);
   }
   for (const g of goals.data || []) {
+    // mål kopplade till en övning eller gren: föreslå det som ligger under målnivån
+    if (g.kind === 'ovning') { const b = bs.find(x => x.id === g.behavior_id); if (b && (level[b.id] || 0) < g.target_level) add(b, 30, `Mål: ${g.title}`); continue; }
+    if (g.kind === 'gren') { for (const b of bs.filter(x => x.discipline_id === g.discipline_id && (level[x.id] || 0) < g.target_level)) add(b, 18, `Mål: ${g.title}`); continue; }
     const gw = words(g.title);
     for (const b of bs) {
       const dname = state.disciplines.find(d => d.id === b.discipline_id)?.name || '';

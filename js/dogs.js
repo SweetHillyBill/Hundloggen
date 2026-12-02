@@ -5,6 +5,7 @@ import { openGuide } from './ovning.js';
 import { filesBlock, addFileDialog, uploadFile, FK } from './filer.js';
 import { mediaBlock, pendingThumbs, addPending, flushPending } from './media.js';
 import { KLASSER, klass, readiness } from './klasser.js';
+import { goalsTab } from './mal.js';
 
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
@@ -181,23 +182,7 @@ export async function viewDog(app, id, tabArg) {
     return filesBlock($('#pf', body), { dog_id: id }, { dog_id: id });
   }
   if (tab === 'meriter') return results(app, body, d);
-  if (tab === 'mal') {
-    body.innerHTML = `<div class="list">${(goals.data || []).map(g => `<label class="item" style="margin:0;font-weight:400;font-size:15px;color:var(--ink)">
-        <input type="checkbox" data-g="${g.id}" ${g.done ? 'checked' : ''}>
-        <span class="grow" style="${g.done ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(g.title)}
-        ${g.target_date ? `<span class="sub" style="display:block">${fmtDate(g.target_date)}</span>` : ''}</span>
-        <button class="btn ghost small" data-delg="${g.id}">✕</button></label>`).join('') || '<div class="item muted small">Inga mål ännu.</div>'}</div>
-      <form id="gform" class="card"><label style="margin-top:0">Nytt mål</label><input name="t" placeholder="t.ex. Godkänd anlagsklass viltspår">
-        <div class="grid2"><div><label>Senast</label><input type="date" name="d"></div><div><label>&nbsp;</label><button class="btn block">Lägg till</button></div></div></form>`;
-    $$('input[data-g]', body).forEach(c => c.onchange = async () => { await sb.from('goals').update({ done: c.checked }).eq('id', c.dataset.g); viewDog(app, id, 'mal'); });
-    $$('[data-delg]', body).forEach(b => b.onclick = async e => { e.preventDefault();
-      if (await confirmBox('Ta bort målet?', 'Ta bort')) { await sb.from('goals').delete().eq('id', b.dataset.delg); viewDog(app, id, 'mal'); } });
-    $('#gform', body).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
-      if (!f.get('t').trim()) return;
-      const rr = await sb.from('goals').insert({ dog_id: id, title: f.get('t').trim(), target_date: f.get('d') || null });
-      if (rr.error) return toast(friendlyError(rr.error)); viewDog(app, id, 'mal'); };
-    return;
-  }
+  if (tab === 'mal') return goalsTab(body, d, goals.data || [], progMap, () => viewDog(app, id, 'mal'));
   if (tab === 'halsa') {
     body.innerHTML = `<div class="list">${(health.data || []).map(h => `<div class="item"><span class="ico">${HI[h.kind] || '📝'}</span><div class="grow"><b class="small">${esc(HK[h.kind] || h.kind)}</b>
         <div class="sub">${fmtDate(h.date)}${h.value != null ? ' · ' + h.value + (h.kind === 'vikt' ? ' kg' : '') : ''}${h.notes ? ' · ' + esc(h.notes) : ''}</div></div>

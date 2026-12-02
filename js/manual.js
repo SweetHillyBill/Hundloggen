@@ -44,7 +44,9 @@ const KAP = [
     ['Utställning', 'Välj klass, tryck på kvalitetspriset (t.ex. Excellent) och på alla utmärkelser hunden fick (t.ex. Ck, Cert, BIR). Skriv av eller prata in domarens kritik.'],
     ['Moment och poäng', 'På tävlingar och prov kan du fylla i varje moment under <b>Moment och poäng</b>. Moment med låga poäng blir förslag på träning.'],
     ['Läs in protokollet', 'Tryck <b>📷 Fota</b> för att fota domarprotokollet, eller <b>🖼️ Från bilder</b> om du redan har en bild på det. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
-    ['Mål', 'Under <b>Utveckling</b> och <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
+    ['Mål med färdplan', 'Gå till hunden, <b>Utveckling</b> och <b>Mål</b>, och tryck <b>＋ Nytt mål</b>. Välj <b>En nivå i en övning</b> (till exempel nivå 3 i Rutan), <b>En nivå i en hel gren</b> eller <b>Eget mål</b>. Välj nivå och gärna ett datum.'],
+    ['Följ färdplanen', 'Varje mål visar hur långt ni har kommit och en <b>🗺️ Färdplan</b> med stegen som är kvar. Har du satt ett datum står det vilken vecka varje steg passar. Tryck <b>Träna</b> för att starta ett pass med rätt övning och nivå. Under <b>💡 Upplägg</b> får du tips, till exempel om ni ligger efter planen. När målet är nått bockas det av av sig självt.'],
+    ['Tävlingsmål', 'Under <b>Meriter</b> finns <b>Tävlingsmål</b>, där du väljer en klass ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
     ['Förslag på träning', 'På startsidan visas förslag utifrån resultat, svaga moment och tidigare pass.'],
   ]],
   ['📄', 'Papper', [
