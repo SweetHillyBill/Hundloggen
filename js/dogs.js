@@ -54,19 +54,27 @@ export async function viewDogForm(app, id) {
   // nivå per övning i valda grenar
   const lv = {}, before = {};
   if (id) { const { data } = await sb.from('dog_progress').select('behavior_id, level').eq('dog_id', id); for (const p of data || []) { lv[p.behavior_id] = p.level; before[p.behavior_id] = p.level; } }
-  const openDc = new Set();
+  const openDc = new Set(); let openB = null;
   const discSum = () => { $('#discsum', app).textContent = chosen.size ? `(${[...chosen].map(shortDisc).join(', ')})` : '(inga valda)'; };
   const renderEx = () => {
     const el = $('#exsel', app);
-    el.innerHTML = (chosen.size ? `<h2>Var är ${esc(f_name())} i dag?</h2><p class="small muted" style="margin:-4px 2px 8px">Tryck på en gren för att sätta nivån på övningarna.</p>` : '') +
+    el.innerHTML = (chosen.size ? `<h2>Var är ${esc(f_name())} i dag?</h2><p class="small muted" style="margin:-4px 2px 8px">Varje övning tränas i steg, från lätt till svårt. Tryck på en gren och sedan <b>Ändra</b> för att välja var hunden är.</p>` : '') +
       [...chosen].map(dc => { const bs = state.behaviors.filter(b => b.discipline_id === dc); if (!bs.length) return '';
       const set = bs.filter(b => lv[b.id]).length;
       return `<details class="box fold" data-dc="${dc}" ${openDc.has(dc) ? 'open' : ''}><summary><span>${discIcon(dc)} ${esc(shortDisc(dc))} <small class="muted">${set ? `${set} av ${bs.length} övningar har nivå` : `${bs.length} övningar, ingen nivå satt`}</small></span></summary>
-        <div class="list" style="margin-top:6px">${bs.map(b => `<div class="item"><div class="grow">
-        <b class="small">${esc(b.name)}</b>${lv[b.id] ? `<div class="sub">${esc(b.levels.find(l => l.nr === lv[b.id])?.text || '')}</div>` : ''}
-        <div class="lvchips"><button type="button" data-b="${b.id}" data-l="0" class="${!lv[b.id] ? 'on' : ''}">Ej börjat</button>${b.levels.map(l => `<button type="button" data-b="${b.id}" data-l="${l.nr}" class="${lv[b.id] === l.nr ? 'on' : ''}">${l.nr}</button>`).join('')}</div></div></div>`).join('')}</div></details>`; }).join('');
+        <div class="list" style="margin-top:6px">${bs.map(b => { const cur = lv[b.id] || 0, txt = b.levels.find(l => l.nr === cur)?.text;
+          return `<div class="item lvitem"><div class="grow">
+          <button type="button" class="lvhead" data-open="${b.id}"><span class="grow"><b>${esc(b.name)}</b>
+            <span class="lvnow ${cur ? '' : 'none'}">${cur ? `Steg ${cur} av ${b.levels.length}: ${esc(txt || '')}` : 'Inte börjat än'}</span></span>
+            <span class="lvbtn">${openB === b.id ? 'Stäng' : 'Ändra'}</span></button>
+          ${openB === b.id ? `<p class="small muted" style="margin:8px 0 4px">Välj det steg ${esc(f_name())} klarar säkert i dag. Steg 1 är lättast.</p>
+          <ul class="ladder pick big">
+            <li data-b="${b.id}" data-l="0" class="${!cur ? 'cur' : ''}"><span class="n">–</span><span>Inte börjat än</span></li>
+            ${b.levels.map(l => `<li data-b="${b.id}" data-l="${l.nr}" class="${l.nr < cur ? 'done' : l.nr === cur ? 'cur' : ''}"><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>` : ''}
+        </div></div>`; }).join('')}</div></details>`; }).join('');
     $$('details[data-dc]', el).forEach(dt => dt.ontoggle = () => { dt.open ? openDc.add(dt.dataset.dc) : openDc.delete(dt.dataset.dc); });
-    $$('[data-b]', el).forEach(x => x.onclick = () => { lv[x.dataset.b] = +x.dataset.l; renderEx(); });
+    $$('[data-open]', el).forEach(x => x.onclick = () => { openB = openB === x.dataset.open ? null : x.dataset.open; renderEx(); });
+    $$('[data-b]', el).forEach(x => x.onclick = () => { lv[x.dataset.b] = +x.dataset.l; openB = null; renderEx(); });
   };
   const f_name = () => ($('[name=name]', app).value || 'hunden').trim();
   renderEx(); discSum();

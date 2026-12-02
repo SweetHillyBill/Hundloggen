@@ -379,3 +379,10 @@ details.fold > summary small { display: block; font-weight: 400; font-size: 15px
 details.fold > summary span { font-size: 18px; font-weight: 600; }
 details.fold > summary { height: auto; padding: 10px 0; }
 details.fold > summary span { white-space: normal; }
+.lvhead { all: unset; display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer; min-height: 52px; box-sizing: border-box; }
+.lvhead b { display: block; font-size: 17px; }
+.lvnow { display: block; font-size: 15px; color: var(--ink); margin-top: 2px; }
+.lvnow.none { color: var(--muted, #777); }
+.lvbtn { flex: none; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-weight: 600; font-size: 16px; background: var(--soft); }
+.ladder.big li { font-size: 16px; padding: 12px 4px; min-height: 48px; align-items: center; }
+.ladder.big .n { width: 30px; height: 30px; font-size: 15px; }

@@ -16,7 +16,7 @@ function body(b, level, dog) {
     ${sec('Så tränar du', g?.steg?.length ? `<ol class="steps">${g.steg.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '')}
     ${sec('Nivåer', b.levels?.length ? `<div class="card" style="padding:8px 12px">
       ${dog ? `<div class="small" style="margin-bottom:4px">Tryck på den nivå <b>${esc(dog.name)}</b> klarar i dag. Passen startar sedan där.</div>` : ''}
-      <ul class="ladder ${dog ? 'pick' : ''}">${b.levels.map(l => `<li ${dog ? `data-setlv="${l.nr}"` : ''} class="${level && l.nr < level ? 'done' : level && l.nr === level ? 'cur' : ''}"><span class="n">${l.nr}</span><span class="grow">${esc(l.text)}</span>${level === l.nr ? '<span class="pill orange">I dag</span>' : ''}</li>`).join('')}</ul>
+      <ul class="ladder ${dog ? 'pick big' : ''}">${b.levels.map(l => `<li ${dog ? `data-setlv="${l.nr}"` : ''} class="${level && l.nr < level ? 'done' : level && l.nr === level ? 'cur' : ''}"><span class="n">${l.nr}</span><span class="grow">${esc(l.text)}</span>${level === l.nr ? '<span class="pill orange">I dag</span>' : ''}</li>`).join('')}</ul>
       ${dog && level ? '<button class="btn ghost small" data-setlv="0">Ej påbörjad</button>' : ''}
       <div class="small muted" style="margin-top:6px">Gå vidare när hunden lyckas 5 av 5. Stanna vid 4 av 5. Gör det lättare vid 3 eller färre.</div></div>` : '')}
     ${sec('Vanliga fel', g?.fel?.length ? `<div class="list">${g.fel.map(f => `<div class="item"><span class="ico">✗</span><div class="grow small">${esc(f)}</div></div>`).join('')}</div>` : '')}
