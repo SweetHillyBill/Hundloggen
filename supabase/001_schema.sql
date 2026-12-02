@@ -77,6 +77,8 @@ create table public.dog_progress (
   primary key (dog_id, behavior_id)
 );
 
+create index on public.dog_progress(behavior_id);
+
 create table public.goals (
   id uuid primary key default gen_random_uuid(),
   dog_id uuid not null references public.dogs(id) on delete cascade,
@@ -86,6 +88,7 @@ create table public.goals (
   done boolean not null default false,
   created_at timestamptz not null default now()
 );
+create index on public.goals(dog_id);
 
 create table public.health_events (
   id uuid primary key default gen_random_uuid(),
@@ -371,7 +374,7 @@ $$;
 
 -- Slumpkod, 8 tecken utan förväxlingsbara tecken
 create or replace function public.random_code()
-returns text language sql volatile as $$
+returns text language sql volatile set search_path = public as $$
   select string_agg(substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789', 1 + floor(random()*32)::int, 1), '')
   from generate_series(1,8);
 $$;
@@ -414,7 +417,7 @@ begin
 end;
 $$;
 
-revoke execute on function public.random_code() from public, anon;
+revoke execute on function public.random_code() from public, anon, authenticated;
 revoke execute on function public.handle_new_user() from public, anon, authenticated;
 revoke execute on function public.check_invite_before_signup() from public, anon, authenticated;
 revoke execute on function public.handle_new_group() from public, anon, authenticated;
