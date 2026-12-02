@@ -75,8 +75,12 @@ async function route() {
       $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
       const fab = $('#plusBtn'); if (fab && state.user) fab.hidden = !/^#\/(|pass|uppgifter|vanner|grupper|hundar\/[0-9a-f-]{36}(\?.*)?)$/.test(location.hash.split('?')[0].replace(/^#?$/, '#/') === '#/' ? '#/' : location.hash.replace(/\?.*$/, ''));
       $('#gearBtn').classList.toggle('on', tab === 'installningar');
-      window.scrollTo(0, 0);
-      try { await fn(params, m); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; }
+      const run = async () => { try { await fn(params, m); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; } };
+      // Mjuk övergång: gamla sidan ligger kvar tills den nya är klar (högst en halv sekund), sedan tonas de över
+      const swap = () => { window.scrollTo(0, 0); const p = run(); return Promise.race([p, new Promise(r => setTimeout(r, 500))]); };
+      if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches && state.curHash !== state.prevHash) {
+        try { await document.startViewTransition(swap).finished; } catch { }
+      } else { app.classList.remove('fadein'); await swap(); void app.offsetWidth; app.classList.add('fadein'); }
       return;
     }
   }
