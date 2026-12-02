@@ -1,4 +1,4 @@
-# Hundloggen
+# Nosboken
 
 Träningsapp för alla hundar och alla grenar: vardagslydnad, lydnad, rallylydnad, agility, hoopers, nose work, bruks (spår, sök, rapport, patrull, skydd), IGP, viltspår, jakt, vallning, drag med mera.
 
