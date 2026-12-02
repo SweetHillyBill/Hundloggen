@@ -4,6 +4,9 @@ import { GUIDER } from './guider.js';
 import { checkRosettes } from './rosett.js';
 
 // Djupare förklaring av en övning: vad, varför, utrustning, steg, nivåer, vanliga fel och tips
+// Hundförbudstiden 1 mars till 20 augusti (jaktlagen 6 §)
+export const forbudstid = (d = new Date()) => { const m = d.getMonth() + 1, day = d.getDate(); return (m > 2 && m < 8) || (m === 8 && day <= 20); };
+const LOS = 'Det är hundförbudstid nu, 1 mars till 20 augusti. Träna den här övningen med hunden i lina, eller lös bara där SKK:s tillstånd eller jakttiden tillåter och markägaren har sagt ja.';
 export const guideFor = b => b ? GUIDER[`${b.discipline_id}|${b.name}`] || null : null;
 
 function body(b, level, dog) {
@@ -18,6 +21,7 @@ function body(b, level, dog) {
     ...(g?.tips || []).map(f => `<div class="item"><span class="ico">💡</span><div class="grow small">${esc(f)}</div></div>`)].join('');
   return `
     ${g?.vad || b.description ? `<p class="lead">${esc(g?.vad || b.description)}</p>` : ''}
+    ${g?.los && forbudstid() ? `<div class="notice">📅 ${LOS}</div>` : ''}
     ${g?.varning ? `<div class="notice">⚠️ ${esc(g.varning)}</div>` : ''}
     ${b.levels?.length ? `<div class="card guidelv">
       ${dog ? `<div class="step1"><span class="num">1</span><b>${level ? `${esc(dog.name)} är på nivå ${level} av ${b.levels.length}` : `Var är ${esc(dog.name)} i dag?`}</b></div>

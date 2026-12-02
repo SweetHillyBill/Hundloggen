@@ -7,7 +7,7 @@ export const KLASSER = {
     { id: 'anlag', namn: 'Anlagsklass', krav: ['Hunden ska vara minst 9 månader', 'Spår 600 till 700 meter med fyra vinklar', 'Blodat 2 till 5 timmar före start, 2 dl blod', 'Högst 30 minuter', 'Godkänd: utmärkt förmåga att följa spåret i lämpligt tempo utan hjälp efter tappt'],
       ovningar: [['Blodspår', 4], ['Spårslut och markering', 3]] },
     { id: 'oppen', namn: 'Öppen klass', krav: ['Kräver godkänd i anlagsklass', 'Spår 600 till 700 meter, nattgammalt (lagt 12 till 24 timmar före start)', 'Fyra vinklar, två med bloduppehåll på cirka 20 meter, sårbädd 25 x 25 meter', 'Högst 45 minuter', 'Skottprövning, och 1:a, 2:a eller 3:e pris beroende på hur mycket hjälp som behövs'],
-      ovningar: [['Blodspår', 6], ['Spårslut och markering', 4]] },
+      ovningar: [['Blodspår', 6], ['Spårslut och markering', 4], ['Spårupptag i sökruta', 4], ['Bloduppehåll och tappt', 4]] },
   ] },
   lydnad: { kalla: 'SKK och SBK, lydnad', url: 'https://www.skk.se/contentassets/91ba0d9307c64dceb199912e794aa7ea/lydnad/', klasser: [
     { id: 'start', namn: 'Startklass', krav: ['Alla börjar i startklass', 'Godkänd 120 till 159,5 poäng, uppflyttad 160 till 200 poäng', '1:a pris 160 till 200, 2:a pris 140 till under 160, 3:e pris 100 till under 140'],
@@ -39,6 +39,19 @@ export const KLASSER = {
     { id: 'hogre', namn: 'Högre klass', krav: ['Kräver uppflyttning från lägre klass', 'Läs spårets längd och ålder i SBK:s regelbok'], ovningar: [['Spårupptag och spårning', 5], ['Markera apporter', 5]] },
     { id: 'elit', namn: 'Elitklass', krav: ['Kräver uppflyttning från högre klass', 'Spårupptag i ruta'], ovningar: [['Spårupptag och spårning', 6], ['Markera apporter', 5]] },
   ] },
+  grythund: { kalla: 'SKK, Jakthund: vilken ras ska jag välja?', url: 'https://www.skk.se/globalassets/media---skk.se/kopa-hund/jakthund---vilken-ras-ska-jag-valja-t108.pdf', klasser: [
+    { id: 'anlag', namn: 'Grytanlagsprov', krav: ['Hålls i provgryt', 'Kontrollera aktuella regler hos Svenska Taxklubben eller terrierklubbarna'], ovningar: [['Grytanlag', 4], ['Lydnad och utkallning', 2]] },
+    { id: 'jakt', namn: 'Grytjaktprov', krav: ['Kräver godkänt grytanlagsprov', 'Hålls i naturgryt'], ovningar: [['Grytanlag', 4], ['Lydnad och utkallning', 4]] },
+  ] },
+  apportering: { kalla: 'SKK, Jakthund: vilken ras ska jag välja?', url: 'https://www.skk.se/globalassets/media---skk.se/kopa-hund/jakthund---vilken-ras-ska-jag-valja-t108.pdf', klasser: [
+    { id: 'wt', namn: 'Working test', krav: ['Inofficiellt prov med dummies', 'Kontrollera aktuella regler hos SSRK'], ovningar: [['Lugn på passet', 3], ['Markering', 3], ['Dirigering', 2], ['Avlämning i hand', 2]] },
+    { id: 'b', namn: 'B-prov', krav: ['Prov på kallt vilt', 'Kontrollera aktuella regler hos SSRK'], ovningar: [['Lugn på passet', 4], ['Markering', 4], ['Dirigering', 4], ['Avlämning i hand', 4], ['Fritt apportsök', 3], ['Vattenarbete', 4]] },
+    { id: 'a', namn: 'A-prov', krav: ['Prov under praktisk jakt där fågel fälls', 'Kontrollera aktuella regler hos SSRK'], ovningar: [['Lugn på passet', 5], ['Markering', 5], ['Dirigering', 5], ['Avlämning i hand', 4], ['Fritt apportsök', 4], ['Vattenarbete', 5]] },
+  ] },
+  stotande: { kalla: 'SKK, Jakthund: vilken ras ska jag välja?', url: 'https://www.skk.se/globalassets/media---skk.se/kopa-hund/jakthund---vilken-ras-ska-jag-valja-t108.pdf', klasser: [
+    { id: 'insteg', namn: 'Instegsprov', krav: ['Första provet för spaniels', 'Kontrollera aktuella regler hos SSRK'], ovningar: [['Sök nära föraren', 2], ['Stadga vid uppflog', 2], ['Apport från sök', 2]] },
+    { id: 'falt', namn: 'Fältprov med vattenprov', krav: ['Liknar praktisk jakt', 'Fältdel och vattenprov', 'Kontrollera aktuella regler hos SSRK'], ovningar: [['Sök nära föraren', 4], ['Stadga vid uppflog', 4], ['Apport från sök', 3]] },
+  ] }
 };
 
 export function klass(goal) {

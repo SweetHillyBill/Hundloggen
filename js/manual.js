@@ -39,6 +39,12 @@ const KAP = [
     ['Koppla till passet', 'I passet trycker du <b>👣 Hämta lagt spår</b>, så hamnar längd, ålder och karta i passet.'],
     ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
   ]],
+  ['🦌', 'Jakthund', [
+    ['Så är jaktgrenarna uppbyggda', 'Under kategorin <b>Jakt</b> finns tre lager. <b>1 Grundträning</b> passar alla jakthundar: inkallning från vilt, stopp på visselpipa, skottvänjning, viltrenhet och skogsvana. <b>2 Viltspår</b> passar alla raser och leder fram till SKK:s viltspårprov. <b>3 Grenen för din hundtyp</b>: apporterande hund, stötande fågelhund (spaniel), stående fågelhund, drivande hund, ställande hund, trädskällare eller grythund.'],
+    ['Kom igång', 'Gå till hunden, <b>Ändra</b>, och tryck på <b>Jakthund: grundträning</b>, <b>Viltspår</b> och grenen för din hundtyp så att de blir gröna. Sätt sedan hundens nivå i varje övning.'],
+    ['Prov', 'Under <b>Meriter</b> och <b>Tävlingsmål</b> kan du sikta på viltspårprovets anlagsklass eller öppen klass, working test, B-prov och A-prov för retriever, instegsprov och fältprov för spaniel och grytanlagsprov. Appen visar vilka nivåer som behövs. Kontrollera alltid aktuella regler hos rasklubben.'],
+    ['Hundförbudstiden', 'Mellan 1 mars och 20 augusti visar appen en påminnelse på övningar där hunden går lös. Träna då i lina, eller lös bara där SKK:s tillstånd eller jakttiden tillåter och markägaren har sagt ja. Spår i lina går bra hela året.'],
+  ]],
   ['🏆', 'Meriter och mål', [
     ['Lägg in en merit', 'Gå till hunden, fliken <b>Utveckling</b> och <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Välj först vad det är: <b>Tävling</b>, <b>Prov</b>, <b>Utställning</b>, <b>Titel</b> eller <b>Annat</b>. Sedan visas bara de rutor som hör till just det.'],
     ['Utställning', 'Välj klass, tryck på kvalitetspriset (t.ex. Excellent) och på alla utmärkelser hunden fick (t.ex. Ck, Cert, BIR). Skriv av eller prata in domarens kritik.'],

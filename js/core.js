@@ -153,6 +153,7 @@ export const DISC_ICON = {
   vardag: '🏡', beteende: '🧠', lydnad: '🎯', rallylydnad: '🪧', agility: '🏃', hoopers: '⭕', nosework: '👃',
   bruks_spar: '👣', bruks_sok: '🌲', bruks_rapport: '📨', bruks_patrull: '🛡️', bruks_skydd: '🦺', bruks_lydnad: '🔎',
   igp: '🏅', specialsok: '🔬', viltspar: '🦌', apportering: '🦆', fagelhund: '🐦', drivande: '📯', stallande: '🫎',
+  jakt_grund: '🧭', stotande: '🌾', tradskallare: '🪶', grythund: '🕳️',
   vallning: '🐑', drag: '🛷', trick: '🎪', fysisk: '💪',
 };
 export const CATS = { vardag: 'Vardag', sport: 'Sport', bruks: 'Bruks och IGP', jakt: 'Jakt', ovrigt: 'Övrigt' };

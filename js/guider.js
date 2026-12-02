@@ -1287,6 +1287,7 @@ export const GUIDER = {
 "varning": "Tänk på temperatur och ström."
 },
 "fagelhund|Sök": {
+"los": true,
 "vad": "Hunden söker av terrängen i breda slag för att hitta fågel.",
 "varfor": "Grundmoment för stående fågelhundar.",
 "utrustning": [
@@ -1309,6 +1310,7 @@ export const GUIDER = {
 "varning": "Följ regler om hundförbud och jakttider."
 },
 "fagelhund|Stånd och resning": {
+"los": true,
 "vad": "Hunden stannar och står när den vittrar fågel och reser fågeln på förarens signal.",
 "varfor": "Kärnan i fågelhundsjakt.",
 "utrustning": [
@@ -1330,6 +1332,7 @@ export const GUIDER = {
 ]
 },
 "drivande|Drev och lydnad efter drev": {
+"los": true,
 "vad": "Hunden driver vilt med skall och kan kallas in eller fångas efter drevet.",
 "varfor": "Grund för drivande jakt.",
 "utrustning": [
@@ -1352,6 +1355,7 @@ export const GUIDER = {
 "varning": "Följ jaktlagen och jakttider."
 },
 "stallande|Ställa vilt": {
+"los": true,
 "vad": "Hunden hittar älg eller annat vilt och håller det kvar med skall så att jägaren kan komma fram.",
 "varfor": "Kärnan i älghundsjakt.",
 "utrustning": [
@@ -1439,5 +1443,402 @@ export const GUIDER = {
 "Varmt väder: kort pass."
 ],
 "varning": "Vänta tills hunden är fullvuxen innan tung drag."
+},
+"jakt_grund|Inkallning från vilt": {
+"vad": "Hunden kommer direkt hela vägen in på visselpipa, även när den känner vittring av vilt.",
+"varfor": "Den viktigaste övningen för alla jakthundar. Den skyddar hunden, viltet och trafiken.",
+"utrustning": [
+"Visselpipa",
+"Lång lina, 10 till 15 meter",
+"Riktigt god belöning"
+],
+"steg": [
+"Lär in pipsignalen hemma: pip, och belöna direkt vid din kropp.",
+"Träna i skogen där det inte finns vilt, med hunden i lång lina.",
+"Lägg ut ett skinn eller en vinge och kalla in när hunden luktar på det.",
+"Kalla in från vilt bakom ett staket, till exempel ett hägn.",
+"Kalla in från ett färskt spår, först i lina."
+],
+"fel": [
+"Att pipa när du vet att hunden inte kommer.",
+"Att bara kalla in när det roliga ska ta slut."
+],
+"tips": [
+"Belöna stort och skicka gärna ut hunden igen efter inkallningen.",
+"Samma signal varje gång, även för familjen."
+],
+"los": true
+},
+"jakt_grund|Stopp på visselpipa": {
+"vad": "Hunden stannar och sätter sig på en kort visselsignal, även långt bort.",
+"varfor": "Med stopp kan du styra hunden och hindra den från att jaga fel vilt eller springa ut i trafik.",
+"utrustning": [
+"Visselpipa",
+"Godis eller dummy"
+],
+"steg": [
+"Pip en gång när hunden sätter sig bredvid dig, och belöna.",
+"Ta ett steg bort, pip och belöna när hunden sitter kvar.",
+"Öka avståndet till 5 meter och sedan 20 meter.",
+"Pip när hunden är på väg bort från dig.",
+"Pip när en dummy kastas eller vilt far iväg."
+],
+"fel": [
+"Att vänta för länge med belöningen.",
+"Att använda samma signal som för inkallning."
+],
+"tips": [
+"Gå fram och belöna där hunden sitter, så lönar det sig att stanna."
+],
+"los": false
+},
+"jakt_grund|Skottvänjning": {
+"vad": "Hunden förknippar skott med något roligt och är lugn när det smäller.",
+"varfor": "En skotträdd hund kan inte användas på jakt, och rädslan är svår att få bort i efterhand.",
+"utrustning": [
+"Startpistol",
+"Medhjälpare",
+"Godis eller lek"
+],
+"steg": [
+"Börja med vardagsljud, som en kastrull eller en dörr, medan hunden äter eller leker.",
+"Låt medhjälparen skjuta med startpistol 100 meter bort medan hunden får något gott.",
+"Gå närmare till 50 meter, sedan 20 meter, bara om hunden är helt lugn.",
+"Avsluta med hagelskott på nära håll."
+],
+"fel": [
+"Att gå för fort fram. Ett enda skrämmande skott kan förstöra veckors träning.",
+"Att skjuta nära en hund som inte är van."
+],
+"tips": [
+"Logga avstånd och reaktion varje gång.",
+"Backa ett steg om hunden blir orolig."
+],
+"varning": "Gå aldrig fortare än hunden klarar. Skotträdsla är svår att bota.",
+"los": false
+},
+"jakt_grund|Viltrenhet": {
+"vad": "Hunden låter bli vilt den inte ska jaga, till exempel rådjur för en stövare eller vildsvinshund.",
+"varfor": "Av etiska skäl och för att jakten ska vara laglig. Stövare får inte driva rådjur.",
+"utrustning": [
+"Lång lina",
+"Visselpipa",
+"Belöning"
+],
+"steg": [
+"Gå i koppel där det finns doft av fel vilt och belöna när hunden lyssnar på dig.",
+"Avbryt med signal i lång lina när hunden tar upp fel spår, och belöna.",
+"Upprepa lös i terräng du känner väl.",
+"Under jakt: kalla av direkt om hunden tar fel vilt."
+],
+"fel": [
+"Att låta hunden driva fel vilt en gång för att se vad som händer."
+],
+"tips": [
+"Fråga rasklubben om rådjursrenhetsprov för stövare."
+],
+"los": true
+},
+"jakt_grund|Skogsvana, bil och vatten": {
+"vad": "Hunden rör sig tryggt i skog och kärr, åker lugnt i bil och går gärna i vatten.",
+"varfor": "En jakthund arbetar i svår terräng och åker mycket bil mellan såtarna.",
+"utrustning": [
+"Bilbur",
+"Koppel",
+"Godis"
+],
+"steg": [
+"Gå korta promenader på olika underlag: mossa, sten, ris.",
+"Låt hunden äta i bilburen och åk korta turer.",
+"Gå genom kärr, diken och tätt sly tillsammans.",
+"Lek vid strandkanten tills hunden själv går ut och simmar."
+],
+"fel": [
+"Att kasta i hunden i vatten."
+],
+"tips": [
+"Gör det tidigt, redan som valp."
+],
+"los": false
+},
+"viltspar|Spårupptag i sökruta": {
+"vad": "Hunden letar själv upp var spåret börjar i en ruta, som i viltspårprovets öppna klass.",
+"varfor": "I verkligt eftersök vet man sällan exakt var djuret stod när skottet gick.",
+"utrustning": [
+"Snitslar till rutan",
+"Blod och klöv",
+"Spårlina"
+],
+"steg": [
+"Börja med spår som startar vid en tydlig markering.",
+"Lägg starten i en ruta på 10 x 10 meter och låt hunden söka i lina.",
+"Öka till 25 x 25 meter, med ett oblodat släp in i rutan.",
+"Gör samma sak på nattgammalt spår."
+],
+"fel": [
+"Att visa hunden var spåret börjar."
+],
+"tips": [
+"Logga i appen hur lång tid hunden behöver för att hitta spåret."
+],
+"los": false
+},
+"viltspar|Bloduppehåll och tappt": {
+"vad": "Hunden fortsätter spåret där blodet tar slut och letar sig tillbaka efter en tappt.",
+"varfor": "Skadat vilt blöder inte jämnt. Öppen klass har uppehåll vid två vinklar.",
+"utrustning": [
+"Blod och flaska",
+"Klövkäpp",
+"Snitslar"
+],
+"steg": [
+"Gör ett uppehåll på 5 meter i blodningen på ett rakt spår.",
+"Förläng uppehållet till 20 meter.",
+"Lägg uppehållet i en vinkel.",
+"Två uppehåll i vinklar på nattgammalt spår."
+],
+"fel": [
+"Att hjälpa hunden med linan direkt den tappar."
+],
+"tips": [
+"Låt hunden arbeta själv en stund innan du hjälper."
+],
+"los": false
+},
+"apportering|Fritt apportsök": {
+"vad": "Hunden söker av ett område och hämtar det som fallit, utan att ha sett var det föll.",
+"varfor": "Vid jakt faller ofta flera fåglar som hunden inte sett.",
+"utrustning": [
+"Flera dummies",
+"Kallt vilt"
+],
+"steg": [
+"Lägg två dummies i ett litet område och skicka hunden.",
+"Fyra dummies på 20 x 20 meter.",
+"Kallt vilt i sly.",
+"Ett område på 50 x 50 meter, med vinden mot hunden."
+],
+"fel": [
+"Att lägga för stora områden för tidigt."
+],
+"tips": [
+"Skicka hunden med vinden i ansiktet."
+],
+"los": false
+},
+"fagelhund|Apport för fågelhund": {
+"vad": "Hunden hämtar fälld fågel och lämnar den i handen.",
+"varfor": "Alla stående raser ska kunna apportera, och de kontinentala raserna ofta även på vatten.",
+"utrustning": [
+"Dummy",
+"Vinge eller kall fågel"
+],
+"steg": [
+"Lek in apport med en dummy.",
+"Träna avlämning i hand.",
+"Byt till kall fågel.",
+"Apport efter skott."
+],
+"fel": [
+"Att jaga hunden när den har fågeln."
+],
+"tips": [
+"Backa bort från hunden så kommer den efter."
+],
+"los": false
+},
+"stotande|Sök nära föraren": {
+"vad": "Hunden söker av marken i sicksack framför föraren, inom hagelbössans räckvidd på 20 till 25 meter.",
+"varfor": "Viltet ska flyga upp inom skotthåll.",
+"utrustning": [
+"Visselpipa",
+"Lång lina",
+"Godis"
+],
+"steg": [
+"Gå framåt och kasta godis åt sidorna i gräset, så att hunden rör sig i sicksack.",
+"Släpp hunden lös och vänd den med pipan efter 10 meter.",
+"Öka till 20 till 25 meter och gå med vinden mot er.",
+"Sök i tät vegetation."
+],
+"fel": [
+"Att låta hunden dra iväg långt fram."
+],
+"tips": [
+"Gå själv rakt fram, så lär sig hunden att söka framför dig."
+],
+"los": true
+},
+"stotande|Stadga vid uppflog": {
+"vad": "Hunden sätter sig direkt när vilt flyger upp eller ett skott går, och förföljer aldrig.",
+"varfor": "Stadgan är det viktigaste för en spaniel på jakt och prov.",
+"utrustning": [
+"Dummies",
+"Medhjälpare",
+"Visselpipa"
+],
+"steg": [
+"Pip stopp när en dummy kastas, och belöna att hunden sitter.",
+"Kasta en dummy under sök och pipa stopp.",
+"Uppflog av duva, med hunden i lina först.",
+"Uppflog och skott."
+],
+"fel": [
+"Att låta hunden hämta varje gång. Ofta plockar du själv."
+],
+"tips": [
+"Belöna lugnet mer än apporten."
+],
+"los": true
+},
+"stotande|Apport från sök": {
+"vad": "Hunden hämtar på signal efter stadgan, på land och i vatten.",
+"varfor": "Spanieln ska både stöta och apportera.",
+"utrustning": [
+"Dummies",
+"Kallt vilt"
+],
+"steg": [
+"Kort apport.",
+"Markerad apport efter att hunden suttit still.",
+"Apport på vatten.",
+"Apport av kallt vilt."
+],
+"fel": [
+"Att skicka hunden innan den suttit lugnt."
+],
+"tips": [
+"Variera mellan att hunden får hämta och att du hämtar."
+],
+"los": false
+},
+"drivande|Egen återgång och avkallning": {
+"vad": "Hunden kommer tillbaka till föraren eller bilen när drevet är slut, och kan kallas av från drevet.",
+"varfor": "Ett drev kan pågå en till två timmar. Hunden ska inte bli kvar i skogen eller springa ut på vägar.",
+"utrustning": [
+"GPS halsband",
+"Visselpipa eller tuta",
+"Belöning vid bilen"
+],
+"steg": [
+"Kalla in från ett spår med hunden i lina.",
+"Släpp kort och belöna stort när hunden kommer tillbaka.",
+"Kalla av från ett drev och möt hunden.",
+"Låt hunden lära sig att komma själv till bilen efter drevet."
+],
+"fel": [
+"Att skälla på hunden när den äntligen kommer."
+],
+"tips": [
+"Lämna en jacka vid släppplatsen."
+],
+"los": true
+},
+"stallande|Inkallning och koppling vid stånd": {
+"vad": "Hunden låter sig kallas in eller kopplas när ståndet är klart.",
+"varfor": "Ståndet ska kunna avslutas utan att hunden fortsätter jaga.",
+"utrustning": [
+"Lång lina",
+"GPS halsband"
+],
+"steg": [
+"Kalla in från vilt bakom staket.",
+"Koppla hunden vid stånd i hägn.",
+"Kalla in efter stånd.",
+"Koppla vid stånd i skogen."
+],
+"fel": [
+"Att gå rakt mot viltet när du ska koppla."
+],
+"tips": [
+"Närma dig i medvind och lugnt."
+],
+"varning": "Hägn för älg eller vildsvin ska vara godkänt av SKK och länsstyrelsen.",
+"los": true
+},
+"tradskallare|Söka och trädmarkera": {
+"vad": "Hunden hittar skogsfågel, får den att sätta sig i ett träd och skäller under trädet.",
+"varfor": "Kärnan i jakt med finsk spets och norrbottenspets.",
+"utrustning": [
+"GPS halsband",
+"Fågelrik skog"
+],
+"steg": [
+"Gå i skog med fågel och belöna intresse.",
+"Låt hunden skälla under träd med fågel.",
+"Bygg upp skallet till 10 minuter.",
+"Smyg fram lugnt utan att fågeln flyger."
+],
+"fel": [
+"Att gå rakt fram till trädet."
+],
+"tips": [
+"Mycket tid i skogen är den bästa träningen."
+],
+"los": true
+},
+"tradskallare|Sökturer och kontakt": {
+"vad": "Hunden söker självständigt och kommer tillbaka till föraren mellan sökturerna.",
+"varfor": "En söktur tar ofta 5 till 15 minuter. Kontakten gör att jakten fungerar.",
+"utrustning": [
+"GPS halsband",
+"Visselpipa"
+],
+"steg": [
+"Kort söktur och belöning när hunden kommer tillbaka.",
+"Söktur 5 minuter.",
+"Söktur 15 minuter.",
+"Styr hunden åt ett håll med signal."
+],
+"fel": [
+"Att stå still länge. Gå vidare i skogen."
+],
+"tips": [
+"Följ sökturerna i GPS och logga dem."
+],
+"los": true
+},
+"grythund|Lydnad och utkallning": {
+"vad": "Hunden kommer ut ur grytet på signal.",
+"varfor": "Utkallning ur grytet är ett krav i grythundens utbildning.",
+"utrustning": [
+"Lektunnel",
+"Belöning"
+],
+"steg": [
+"Inkallning genom en tunnel eller ett lekgryt.",
+"Utkallning från provgryt utan vilt.",
+"Utkallning när det finns vittring.",
+"Utkallning under arbete."
+],
+"fel": [
+"Att dra ut hunden."
+],
+"tips": [
+"Belöna direkt vid öppningen."
+],
+"los": false
+},
+"grythund|Grytanlag": {
+"vad": "Hunden går in i grytet, hittar viltet och arbetar med skall.",
+"varfor": "Visar om hunden har anlag för grytjakt. Godkänt anlagsprov krävs för grytjaktprov.",
+"utrustning": [
+"Godkänt provgryt",
+"Instruktör från rasklubben"
+],
+"steg": [
+"Väck intresse med tunnel.",
+"Låt hunden gå in i provgryt.",
+"Arbete i provgryt med skall, under ledning.",
+"Anmäl till grytanlagsprov."
+],
+"fel": [
+"Att träna i naturgryt på egen hand för tidigt."
+],
+"tips": [
+"Kontakta Svenska Taxklubben eller terrierklubbarna för träning."
+],
+"varning": "Träning med levande vilt får bara ske i godkänt provgryt under ledning.",
+"los": false
 }
 };

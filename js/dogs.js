@@ -38,7 +38,7 @@ export async function viewDogForm(app, id) {
 
     <details class="box fold" id="discbox" ${chosen.size ? '' : 'open'}><summary><span>🐾 Grenar ni tränar <small class="muted" id="discsum"></small></span></summary>
       <p class="small muted" style="margin-top:4px">Tryck på grenarna ni tränar. Bara de visas när du loggar och planerar pass.</p>
-      ${Object.entries(CATS).map(([c, n]) => `<div class="cat">${n}</div><div class="tiles">${state.disciplines.filter(x => x.category === c)
+      ${Object.entries(CATS).map(([c, n]) => `<div class="cat">${n}</div>${c === 'jakt' ? '<div class="small muted" style="margin:-2px 2px 6px">Jakthund? Välj <b>Grundträning</b> för alla jakthundar, <b>Viltspår</b> som passar alla raser och grenen för din hundtyp.</div>' : ''}<div class="tiles">${state.disciplines.filter(x => x.category === c)
         .map(x => `<button type="button" class="tile ${chosen.has(x.id) ? 'on' : ''}" data-disc="${x.id}"><span class="ic">${discIcon(x.id)}</span><span class="nm">${esc(shortDisc(x.id))}</span></button>`).join('')}</div>`).join('')}
     </details>
 
