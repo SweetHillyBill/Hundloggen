@@ -444,6 +444,16 @@ sb.auth.onAuthStateChange((event, session) => {
   if (session && !started) { started = true; start(session); }
   if (!session && event === 'SIGNED_OUT') { started = false; state.user = null; viewAuth(); }
 });
+// Länk från mejl (nosboken.se/?th=...&typ=recovery|signup|email|magiclink|invite): verifiera direkt i appen
+const mq = new URLSearchParams(location.search);
+if (mq.get('th') && mq.get('typ')) {
+  const typ = mq.get('typ'), th = mq.get('th');
+  history.replaceState(null, '', location.pathname + (location.hash || '#/'));
+  const { error } = await sb.auth.verifyOtp({ token_hash: th, type: typ });
+  if (error) setTimeout(() => toast('Länken har gått ut eller redan använts. Be om en ny.', 5000), 500);
+  else if (typ === 'recovery') setTimeout(newPasswordDialog, 600);
+  else setTimeout(() => toast(typ === 'email' ? 'Ny e‑postadress bekräftad' : 'Klart, du är inloggad'), 600);
+}
 const { data: { session } } = await sb.auth.getSession();
 if (!session) viewAuth();
 
