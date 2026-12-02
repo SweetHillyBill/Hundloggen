@@ -117,9 +117,9 @@ export async function viewDogForm(app, id) {
 
 // Flikar på hundsidan. Utveckling och Arkiv har underflikar.
 const DTABS = [
-  ['utv', '📈 Utveckling', [['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål']]],
-  ['arkiv', '🗂️ Arkiv', [['bilder', 'Bilder och film'], ['papper', 'Papper']]],
-  ['halsa', '🩺 Hälsa'], ['info', 'ℹ️ Info']];
+  ['utv', 'Utveckling', [['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål']]],
+  ['arkiv', 'Arkiv', [['bilder', 'Bilder och film'], ['papper', 'Papper']]],
+  ['halsa', 'Hälsa'], ['info', 'Info']];
 
 export async function viewDog(app, id, tabArg) {
   const d = state.dogs.find(x => x.id === id);
