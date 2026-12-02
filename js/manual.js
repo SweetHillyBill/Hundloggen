@@ -60,12 +60,17 @@ const KAP = [
     ['Träffar', 'Under <b>Träffar</b> lägger du in tid och plats. Medlemmarna svarar om de kommer.'],
     ['Bli vän med en medlem', 'Tryck <b>＋ Vän</b> bredvid medlemmen.'],
   ]],
-  ['📌', 'Klotterväggar', [
-    ['Vad är det?', 'En öppen vägg för varje gren. Alla som använder Nosboken kan läsa och skriva, även om ni inte är vänner.'],
-    ['Skriv', 'Tryck <b>Klotterväggar</b> på startsidan eller under Grupper. Dina egna grenar ligger överst. Övriga grenar hittar du under sin kategori, till exempel Sport, Bruks och IGP eller Jakt. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
+  ['📌', 'Klotterplanket', [
+    ['Vad är det?', 'En öppen anslagstavla för alla som använder Nosboken, även om ni inte är vänner. Överst finns <b>💬 Allmänt</b> för allt som rör hundar och <b>🔗 Länktips</b> för bra artiklar, filmer och sidor. Sedan finns en vägg för varje gren.'],
+    ['Hur du syns', 'Ovanför Skicka står <b>Du syns som</b>. Tryck där och välj <b>Namn och bild</b>, <b>Bara namn</b> eller <b>Anonym</b>. Är du anonym står det Anonym hundägare och ingen kan se vem du är.'],
+    ['Skriv', 'Tryck <b>Klotterplanket</b> på startsidan eller under Grupper. Dina egna grenar ligger överst. Övriga grenar hittar du under sin kategori, till exempel Sport, Bruks och IGP eller Jakt. Välj gren, skriv och tryck <b>Skicka</b>. <b>📷</b> lägger till en bild.'],
     ['Svara', 'Skriv i rutan <b>Svara</b> under ett inlägg. Den som skrev får en notis.'],
     ['Anmäl', 'Tryck <b>⚑</b> om något är otrevligt eller fel. Inlägg som flera anmäler döljs.'],
     ['Bli vänner', 'Tryck på någons namn för att se profilen och skicka en vänförfrågan.'],
+  ]],
+  ['💬', 'Fel och förslag', [
+    ['Rapportera ett fel', 'Tryck <b>💬 Fel och förslag</b> längst ner på startsidan eller under kugghjulet. Välj vad det gäller, skriv vad som hände och skicka. Du kan bifoga en skärmbild.'],
+    ['Följ ditt ärende', 'På samma sida ser du det du skickat, om vi tittar på det eller om det är fixat, och eventuellt svar.'],
   ]],
   ['🎤', 'Prata in text', [
     ['Så gör du', 'Tryck på mikrofonen i en textruta och prata. Texten skrivs in åt dig. Första gången frågar appen om lov.'],
@@ -89,7 +94,7 @@ export function viewManual(app) {
     <input id="ms" type="search" placeholder="🔍 Sök i manualen" style="margin-bottom:10px">
     <div id="mk">${KAP.map(([ic, rub, delar]) => `<details class="box manual"><summary><span>${ic} ${esc(rub)}</span></summary>
       ${delar.map(([t, txt]) => `<div class="mstep" data-txt="${esc((rub + ' ' + t + ' ' + txt.replace(/<[^>]+>/g, '')).toLowerCase())}"><b>${esc(t)}</b><p>${txt}</p></div>`).join('')}</details>`).join('')}</div>
-    <div class="card small muted center">Hittar du inte svaret? Skriv till calle@landsbergs.se</div>`;
+    <div class="card small center">Hittar du inte svaret? <a href="#/aterkoppling">Skicka en fråga</a> eller skriv till info@nosboken.se</div>`;
   $$('#ms', app)[0].oninput = e => { const q = e.target.value.trim().toLowerCase();
     $$('details.manual', app).forEach(d => { let any = false;
       $$('.mstep', d).forEach(s => { const hit = !q || s.dataset.txt.includes(q); s.hidden = !hit; any ||= hit; });

@@ -11,6 +11,7 @@ import { viewPrivacy, privacyHtml } from './integritet.js';
 import { viewFiles, expiringFiles, FK } from './filer.js';
 import { viewWalls, viewWall } from './vagg.js';
 import { viewManual } from './manual.js';
+import { viewFeedback } from './feedback.js';
 import { notifySection, pushState, enablePush } from './notiser.js';
 
 const app = $('#app');
@@ -45,6 +46,7 @@ const routes = [
   [/^#\/vagg\/([\w-]+)$/, (p, m) => viewWall(app, m[1]), 'grupper'],
   [/^#\/vagg$/, () => viewWalls(app), 'grupper'],
   [/^#\/hjalp$/, () => viewManual(app), 'installningar'],
+  [/^#\/aterkoppling$/, () => viewFeedback(app), 'installningar'],
   [/^#\/bibliotek\/ny$/, p => viewBehaviorForm(app, null, p), 'uppgifter'],
   [/^#\/bibliotek\/([\w-]+)$/, (p, m) => viewBehaviorForm(app, m[1], p), 'uppgifter'],
   [/^#\/bibliotek$/, p => viewLibrary(app, p), 'uppgifter'],
@@ -59,6 +61,7 @@ const routes = [
 async function route() {
   if (!state.user) return;
   state.cleanup.splice(0).forEach(f => { try { f(); } catch {} });
+  state.prevHash = state.curHash; state.curHash = location.hash;
   const [path, qs] = (location.hash || '#/').split('?');
   const params = new URLSearchParams(qs || '');
   if (!path.startsWith('#/pass')) stopRecording();
@@ -150,7 +153,7 @@ async function viewHome(app) {
       <a href="#/hundar/${d.id}?flik=niva"><span>📈</span>${esc(d.name)}s nivåer</a>
       <a href="#/hundar/${d.id}?flik=meriter"><span>🏆</span>Meriter och mål</a>
       <a href="#/hundar/${d.id}?flik=bilder"><span>📷</span>Bilder på ${esc(d.name)}</a>
-      <a href="#/vagg"><span>📌</span>Klotterväggar</a>
+      <a href="#/vagg"><span>📌</span>Klotterplanket</a>
     </div>
     ${(() => { const steps = [
         [!!d.photo_url, '📷 Lägg till en bild på ' + esc(d.name), `#/hundar/${d.id}/andra`],
@@ -185,7 +188,7 @@ async function viewHome(app) {
     <h2>Senaste passen med ${esc(d.name)}</h2>
     ${recent.data?.length ? `<div class="list">${recent.data.map(s => sessionCard(s)).join('')}</div>`
       : `<div class="card center small muted">Inga pass ännu. Tryck Träna ${esc(d.name)} när ni kör.</div>`}
-    <a class="btn secondary block" href="#/hjalp" style="margin-top:14px">❓ Hjälp och manual</a>`;
+    <div class="grid2" style="margin-top:14px"><a class="btn secondary" href="#/hjalp">❓ Hjälp</a><a class="btn secondary" href="#/aterkoppling">💬 Fel och förslag</a></div>`;
   $$('[data-dog]', app).forEach(b => b.onclick = () => { setActiveDog(b.dataset.dog); viewHome(app); });
   if (!cacheGet('pushAsked')) pushState().then(st => { const el = $('#pushask', app); if (!el || st !== 'av') return;
     el.innerHTML = `<div class="card"><b>🔔 Vill du få notiser?</b><div class="small" style="margin:4px 0 10px">Till exempel när någon skriver till dig eller när det finns en ny träff.</div>
@@ -254,7 +257,7 @@ function profileDialog(done) {
 async function viewSettings(app) {
   setTitle('Inställningar', true);
   app.innerHTML = `
-    <a class="btn block" href="#/hjalp" style="margin:4px 0 6px">❓ Hjälp och manual</a>
+    <div class="grid2" style="margin:4px 0 6px"><a class="btn" href="#/hjalp">❓ Hjälp och manual</a><a class="btn secondary" href="#/aterkoppling">💬 Fel och förslag</a></div>
     <h2>Konto</h2>
     <div class="list">
       <div class="item"><span class="ico">✉️</span><div class="grow"><b>Inloggad</b><div class="sub">${esc(state.user.email)}</div></div></div>
@@ -278,7 +281,7 @@ async function viewSettings(app) {
     ${state.isAdmin ? `<h2>Inbjudningar till appen</h2><div id="inv"><p class="muted small">Hämtar…</p></div>` : ''}
     <h2>Om Nosboken</h2>
     <div class="card small">
-      <p style="margin-top:0"><b>Träning och gemenskap för hundar och hundägare.</b> Logga och planera träningen, och träffa andra i vänner, grupper och på klotterväggarna.</p><p>Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
+      <p style="margin-top:0"><b>Träning och gemenskap för hundar och hundägare.</b> Logga och planera träningen, och träffa andra i vänner, grupper och på Klotterplanket.</p><p>Belöningsbaserad träning. Efter 5 försök föreslår appen nästa steg: 5 av 5 höj, 4 stanna, 3 eller färre sänk.</p>
       <p>Elhalsband och stackelhalsband är förbjudna i Sverige. Mellan 1 mars och 20 augusti ska hunden hindras från att springa lös där det finns vilt, med vissa undantag för jakt och träning.</p>
       <p class="muted" style="margin-bottom:0">Dina hundar och pass syns bara för dig och för grupper du själv delar ett pass med. Meddelanden till vänner syns bara för er två.</p>
     </div>`;

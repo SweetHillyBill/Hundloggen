@@ -66,9 +66,14 @@ Deno.serve(async req => {
         const users = r.user_id ? [r.user_id] : await members(r.group_id, t?.owner_id);
         n = await send(users, 'pass', 'Delat spår', `${await name(t?.owner_id)} delade spåret ${t?.title || ''}`, `#/spar/${r.track_id}`); break; }
       case 'wall_posts': {
-        const { data: par } = await db.from('wall_posts').select('user_id, discipline_id').eq('id', r.parent_id).maybeSingle();
-        if (par && par.user_id !== r.user_id) n = await send([par.user_id], 'meddelanden', 'Svar på klotterväggen', `${await name(r.user_id)}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/vagg/${par.discipline_id}`);
+        const { data: par } = await db.from('wall_posts').select('user_id, discipline_id, channel').eq('id', r.parent_id).maybeSingle();
+        const who = r.show === 'anonym' ? 'Anonym hundägare' : await name(r.user_id);
+        if (par && par.user_id !== r.user_id) n = await send([par.user_id], 'meddelanden', 'Svar på Klotterplanket', `${who}: ${r.body ? cut(r.body) : '📷 Bild'}`, `#/vagg/${par.channel || par.discipline_id}`);
         break; }
+      case 'app_feedback': {
+        const { data: ad } = await db.from('app_admins').select('user_id');
+        const kinds: Record<string, string> = { fel: '🐞 Fel', forslag: '💡 Förslag', forbattring: '✨ Förbättring', fraga: '❓ Fråga' };
+        n = await send((ad || []).map(a => a.user_id).filter(u => u !== r.user_id), 'meddelanden', `${kinds[r.kind] || 'Återkoppling'} från ${await name(r.user_id)}`, cut(r.body), '#/aterkoppling'); break; }
       case 'group_friend_invites':
         n = await send([r.user_id], 'grupper', 'Inbjudan till grupp', `${await name(r.invited_by)} bjuder in dig till ${await groupName(r.group_id)}`, '#/grupper'); break;
       case 'daily': {

@@ -21,7 +21,8 @@ export function privacyHtml() {
     ${[
       ['Konto', 'Namn, mejladress, inloggning', 'För att du ska kunna logga in och använda appen.', 'Avtal'],
       ['Profil, hundar och bilder', 'Profilbild, hundens namn, ras, födelsedatum, grenar, bilder', 'För att visa och anpassa träningen. Bilder är frivilliga.', 'Avtal'],
-      ['Klotterväggar', 'Inlägg, bilder, ditt namn och profilbild på väggarna', 'Inlägg på en klottervägg kan läsas av alla som använder appen. Du kan ta bort dina inlägg när du vill.', 'Avtal'],
+      ['Klotterplanket', 'Inlägg, bilder och, om du vill, ditt namn och profilbild', 'Inlägg på Klotterplanket kan läsas av alla som använder appen. Du väljer om du syns med namn och bild, bara namn eller anonymt, och kan ta bort dina inlägg när du vill.', 'Avtal'],
+      ['Fel och förslag', 'Det du skriver, valfri skärmbild, vilken sida i appen du var på, appversion och webbläsare', 'För att rätta fel och förbättra appen. Raderas när ärendet är avslutat och inte längre behövs.', 'Berättigat intresse'],
       ['Bilder, film och filer', 'Bilder, filmer och dokument du lägger på hund, pass och övningar. Kan visa andra personer och platser.', 'Ditt eget arkiv. Bilder på ett pass syns bara för dem du delar passet med.', 'Avtal'],
       ['Träningspass, nivåer, mål och meriter', 'Datum, övningar, försök, anteckningar, tävlingsresultat och moment', 'För att föra träningsdagbok och ge förslag på träning.', 'Avtal'],
       ['Hälsoanteckningar om hunden', 'Vikt, skada, löp, vaccination', 'Frivilligt, för hundens träning. Skriv inte in uppgifter om människors hälsa.', 'Avtal'],

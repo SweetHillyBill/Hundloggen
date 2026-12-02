@@ -16,7 +16,7 @@ export async function viewGroups(app, params) {
   app.innerHTML = `
     ${inv?.length ? `<h2 style="margin-top:4px">Inbjudningar</h2><div class="list">${inv.map(i => `<div class="item"><span class="ico">✉️</span><div class="grow"><b>${esc(i.groups?.name || 'Grupp')}</b>
       <div class="sub">Från ${esc(i.profiles?.display_name || '')}</div></div><button class="btn small" data-acc="${i.id}">Gå med</button><button class="btn ghost small" data-dec="${i.id}">Nej</button></div>`).join('')}</div>` : ''}
-    <a class="item link card" href="#/vagg" style="margin-bottom:10px"><span class="ico">📌</span><div class="grow"><b>Klotterväggar</b><div class="sub">Öppna för alla, en vägg per gren</div></div><span class="chev">›</span></a>
+    <a class="item link card" href="#/vagg" style="margin-bottom:10px"><span class="ico">📌</span><div class="grow"><b>Klotterplanket</b><div class="sub">Allmänt, länktips och en vägg per gren</div></div><span class="chev">›</span></a>
     <div class="btns"><button class="btn" id="create">＋ Ny grupp</button><button class="btn secondary" id="join">Gå med med kod</button></div>
     ${state.groups.length ? `<div class="list">${state.groups.map(g => `<div class="item link" data-id="${g.id}"><span class="ico">👥</span><div class="grow"><b>${esc(g.name)}</b>
       <div class="sub">${esc(g.description || (g.role === 'admin' ? 'Du är administratör' : 'Medlem'))}</div></div>
