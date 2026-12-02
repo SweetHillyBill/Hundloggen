@@ -6,16 +6,6 @@ import { openGuide } from './ovning.js';
 export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').replace(/ \(.*\)$/, ''); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 // ============ hundar ============
-export function viewDogs(app) {
-  setTitle('Hundar');
-  const arch = state.dogs.filter(d => d.archived);
-  app.innerHTML = `
-    <div class="dogs">${activeDogs().map(dogTile).join('')}
-      <div class="dogtile add" data-new><span class="plus">＋</span><b>Ny hund</b></div></div>
-    ${arch.length ? `<h2>Arkiverade</h2><div class="dogs">${arch.map(dogTile).join('')}</div>` : ''}`;
-  $$('[data-id]', app).forEach(c => c.onclick = () => { location.hash = `#/hundar/${c.dataset.id}`; });
-  $('[data-new]', app).onclick = () => { location.hash = '#/hundar/ny'; };
-}
 export const dogTile = d => `<div class="dogtile" data-id="${d.id}">${dogAvatar(d, 64)}<b>${esc(d.name)}</b>
   <span>${esc(age(d.birth_date) || d.breed || '')}</span></div>`;
 

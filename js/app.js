@@ -1,7 +1,7 @@
-import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon,
+import { sb, state, $, $$, esc, fmtDate, fmtTime, toast, setTitle, friendlyError, openModal, closeModal, confirmBox, loadBase, cacheGet, dogName, activeDogs, dogAvatar, discIcon,
   age, activeDog, setActiveDog, personAvatar, uploadMyPhoto, watchMics, canDictate } from './core.js';
 import { viewPassList, viewPassDetail, viewPassEdit, flushQueue, stopRecording, sessionCard, openSession, rate } from './pass.js';
-import { viewDogs, viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
+import { viewDogForm, viewDog, viewLibrary, viewBehaviorForm, viewPlans, viewPlanForm, dogTile } from './dogs.js';
 import { viewGroups, viewGroup, unreadCounts } from './groups.js';
 import { viewFriends, viewDirect, friendUnread, myCodeDialog } from './friends.js';
 import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
@@ -129,8 +129,8 @@ async function viewHome(app) {
     ${pend ? `<div class="notice">${pend} pass väntar på att sparas när du har nät.</div>` : ''}
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}">＋ Träna ${esc(d.name)}</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${d.id}">Planera</a></div>
     ${d.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x)) ? `<div class="list"><div class="item link" data-go="#/spar/ny"><span class="ico">👣</span><div class="grow"><b>Lägg ett spår</b><div class="sub">GPS, föremål och vinklar på karta. Dela med andra.</div></div><span class="chev">›</span></div></div>` : ''}
-    ${gifts.count ? `<div class="list"><div class="item link" data-go="#/pass?vy=tillmig"><span class="ico">🎁</span><div class="grow"><b>${gifts.count} pass till dig</b><div class="sub">Skapade av vänner eller din grupp</div></div><span class="chev">›</span></div></div>` : ''}
-    ${unreadG || unreadF ? `<div class="list">
+    ${gifts.count || unreadG || unreadF ? `<div class="list">
+      ${gifts.count ? `<div class="item link" data-go="#/pass?vy=tillmig"><span class="ico">🎁</span><div class="grow"><b>${gifts.count} pass till dig</b><div class="sub">Från vänner eller din grupp</div></div><span class="chev">›</span></div>` : ''}
       ${unreadF ? `<div class="item link" data-go="#/vanner"><span class="ico">✉️</span><div class="grow"><b>${unreadF} nytt från vänner</b></div><span class="chev">›</span></div>` : ''}
       ${unreadG ? `<div class="item link" data-go="#/grupper"><span class="ico">💬</span><div class="grow"><b>${unreadG} nya i grupperna</b>
         <div class="sub">${state.groups.filter(g => dots.g[g.id]).map(g => esc(g.name)).join(', ')}</div></div><span class="chev">›</span></div>` : ''}</div>` : ''}
@@ -213,6 +213,11 @@ async function viewSettings(app) {
       <div class="item link" id="pw"><span class="ico">🔑</span><div class="grow"><b>Byt lösenord</b></div><span class="chev">›</span></div>
       <div class="item link" id="out"><span class="ico">↩️</span><div class="grow"><b>Logga ut</b></div><span class="chev">›</span></div>
     </div>
+    <h2>Mina uppgifter</h2>
+    <div class="list">
+      <div class="item link" id="exp"><span class="ico">⬇️</span><div class="grow"><b>Ladda ner mina uppgifter</b><div class="sub">Hundar, pass, spår, meriter och meddelanden som fil</div></div><span class="chev">›</span></div>
+      <div class="item link" id="delAcc"><span class="ico">🗑️</span><div class="grow"><b style="color:var(--bad)">Radera mitt konto</b><div class="sub">Tar bort konto, hundar, pass och spår för gott</div></div><span class="chev">›</span></div>
+    </div>
     <h2>Prata in text</h2>
     <div class="card small">${canDictate
       ? 'Tryck 🎤 i ett textfält och prata. Texten skrivs ut medan du pratar. Tryck igen för att sluta. Taligenkänningen görs av telefonens webbläsare.'
@@ -226,19 +231,51 @@ async function viewSettings(app) {
     </div>`;
   $('#out', app).onclick = async () => { await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload(); };
   $('#pw', app).onclick = () => newPasswordDialog();
+  $('#exp', app).onclick = exportMyData;
+  $('#delAcc', app).onclick = async () => {
+    if (!await confirmBox('Radera kontot och alla dina hundar, pass, spår och meddelanden? Det går inte att ångra.', 'Radera')) return;
+    const typed = prompt('Skriv RADERA för att bekräfta');
+    if ((typed || '').trim().toUpperCase() !== 'RADERA') return toast('Kontot raderades inte');
+    const { error } = await sb.rpc('delete_my_account');
+    if (error) return toast(friendlyError(error));
+    await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload();
+  };
   if (state.isAdmin) loadInvites($('#inv', app));
+}
+
+async function exportMyData() {
+  toast('Samlar ihop dina uppgifter…');
+  const me = state.user.id;
+  const q = (t, f = 'owner_id') => sb.from(t).select('*').eq(f, me);
+  const dogIds = state.dogs.map(d => d.id);
+  const inDogs = t => dogIds.length ? sb.from(t).select('*').in('dog_id', dogIds) : { data: [] };
+  const [prof, dogs, sess, ex, tracks, laid, runs, res, goals, health, prog, plans, dm, fr, gm] = await Promise.all([
+    sb.from('profiles').select('*').eq('id', me), q('dogs'), q('sessions'),
+    sb.from('session_exercises').select('*, sessions!inner(owner_id)').eq('sessions.owner_id', me),
+    sb.from('tracks').select('*, sessions!inner(owner_id)').eq('sessions.owner_id', me),
+    q('laid_tracks'), q('track_runs', 'user_id'), q('dog_results'), inDogs('goals'), inDogs('health_events'), inDogs('dog_progress'), q('plans'),
+    sb.from('direct_messages').select('*').or(`sender.eq.${me},recipient.eq.${me}`), sb.from('friendships').select('*'),
+    sb.from('group_messages').select('*').eq('user_id', me)]);
+  const data = { exporterad: new Date().toISOString(), konto: { email: state.user.email }, profil: prof.data, hundar: dogs.data, pass: sess.data, ovningar: ex.data, passpar: tracks.data,
+    lagda_spar: laid.data, spargangar: runs.data, meriter: res.data, mal: goals.data, halsa: health.data, nivaer: prog.data, planer: plans.data,
+    meddelanden: dm.data, vanner: fr.data, gruppmeddelanden: gm.data };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `hundloggen-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
 }
 
 async function loadInvites(el) {
   const { data } = await sb.from('invites').select('*').order('created_at', { ascending: false }).limit(30);
   const base = location.origin + location.pathname;
   el.innerHTML = `${data?.length ? `<div class="list">${data.map(i => `<div class="item"><div class="grow"><span class="code">${i.code}</span>
-      <div class="sub">${i.note ? esc(i.note.replace(/^admin:/, 'Admin: ')) + ' · ' : ''}${i.used_by ? 'Använd ' + fmtDate(i.used_at) : 'Ej använd'}</div></div>
-      ${i.used_by ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>`).join('')}</div>` : ''}
-    <form id="nf" class="card"><label style="margin-top:0">Ny inbjudan till</label>
-      <div class="grid2"><input name="note" placeholder="Namn (valfritt)"><button class="btn">Skapa kod</button></div></form>`;
-  $('#nf', el).onsubmit = async e => { e.preventDefault();
-    const { error } = await sb.rpc('create_app_invite', { p_note: new FormData(e.target).get('note') || null });
+      <div class="sub">${i.note ? esc(i.note.replace(/^admin:/, 'Admin: ')) + ' · ' : ''}${i.max_uses > 1 ? `${i.uses} av ${i.max_uses} använda` : i.uses ? 'Använd ' + fmtDate(i.used_at) : 'Ej använd'}</div></div>
+      ${i.uses >= i.max_uses ? '' : `<button class="btn small secondary" data-copy="${base}?inbjudan=${i.code}">Dela</button>`}</div>`).join('')}</div>` : ''}
+    <form id="nf" class="card"><label style="margin-top:0">Ny inbjudan</label>
+      <div class="grid2"><input name="note" placeholder="Namn eller klubb (valfritt)"><input name="max" type="number" inputmode="numeric" min="1" max="1000" value="1" placeholder="Antal personer"></div>
+      <div class="small muted" style="margin:6px 0">Antal personer som kan skapa konto med samma kod. Till exempel 30 för en hel kurs.</div>
+      <div class="btns" style="margin:0"><button class="btn">Skapa kod</button></div></form>`;
+  $('#nf', el).onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target);
+    const { error } = await sb.rpc('create_app_invite', { p_note: f.get('note') || null, p_max: +f.get('max') || 1 });
     if (error) return toast(friendlyError(error)); loadInvites(el); };
   $$('[data-copy]', el).forEach(b => b.onclick = async () => {
     const text = `Du är inbjuden till Hundloggen: ${b.dataset.copy}`;

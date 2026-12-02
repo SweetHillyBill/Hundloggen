@@ -513,13 +513,9 @@ function trackForm(t, planned) {
       <div><label>Vind</label><input id="tWind" value="${esc(n('wind'))}" placeholder="t.ex. sidvind"></div>
       <div><label>Underlag</label><input id="tGround" value="${esc(n('ground'))}" placeholder="t.ex. hygge, åker"></div>
     </div>
-    ${t.laid_track_id ? '<div class="small" style="margin-top:8px">👣 Hämtat från spårläggaren</div>' : `<button class="btn secondary small block" style="margin-top:10px" id="fromLaid">👣 Hämta spår från spårläggaren</button>`}
-    <h3>GPS</h3>
-    <div class="small muted">Låt skärmen vara på medan du spelar in. Spårläggning: ${pathLength(t.laid_path)} m (${t.laid_path?.length || 0} punkter). Hunden: ${pathLength(t.dog_path)} m.</div>
-    <div class="btns">
-      ${recording ? `<button class="btn danger" id="recStop">■ Stoppa ${recording === 'laid_path' ? 'spårläggning' : 'hunden'}</button><span class="small" id="recInfo"></span>`
-        : `<button class="btn secondary" id="recLaid">● Spårläggning</button>${planned ? '' : '<button class="btn secondary" id="recDog">● Hundens väg</button>'}`}
-    </div>
+    ${t.laid_track_id ? `<div class="small" style="margin-top:8px">👣 Kopplat till spårläggaren · <a href="#/spar/${t.laid_track_id}">öppna spåret</a></div>`
+      : `<div class="btns" style="margin-top:10px"><button class="btn secondary small" id="fromLaid">👣 Hämta lagt spår</button><a class="btn secondary small" href="#/spar/ny">Lägg nytt spår</a></div>
+        <div class="small muted">Spår med GPS läggs i spårläggaren. Där markerar du föremål och vinklar och kan gå spåret med hunden.</div>`}
     <div class="map" id="tmap" hidden></div>
     ${planned ? '' : `<label>Resultat och kommentar</label><textarea id="tRes">${esc(n('result'))}</textarea>`}
     <button class="btn ghost small" id="tRemove">Ta bort spåret</button>
@@ -535,31 +531,10 @@ function bindTrack(app) {
   $('#tLaid', app).onchange = e => { t.laid_at = e.target.value ? new Date(e.target.value).toISOString() : null; saveDraft(); };
   $('#tStart', app).onchange = e => { t.started_at = e.target.value ? new Date(e.target.value).toISOString() : null; saveDraft(); };
   $('#tRemove', app).onclick = async () => { if (await confirmBox('Ta bort spåret från passet?', 'Ta bort')) { stopRecording(); ed.track = null; saveDraft(); renderEditor(app); } };
-  const start = key => startRecording(key, app);
-  $('#recLaid', app) && ($('#recLaid', app).onclick = () => start('laid_path'));
-  $('#recDog', app) && ($('#recDog', app).onclick = () => start('dog_path'));
-  $('#recStop', app) && ($('#recStop', app).onclick = () => { stopRecording(); if (!t.length_m && t.laid_path?.length) t.length_m = pathLength(t.laid_path); saveDraft(); renderEditor(app); });
   $('#fromLaid', app) && ($('#fromLaid', app).onclick = () => pickLaidTrack(lt => { applyLaid(t, lt); saveDraft(); renderEditor(app); }));
   drawMap($('#tmap', app), t);
 }
 
-async function startRecording(key, app) {
-  if (!navigator.geolocation) return toast('GPS saknas i den här enheten');
-  const t = ed.track;
-  if (t[key]?.length && !await confirmBox('Det finns redan en inspelning. Börja om?', 'Börja om')) return;
-  t[key] = [];
-  if (key === 'laid_path') t.laid_at = new Date().toISOString(); else t.started_at = new Date().toISOString();
-  recording = key;
-  try { wakeLock = await navigator.wakeLock?.request('screen'); } catch {}
-  watchId = navigator.geolocation.watchPosition(p => {
-    if (p.coords.accuracy > 35) return;
-    const pt = [+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)];
-    const arr = ed.track[key]; const last = arr[arr.length - 1];
-    if (!last || haversine(last, pt) >= 2) { arr.push(pt); saveDraft(); }
-    const info = $('#recInfo'); if (info) info.textContent = `${pathLength(arr)} m · noggrannhet ${Math.round(p.coords.accuracy)} m`;
-  }, err => { if (err.code === 1) toast('Tillåt platsåtkomst för appen', 4000); else if (err.code === 2) toast('Ingen GPS position just nu', 2500); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
-  renderEditor(app);
-}
 export function stopRecording() {
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
   watchId = null; recording = null;
