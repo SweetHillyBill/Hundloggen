@@ -500,7 +500,11 @@ function picker() {
     <div class="thow">${ed.exercises.length ? 'Tryck på en övning, eller tryck Klar.' : 'Välj gren och tryck sedan på en övning. Du kan lägga till fler efteråt.'}</div>
     ${!mine.length && !ed.showAll && dog ? `<div class="card small">Välj vilka grenar ${esc(dog?.name || 'hunden')} tränar, så visas bara de övningarna här.
       <div class="btns" style="margin:8px 0 0"><a class="btn small" href="#/hundar/${dog?.id}/andra">Välj grenar</a><button class="btn small secondary" id="showAll">Visa alla</button></div></div>` : ''}
-    ${chipsDiscs.length ? (ed.showAll && chipsDiscs.length > 6
+    ${chipsDiscs.length && ed.showAll && chipsDiscs.length > 6 && disc && !ed.discOpen
+      // Vald gren visas ensam, med en knapp för att byta. Då hamnar övningarna direkt under.
+      ? `<div class="row" style="gap:8px;align-items:center;margin:4px 0 10px"><span class="chip on" style="cursor:default">${discIcon(disc)} ${esc(capDisc(disc))}</span>
+          <button type="button" class="btn secondary small" id="discOpen">Byt gren</button></div>`
+      : chipsDiscs.length ? (ed.showAll && chipsDiscs.length > 6
       // Många grenar: grupperade per kategori och radbrutna, inget sidledsscroll
       ? Object.entries(CATS).map(([c, n]) => { const ids = chipsDiscs.filter(id => state.disciplines.find(d => d.id === id)?.category === c); return ids.length
           ? `<div class="catlabel">${esc(n)}</div><div class="chips wrap">${ids.map(id => `<button type="button" class="chip ${id === disc ? 'on' : ''}" data-disc="${id}">${discIcon(id)} ${esc(capDisc(id))}</button>`).join('')}</div>` : ''; }).join('')
@@ -516,7 +520,8 @@ function picker() {
 
 function bindPicker(app) {
   const p = $('#picker', app); if (!p) return;
-  $$('[data-disc]', p).forEach(t => t.onclick = () => { ed.pickDisc = t.dataset.disc; cacheSet('lastDisc', ed.pickDisc); renderEditor(app); });
+  $$('[data-disc]', p).forEach(t => t.onclick = () => { ed.pickDisc = t.dataset.disc; ed.discOpen = false; cacheSet('lastDisc', ed.pickDisc); renderEditor(app); });
+  const dop = $('#discOpen', p); if (dop) dop.onclick = () => { ed.discOpen = true; renderEditor(app); };
   $$('#showAll', p).forEach(x => x.onclick = () => { ed.showAll = true; renderEditor(app); });
   const close = $('#closePick', p); if (close) close.onclick = () => { ed.picking = false; saveDraft(); renderEditor(app); };
   $$('[data-how]', p).forEach(x => x.addEventListener('click', ev => { ev.stopPropagation(); openGuide(x.dataset.how); }));
