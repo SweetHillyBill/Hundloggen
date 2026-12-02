@@ -284,6 +284,10 @@ async function viewSettings(app) {
     if (!await confirmBox('Radera kontot och alla dina hundar, pass, spår och meddelanden? Det går inte att ångra.', 'Radera')) return;
     const typed = prompt('Skriv RADERA för att bekräfta');
     if ((typed || '').trim().toUpperCase() !== 'RADERA') return toast('Kontot raderades inte');
+    // Ta bort bilder och filer först, sedan kontot
+    const { data: files } = await sb.rpc('my_storage_paths');
+    const per = {}; for (const f of files || []) (per[f.bucket] ||= []).push(f.path);
+    for (const [b, paths] of Object.entries(per)) for (let i = 0; i < paths.length; i += 100) await sb.storage.from(b).remove(paths.slice(i, i + 100));
     const { error } = await sb.rpc('delete_my_account');
     if (error) return toast(friendlyError(error));
     await sb.auth.signOut(); localStorage.clear(); location.hash = ''; location.reload();
