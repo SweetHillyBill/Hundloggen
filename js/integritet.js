@@ -37,7 +37,7 @@ export function privacyHtml() {
   </div>
 
   <h2>3. Platsdata</h2>
-  <div class="card policy">Position registreras bara när du själv startar spårläggning eller går ett spår, och bara medan sidan är öppen. Appen spårar dig aldrig i bakgrunden.
+  <div class="card policy">Din position sparas bara när du själv startar spårläggning eller går ett spår, och bara medan sidan är öppen. Appen spårar dig aldrig i bakgrunden.
     Spår är privata tills du delar dem med en vän eller grupp. Tänk på att spår som börjar vid ditt hem visar var du bor. Du kan ta bort spår när du vill.</div>
 
   <h2>4. Vem som kan se dina uppgifter</h2>

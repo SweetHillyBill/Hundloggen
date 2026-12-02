@@ -90,7 +90,7 @@ export async function viewPassList(app, params) {
     ${pending ? `<div class="notice">${pending} pass väntar på att sparas när du har nät.</div>` : ''}
     <div class="btns"><a class="btn" href="#/pass/ny">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad">Planera pass</a></div>
     <div class="tabs" id="vyTabs">
-      <button data-v="gjorda" class="${tab === 'gjorda' ? 'on' : ''}">Genomförda</button>
+      <button data-v="gjorda" class="${tab === 'gjorda' ? 'on' : ''}">Gjorda</button>
       <button data-v="planerade" class="${tab === 'planerade' ? 'on' : ''}">Planerade</button>
       <button data-v="tillmig" class="${tab === 'tillmig' ? 'on' : ''}">Till mig</button>
       <button data-v="spar">Spår</button>
@@ -106,7 +106,7 @@ export async function viewPassList(app, params) {
 
   if (tab === 'tillmig') return sharedToMe(app);
   const dr = draftRows(tab === 'planerade' ? 'planerad' : 'genomford');
-  if (dr) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:4px">Utkast</h2><div class="list">${dr}</div><h2>${tab === 'planerade' ? 'Planerade' : 'Genomförda'}</h2>`;
+  if (dr) { const box = document.createElement('div'); box.innerHTML = `<h2 style="margin-top:4px">Utkast</h2><div class="list">${dr}</div><h2>${tab === 'planerade' ? 'Planerade' : 'Gjorda'}</h2>`;
     $('#list', app).before(box); bindDrafts(box, () => viewPassList(app, params)); }
   let q = sb.from('sessions').select('*, session_exercises(title, trials, decision, level), tracks(kind, length_m)')
     .eq('owner_id', state.user.id);
@@ -363,7 +363,7 @@ function renderEditor(app) {
   const picking = ed.picking ?? !ed.exercises.length;
   const anyDetail = s.form || s.stress || s.duration_min || s.weather || s.notes;
   app.innerHTML = `
-    ${planned && ed.wasPlanned ? `<a class="btn block" href="#/pass/${s.id}/redigera?gor=1" style="margin-bottom:.6rem">▶ Genomför passet nu</a>` : ''}
+    ${planned && ed.wasPlanned ? `<a class="btn block" href="#/pass/${s.id}/redigera?gor=1" style="margin-bottom:.6rem">▶ Kör passet nu</a>` : ''}
     ${activeDogs().length > 1 || planned ? `<div class="chips">${activeDogs().map(d => `<button type="button" class="chip ${d.id === s.dog_id ? 'on' : ''}" data-dog="${d.id}">${dogAvatar(d, 26)}${esc(d.name)}</button>`).join('')}
       ${planned ? `<button type="button" class="chip ${s.for_others ? 'on' : ''}" data-dog="andra">🎁 Åt någon annan</button>` : ''}</div>` : ''}
     ${s.for_others ? '<div class="notice tip">Passet skapas åt en vän eller en grupp. Välj vem längst ner. De lägger in det för sin egen hund.</div>' : ''}
@@ -376,7 +376,7 @@ function renderEditor(app) {
       </div>
       <button type="button" class="btn secondary small block" style="margin-top:8px" id="pin">📍 ${s.place_lat != null ? 'Plats på kartan vald · ändra' : 'Sätt plats på kartan'}</button>
       <label>Typ av pass</label><select id="status">
-        <option value="genomford" ${s.status === 'genomford' ? 'selected' : ''}>Genomfört pass</option>
+        <option value="genomford" ${s.status === 'genomford' ? 'selected' : ''}>Gjort pass</option>
         <option value="planerad" ${planned ? 'selected' : ''}>Planerat pass</option>
         <option value="installd" ${s.status === 'installd' ? 'selected' : ''}>Inställt</option></select>
     </details>

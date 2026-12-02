@@ -106,7 +106,7 @@ export async function viewTracks(app) {
       ${t.track_runs?.length ? `<span class="pill green">${t.track_runs.length} gång${t.track_runs.length > 1 ? 'er' : ''}</span>` : '<span class="chev">›</span>'}</div>`;
   };
   app.innerHTML = `
-    <div class="tabs" id="vyTabs"><button data-h="#/pass">Genomförda</button><button data-h="#/pass?vy=planerade">Planerade</button><button data-h="#/pass?vy=tillmig">Till mig</button><button class="on">Spår</button></div>
+    <div class="tabs" id="vyTabs"><button data-h="#/pass">Gjorda</button><button data-h="#/pass?vy=planerade">Planerade</button><button data-h="#/pass?vy=tillmig">Till mig</button><button class="on">Spår</button></div>
     ${draft ? `<div class="notice">Du har ett spår som inte är avslutat. <a href="#/spar/ny">Fortsätt</a></div>` : ''}
     <div class="btns"><a class="btn" href="#/spar/ny">👣 Lägg nytt spår</a></div>
     <h2>Mina spår</h2>

@@ -63,7 +63,7 @@ export function friendlyError(e) {
   if (/Password should be/i.test(m)) return 'Lösenordet måste ha minst 8 tecken.';
   if (/already registered/i.test(m)) return 'Det finns redan ett konto med den mejladressen.';
   if (/Failed to fetch|NetworkError/i.test(m)) return 'Ingen kontakt med servern. Kontrollera nätet.';
-  if (/row-level security/i.test(m)) return 'Du har inte behörighet att göra det.';
+  if (/row-level security/i.test(m)) return 'Det får du inte göra här.';
   return m;
 }
 

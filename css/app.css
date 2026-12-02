@@ -31,7 +31,7 @@ p { margin: .4rem 0; }
 .iconbtn { background: none; border: 0; color: inherit; font-size: 26px; line-height: 1; width: 32px; height: 40px; cursor: pointer; padding: 0; }
 .net { background: var(--accent); color: #fff; border-radius: 99px; padding: 2px 9px; font-size: 12px; }
 main { max-width: 640px; margin: 0 auto; padding: 12px 14px calc(78px + var(--safe-b)); }
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: repeat(5, 1fr);
+.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr 1fr;
   background: #fff; border-top: 1px solid var(--line); padding-bottom: var(--safe-b); }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; color: var(--muted); font-size: 11px; position: relative; }
 .tabbar a span { font-size: 19px; line-height: 1.1; filter: grayscale(1); opacity: .75; }
@@ -387,3 +387,13 @@ details.fold > summary span { white-space: normal; }
 .ladder.big li { font-size: 16px; padding: 12px 4px; min-height: 48px; align-items: center; }
 .ladder.big .n { width: 30px; height: 30px; font-size: 15px; }
 .chips.wrap { flex-wrap: wrap; overflow: visible; }
+
+/* ＋ knappen i nedre menyn */
+.tabbar .plus { align-self: center; justify-self: center; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--green); color: #fff;
+  box-shadow: 0 3px 10px rgba(0,0,0,.22); margin-top: -18px; cursor: pointer; display: grid; place-items: center; }
+.tabbar .plus span { font-size: 30px; line-height: 1; font-weight: 300; }
+.addlist .item { min-height: 56px; }
+/* Underflikar */
+.seg { display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 12px; }
+.seg button { flex: 0 0 auto; height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #d6d0c2; background: #fff; font: inherit; font-size: 15px; color: #3f443e; cursor: pointer; }
+.seg button.on { background: var(--ink); border-color: var(--ink); color: #fff; }

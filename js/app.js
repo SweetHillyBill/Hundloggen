@@ -8,7 +8,8 @@ import { viewTracks, viewLay, viewTrack, viewRun } from './spar.js';
 import { buildSuggestions, suggestionsHtml } from './forslag.js';
 import { viewExercise, openGuide } from './ovning.js';
 import { viewPrivacy, privacyHtml } from './integritet.js';
-import { viewFiles, expiringFiles, FK } from './filer.js';
+import { viewFiles, expiringFiles, FK, addFileDialog } from './filer.js';
+import { pickMedia, uploadMany } from './media.js';
 import { viewWalls, viewWall } from './vagg.js';
 import { viewManual } from './manual.js';
 import { viewFeedback } from './feedback.js';
@@ -102,9 +103,14 @@ async function viewHome(app) {
     app.innerHTML = `<div class="greet">${greet}</div>
       <div class="doghero" style="min-height:230px"><div class="ini">🐾</div><div class="shade"><div class="name">Välkommen till Nosboken</div>
         <div class="meta">Allt utgår från din hund. Lägg till den, välj vilka grenar ni tränar och ladda upp en bild.</div></div></div>
+      <h2>Kom igång, tre steg</h2><div class="list startguide">
+        <div class="item link" data-go="#/hundar/ny"><span class="ico">1.</span><div class="grow"><b>🐕 Lägg till din hund</b><div class="sub">Namn, ras och gärna en bild</div></div><span class="chev">›</span></div>
+        <div class="item"><span class="ico">2.</span><div class="grow"><b class="muted">🐾 Välj vilka grenar ni tränar</b></div></div>
+        <div class="item"><span class="ico">3.</span><div class="grow"><b class="muted">✅ Logga ert första pass</b></div></div></div>
       <div class="btns"><a class="btn" href="#/hundar/ny">＋ Lägg till din hund</a></div>
       <div class="grid2" style="margin-top:14px"><a class="btn secondary" href="#/vagg">📌 Klotterplanket</a><a class="btn secondary" href="#/hjalp">❓ Hjälp</a></div>
       <a class="btn secondary block" style="margin-top:8px" href="#/aterkoppling">💬 Fel och förslag</a>`;
+    $$('[data-go]', app).forEach(c => c.onclick = () => { location.hash = c.dataset.go; });
     refreshDots(); return;
   }
   const weekStart = new Date(now); weekStart.setHours(0, 0, 0, 0); weekStart.setDate(weekStart.getDate() - ((weekStart.getDay() + 6) % 7));
@@ -158,11 +164,10 @@ async function viewHome(app) {
       <a href="#/vagg"><span>📌</span>Klotterplanket</a>
     </div>
     ${(() => { const steps = [
-        [!!d.photo_url, '📷 Lägg till en bild på ' + esc(d.name), `#/hundar/${d.id}/andra`],
+        [true, '🐕 Lägg till din hund', ''],
         [!!d.disciplines?.length, '🐾 Välj vilka grenar ni tränar', `#/hundar/${d.id}/andra`],
-        [!!progRows || !!prog.data?.length, '📈 Välj nivå på övningarna', `#/hundar/${d.id}/andra`],
         [!!recent.data?.length, '✅ Logga ert första pass', `#/pass/ny?hund=${d.id}`]];
-      return steps.every(x => x[0]) ? '' : `<h2>Kom igång, steg för steg</h2><div class="list startguide">${steps.map(([done, t, go], i) => `<div class="item link ${done ? 'done' : ''}" data-go="${go}">
+      return steps.every(x => x[0]) ? '' : `<h2>Kom igång, tre steg</h2><div class="list startguide">${steps.map(([done, t, go], i) => `<div class="item link ${done ? 'done' : ''}" ${done ? "" : `data-go="${go}"`}>
         <span class="ico">${done ? '✔️' : (i + 1) + '.'}</span><div class="grow"><b>${t}</b></div>${done ? '' : '<span class="chev">›</span>'}</div>`).join('')}</div>`; })()}
     ${(() => { const n = Object.values(getDrafts()).length; return n ? `<div class="list"><div class="item link" data-go="#/pass${Object.values(getDrafts()).some(x => x.session.status === 'planerad') ? '?vy=planerade' : ''}"><span class="ico">📝</span><div class="grow"><b>${n} utkast</b><div class="sub">Pass du börjat på men inte sparat</div></div><span class="chev">›</span></div></div>` : ''; })()}
     ${expiring.length ? `<div class="list">${expiring.slice(0, 3).map(f => `<div class="item link" data-go="#/filer"><span class="ico">${(FK[f.kind] || FK.ovrigt)[0]}</span><div class="grow"><b>${esc(f.title)}</b>
@@ -416,7 +421,7 @@ function viewAuth(mode = 'in') {
 // ============ start ============
 async function start(session) {
   state.user = session.user;
-  $('#tabbar').hidden = false; $('#gearBtn').hidden = false;
+  $('#tabbar').hidden = false; $('#gearBtn').hidden = false; $('#plusBtn').onclick = openAdd;
   try { await loadBase(); }
   catch (e) {
     const c = cacheGet('base');
@@ -449,3 +454,35 @@ const net = () => { $('#netStatus').hidden = navigator.onLine; if (navigator.onL
 window.addEventListener('online', net); window.addEventListener('offline', net); net();
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ＋ i nedre menyn: allt man kan lägga till, på ett ställe
+function openAdd() {
+  const d = activeDog();
+  const sp = d?.disciplines?.some(x => ['viltspar', 'bruks_spar', 'specialsok', 'igp'].includes(x));
+  const rows = [
+    ['✅', 'Logga ett pass', 'Ett pass ni redan har gjort', d ? `#/pass/ny?hund=${d.id}` : '#/pass/ny'],
+    ['📅', 'Planera ett pass', 'Lägg in ett pass framåt i tiden', d ? `#/pass/ny?status=planerad&hund=${d.id}` : '#/pass/ny?status=planerad'],
+    ...(sp ? [['👣', 'Lägg ett spår', 'Rita eller gå in spåret med GPS', '#/spar/ny']] : []),
+    ...(d ? [['📷', `Bild eller film på ${esc(d.name)}`, 'Från kameran eller galleriet', 'media']] : []),
+    ['📎', 'Papper eller fil', 'Intyg, försäkring, protokoll', 'fil'],
+    ['📌', 'Inlägg på Klotterplanket', 'Skriv till alla i Nosboken', '#/vagg'],
+    ...(d ? [] : [['🐕', 'Lägg till en hund', 'Börja här om du är ny', '#/hundar/ny']]),
+  ];
+  openModal(`<h2>Lägg till</h2><div class="list addlist">${rows.map(([i, t, s, go]) => `<div class="item link" data-a="${go}"><span class="ico">${i}</span>
+    <div class="grow"><b>${t}</b><div class="sub">${s}</div></div><span class="chev">›</span></div>`).join('')}</div>
+    <button type="button" class="btn secondary block" id="cl">Stäng</button>`, s => {
+    $('#cl', s).onclick = closeModal;
+    $$('[data-a]', s).forEach(r => r.onclick = async () => {
+      const a = r.dataset.a;
+      if (a === 'media') {
+        const picked = await pickMedia(true); if (!picked.length) return;
+        r.querySelector('.sub').textContent = 'Laddar upp…';
+        const ok = await uploadMany(picked, { dog_id: d.id }, t => { r.querySelector('.sub').textContent = t; });
+        closeModal(); if (ok) toast(ok > 1 ? `${ok} sparade` : 'Sparad');
+        location.hash = `#/hundar/${d.id}?flik=bilder`; return;
+      }
+      if (a === 'fil') { closeModal(); addFileDialog(d ? { dog_id: d.id } : {}, () => { location.hash = d ? `#/hundar/${d.id}?flik=papper` : '#/filer'; }); return; }
+      closeModal(); location.hash = a;
+    });
+  });
+}

@@ -6,6 +6,9 @@ export const MANUAL_DATUM = '2 december 2026';
 const KAP = [
   ['🚀', 'Kom igång', [
     ['Lägg till din hund', 'Tryck på <b>Uppgifter</b> längst ner och sedan rutan <b>＋ Ny hund</b>. Skriv namnet och tryck på de grenar ni tränar så de blir gröna med en bock. Tryck <b>Spara</b>.'],
+    ['Startguiden', 'På startsidan finns <b>Kom igång, tre steg</b>: lägg till hunden, välj grenar och logga första passet. Stegen bockas av av sig själva och guiden försvinner när allt är klart.'],
+    ['＋ knappen', 'Den gröna <b>＋</b> knappen mitt i nedre menyn samlar allt du kan lägga till: logga eller planera pass, lägga spår, bild eller film på hunden, papper och inlägg på Klotterplanket.'],
+    ['Hundens sida', 'Hundens sida har fyra flikar. <b>📈 Utveckling</b> rymmer Nivåer, Meriter och Mål. <b>🗂️ Arkiv</b> rymmer Bilder och film samt Papper. Sedan <b>Hälsa</b> och <b>Info</b>.'],
     ['Sätt hundens nivå', 'Varje övning tränas i steg, från lätt (steg 1) till svårt. Under <b>Var är hunden i dag?</b> trycker du på en gren och sedan <b>Ändra</b> vid övningen. Då ser du alla steg i klartext. Tryck på det steg hunden klarar säkert i dag.'],
     ['Lägg appen på hemskärmen', 'På Android: tryck på de tre prickarna i webbläsaren och välj <b>Lägg till på startskärmen</b>. På iPhone: tryck på dela knappen och välj <b>Lägg till på hemskärmen</b>. Då fungerar appen som en vanlig app, även utan nät.'],
     ['Större text', 'Tryck på kugghjulet uppe till höger, sedan <b>Textstorlek</b>.'],
@@ -20,7 +23,7 @@ const KAP = [
   ['📷', 'Bilder, film och filer', [
     ['På ett pass', 'Öppna <b>📷 Bilder, film och filer</b> i passet och tryck <b>Lägg till</b>. Du kommer direkt till telefonens bilder. Du kan välja flera på en gång.'],
     ['På en övning', 'Tryck <b>📷 Bild eller film på övningen</b> under övningen i passet. Då hamnar filmen även på övningens sida, så du ser hur hunden utvecklas.'],
-    ['Hundens bildarkiv', 'Under hunden finns fliken <b>Bilder</b>. Där samlas alla bilder och filmer på hunden, även de från passen. Tryck på en bild för att se den stor eller ta bort den.'],
+    ['Hundens bildarkiv', 'Under hunden finns fliken <b>🗂️ Arkiv</b> och <b>Bilder och film</b>. Där samlas alla bilder och filmer på hunden, även de från passen. Tryck på en bild för att se den stor eller ta bort den.'],
     ['Storlek', 'En film får vara högst 50 MB, ungefär en halv minut. Bilder och PDF högst 10 MB. Bilderna görs mindre automatiskt.'],
     ['Vem ser bilderna?', 'Bara du. Delar du ett pass ser de du delar med även passets bilder.'],
   ]],
@@ -37,15 +40,15 @@ const KAP = [
     ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
   ]],
   ['🏆', 'Meriter och mål', [
-    ['Lägg in en merit', 'Gå till hunden, fliken <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Välj först vad det är: <b>Tävling</b>, <b>Prov</b>, <b>Utställning</b>, <b>Titel</b> eller <b>Annat</b>. Sedan visas bara de rutor som hör till just det.'],
+    ['Lägg in en merit', 'Gå till hunden, fliken <b>📈 Utveckling</b> och <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Välj först vad det är: <b>Tävling</b>, <b>Prov</b>, <b>Utställning</b>, <b>Titel</b> eller <b>Annat</b>. Sedan visas bara de rutor som hör till just det.'],
     ['Utställning', 'Välj klass, tryck på kvalitetspriset (t.ex. Excellent) och på alla utmärkelser hunden fick (t.ex. Ck, Cert, BIR). Skriv av eller prata in domarens kritik.'],
     ['Moment och poäng', 'På tävlingar och prov kan du fylla i varje moment under <b>Moment och poäng</b>. Moment med låga poäng blir förslag på träning.'],
     ['Läs in protokollet', 'Tryck <b>📷 Fota</b> för att fota domarprotokollet, eller <b>🖼️ Från bilder</b> om du redan har en bild på det. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
-    ['Mål', 'Under fliken <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
+    ['Mål', 'Under <b>📈 Utveckling</b> och <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
     ['Förslag på träning', 'På startsidan visas förslag utifrån resultat, svaga moment och tidigare pass.'],
   ]],
   ['📄', 'Papper', [
-    ['Spara intyg', 'Under <b>Uppgifter</b> finns <b>Papper och filer</b>. Fota vaccinationsintyg, registreringsbevis, försäkring och medlemskort.'],
+    ['Spara intyg', 'Tryck <b>＋</b> och <b>Papper eller fil</b>, eller gå till hunden och <b>🗂️ Arkiv</b>, <b>Papper</b>. Alla papper finns också under <b>Uppgifter</b>, <b>Papper och filer</b>. Fota vaccinationsintyg, registreringsbevis, försäkring och medlemskort.'],
     ['Påminnelse', 'Fyll i <b>Gäller till</b>, så får du en påminnelse innan pappret går ut.'],
   ]],
   ['🤝', 'Vänner', [

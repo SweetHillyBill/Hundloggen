@@ -115,6 +115,12 @@ export async function viewDogForm(app, id) {
   };
 }
 
+// Flikar på hundsidan. Utveckling och Arkiv har underflikar.
+const DTABS = [
+  ['utv', '📈 Utveckling', [['niva', 'Nivåer'], ['meriter', 'Meriter'], ['mal', 'Mål']]],
+  ['arkiv', '🗂️ Arkiv', [['bilder', 'Bilder och film'], ['papper', 'Papper']]],
+  ['halsa', '🩺 Hälsa'], ['info', 'ℹ️ Info']];
+
 export async function viewDog(app, id, tabArg) {
   const d = state.dogs.find(x => x.id === id);
   if (!d) { app.innerHTML = '<div class="empty">Hunden hittades inte.</div>'; return; }
@@ -144,10 +150,10 @@ export async function viewDog(app, id, tabArg) {
         <div class="stat"><b>${sessions.length}</b><span>pass 8 veckor</span></div>
         <div class="stat"><b>${r === null ? '–' : r + '%'}</b><span>lyckade försök</span></div></div></div>
     <div class="btns"><a class="btn" href="#/pass/ny?hund=${id}">＋ Logga pass</a><a class="btn secondary" href="#/pass/ny?status=planerad&hund=${id}">Planera pass</a></div>
-    <div class="tabs" id="dt">${[['niva', 'Nivåer'], ['bilder', 'Bilder'], ['meriter', 'Meriter'], ['mal', 'Mål'], ['halsa', 'Hälsa'], ['info', 'Info']]
-      .map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>
+    <div class="tabs" id="dt">${DTABS.map(([k, v, subs]) => `<button data-t="${subs ? subs[0][0] : k}" class="${(subs ? subs.some(x => x[0] === tab) : tab === k) ? 'on' : ''}">${v}</button>`).join('')}</div>
+    ${(() => { const g = DTABS.find(x => x[2]?.some(y => y[0] === tab)); return g ? `<div class="seg" id="ds">${g[2].map(([k, v]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${v}</button>`).join('')}</div>` : ''; })()}
     <div id="db"></div>`;
-  $$('#dt button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
+  $$('#dt button, #ds button', app).forEach(b => b.onclick = () => { history.replaceState(null, '', `#/hundar/${id}?flik=${b.dataset.t}`); viewDog(app, id, b.dataset.t); });
   const body = $('#db', app);
 
   if (tab === 'niva') {
@@ -158,7 +164,7 @@ export async function viewDog(app, id, tabArg) {
         const lv = progMap[b.id] || 0, max = b.levels.length || 1, rr = rate(per[b.id]);
         const cur = b.levels.find(l => l.nr === Math.max(lv, 1));
         return `<div class="item link" data-ov="${b.id}"><div class="grow"><div class="row between"><b class="small">${esc(b.name)}</b>
-          <span class="small muted">${lv ? `Nivå ${lv}/${max}` : 'Ej påbörjad'}${rr !== null ? ` · ${rr}%` : ''}</span></div>
+          <span class="small muted">${lv ? `Nivå ${lv}/${max}` : 'Inte börjat'}${rr !== null ? ` · ${rr}%` : ''}</span></div>
           <div class="bar"><i style="width:${Math.round(lv / max * 100)}%"></i></div>
           <div class="sub">${esc(cur?.text || '')}</div></div></div>`;
       }).join('') || '<div class="item muted small">Inga övningar ännu.</div>'}</div>`;
@@ -169,6 +175,10 @@ export async function viewDog(app, id, tabArg) {
   if (tab === 'bilder') {
     body.innerHTML = `<div id="gal"><p class="muted small">Hämtar…</p></div>`;
     return mediaBlock($('#gal', body), { dog_id: id }, { kinds: ['bild', 'film'], mineOnly: true, empty: `Samla bilder och filmer på ${esc(d.name)} här. Bilder och filmer du lägger till på pass och övningar hamnar också här.` });
+  }
+  if (tab === 'papper') {
+    body.innerHTML = `<p class="muted small">Intyg, registreringsbevis, försäkring, protokoll och andra papper för ${esc(d.name)}.</p><div id="pf"></div>`;
+    return filesBlock($('#pf', body), { dog_id: id }, { dog_id: id });
   }
   if (tab === 'meriter') return results(app, body, d);
   if (tab === 'mal') {
