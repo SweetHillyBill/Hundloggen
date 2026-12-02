@@ -63,7 +63,7 @@ function startGps(onPoint, onAcc) {
     onAcc(p.coords.accuracy, [p.coords.latitude, p.coords.longitude]);
     if (p.coords.accuracy > 30) return;
     onPoint([+p.coords.latitude.toFixed(6), +p.coords.longitude.toFixed(6)]);
-  }, err => toast('GPS: ' + (err.code === 1 ? 'tillåt platsåtkomst för appen' : err.message), 4000), { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
+  }, err => { if (err.code === 1) toast('Tillåt platsåtkomst för appen i webbläsaren', 4000); else if (err.code === 2) toast('Ingen GPS position just nu', 2500); }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 });
 }
 
 // ============ lista ============

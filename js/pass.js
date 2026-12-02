@@ -497,7 +497,7 @@ async function startRecording(key, app) {
     const arr = ed.track[key]; const last = arr[arr.length - 1];
     if (!last || haversine(last, pt) >= 2) { arr.push(pt); saveDraft(); }
     const info = $('#recInfo'); if (info) info.textContent = `${pathLength(arr)} m · noggrannhet ${Math.round(p.coords.accuracy)} m`;
-  }, err => toast('GPS: ' + err.message), { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+  }, err => { if (err.code === 1) toast('Tillåt platsåtkomst för appen', 4000); else if (err.code === 2) toast('Ingen GPS position just nu', 2500); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   renderEditor(app);
 }
 export function stopRecording() {
