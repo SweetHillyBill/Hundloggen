@@ -4,7 +4,7 @@ import { pickImage, uploadChatImage, fillImages } from './chattbild.js';
 // Rapportera fel, förslag och förbättringar. Administratören ser allt och kan sätta status.
 const FK = { fel: ['🐞', 'Något är fel'], forslag: ['💡', 'Förslag på ny funktion'], forbattring: ['✨', 'Något kan bli bättre'], fraga: ['❓', 'Fråga'] };
 const ST = { ny: ['Ny', ''], pagar: ['Vi tittar på det', 'orange'], klar: ['Fixat', 'green'], avvisad: ['Inte nu', ''] };
-export const APP_VERSION = 'v57';
+export const APP_VERSION = 'v58';
 
 const row = (f, admin) => `<div class="item" style="display:block"><div class="row between"><b class="small">${FK[f.kind][0]} ${esc(FK[f.kind][1])}</b><span class="pill ${ST[f.status][1]}">${ST[f.status][0]}</span></div>
   <div class="small" style="margin:4px 0">${esc(f.body)}</div>
