@@ -9,7 +9,7 @@ export const shortDisc = id => { const t = discName(id).replace(/^Bruks: /, '').
 export const dogTile = d => `<div class="dogtile" data-id="${d.id}">${dogAvatar(d, 64)}<b>${esc(d.name)}</b>
   <span>${esc(age(d.birth_date) || d.breed || '')}</span></div>`;
 
-export function viewDogForm(app, id) {
+export async function viewDogForm(app, id) {
   const d = id ? state.dogs.find(x => x.id === id) : { disciplines: [] };
   if (id && !d) { app.innerHTML = '<div class="empty">Hunden hittades inte.</div>'; return; }
   setTitle(id ? 'Ändra hund' : 'Ny hund', true);
@@ -36,6 +36,8 @@ export function viewDogForm(app, id) {
         .map(x => `<button type="button" class="tile ${chosen.has(x.id) ? 'on' : ''}" data-disc="${x.id}"><span class="ic">${discIcon(x.id)}</span><span class="nm">${esc(shortDisc(x.id))}</span></button>`).join('')}</div>`).join('')}
     </div>
 
+    <div id="exsel"></div>
+
     <details class="box"><summary><span>Mer om hunden</span></summary>
       <label>Chip eller ID nummer</label><input name="chip" value="${esc(d.chip || '')}">
       <label>Belöningar, bäst först</label><textarea name="rewards" placeholder="1. kamp 2. korv 3. torrfoder">${esc(d.rewards || '')}</textarea>
@@ -46,8 +48,21 @@ export function viewDogForm(app, id) {
     <div class="savebar"><button class="btn">Spara</button>${id ? '<button type="button" class="btn secondary" id="cancel">Avbryt</button>' : ''}</div>
     ${id ? '<div class="dangerzone"><button type="button" class="btn danger small" id="del">Ta bort hunden</button></div>' : ''}
   </form>`;
+  // nivå per övning i valda grenar
+  const lv = {}, before = {};
+  if (id) { const { data } = await sb.from('dog_progress').select('behavior_id, level').eq('dog_id', id); for (const p of data || []) { lv[p.behavior_id] = p.level; before[p.behavior_id] = p.level; } }
+  const renderEx = () => {
+    const el = $('#exsel', app);
+    el.innerHTML = [...chosen].map(dc => { const bs = state.behaviors.filter(b => b.discipline_id === dc); if (!bs.length) return '';
+      return `<h2>${discIcon(dc)} ${esc(shortDisc(dc))}: var är ${esc(f_name())} i dag?</h2><div class="list">${bs.map(b => `<div class="item"><div class="grow">
+        <b class="small">${esc(b.name)}</b>${lv[b.id] ? `<div class="sub">${esc(b.levels.find(l => l.nr === lv[b.id])?.text || '')}</div>` : ''}
+        <div class="lvchips"><button type="button" data-b="${b.id}" data-l="0" class="${!lv[b.id] ? 'on' : ''}">Ej börjat</button>${b.levels.map(l => `<button type="button" data-b="${b.id}" data-l="${l.nr}" class="${lv[b.id] === l.nr ? 'on' : ''}">${l.nr}</button>`).join('')}</div></div></div>`).join('')}</div>`; }).join('');
+    $$('[data-b]', el).forEach(x => x.onclick = () => { lv[x.dataset.b] = +x.dataset.l; renderEx(); });
+  };
+  const f_name = () => ($('[name=name]', app).value || 'hunden').trim();
+  renderEx();
   $$('.tile[data-disc]', app).forEach(t => t.onclick = () => {
-    const k = t.dataset.disc; chosen.has(k) ? chosen.delete(k) : chosen.add(k); t.classList.toggle('on', chosen.has(k)); });
+    const k = t.dataset.disc; chosen.has(k) ? chosen.delete(k) : chosen.add(k); t.classList.toggle('on', chosen.has(k)); renderEx(); });
   $('#photo', app).onchange = e => {
     photoFile = e.target.files[0]; if (!photoFile) return;
     $('#av', app).innerHTML = `<img class="avatar" style="width:72px;height:72px" src="${URL.createObjectURL(photoFile)}">`;
@@ -64,6 +79,11 @@ export function viewDogForm(app, id) {
     const r = id ? await sb.from('dogs').update(row).eq('id', id).select().single()
                  : await sb.from('dogs').insert({ ...row, owner_id: state.user.id }).select().single();
     if (r.error) { btn.disabled = false; return toast(friendlyError(r.error)); }
+    const dogId = r.data.id;
+    const ups = Object.entries(lv).filter(([b, l]) => l > 0 && l !== before[b]).map(([b, l]) => ({ dog_id: dogId, behavior_id: b, level: l, updated_at: new Date().toISOString() }));
+    const dels = Object.entries(lv).filter(([b, l]) => !l && before[b]).map(([b]) => b);
+    if (ups.length) await sb.from('dog_progress').upsert(ups);
+    if (dels.length) await sb.from('dog_progress').delete().eq('dog_id', dogId).in('behavior_id', dels);
     if (photoFile) { try { await uploadDogPhoto(r.data.id, photoFile); } catch (err) { toast('Bilden kunde inte sparas: ' + friendlyError(err), 4000); } }
     await reloadDogs(); toast('Sparat');
     if (!id) setActiveDog(r.data.id);
