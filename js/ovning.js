@@ -7,21 +7,30 @@ export const guideFor = b => b ? GUIDER[`${b.discipline_id}|${b.name}`] || null 
 
 function body(b, level, dog) {
   const g = guideFor(b);
-  const sec = (t, html) => html ? `<h2>${t}</h2>${html}` : '';
+  const cur = b.levels?.find(l => l.nr === level);
+  const ladder = b.levels?.length ? `<ul class="ladder ${dog ? 'pick big' : ''}">${b.levels.map(l => `<li ${dog ? `data-setlv="${l.nr}"` : ''} class="${level && l.nr < level ? 'done' : level && l.nr === level ? 'cur' : ''}"><span class="n">${l.nr}</span><span class="grow">${esc(l.text)}</span>${level === l.nr ? '<span class="pill">Här</span>' : ''}</li>`).join('')}</ul>` : '';
+  const how = [
+    g?.utrustning?.length ? `<div class="small"><b>Du behöver:</b> ${g.utrustning.map(esc).join(', ')}</div>` : '',
+    g?.steg?.length ? `<ol class="steps" style="margin-top:8px">${g.steg.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''].join('');
+  const pit = [
+    ...(g?.fel || []).map(f => `<div class="item"><span class="ico">✗</span><div class="grow small">${esc(f)}</div></div>`),
+    ...(g?.tips || []).map(f => `<div class="item"><span class="ico">💡</span><div class="grow small">${esc(f)}</div></div>`)].join('');
   return `
-    ${g?.vad || b.description ? `<div class="card"><div>${esc(g?.vad || b.description)}</div>${g?.varfor ? `<div class="small muted" style="margin-top:6px">${esc(g.varfor)}</div>` : ''}
-      ${b.technique ? `<div class="small" style="margin-top:6px"><b>Teknik:</b> ${esc(b.technique)}</div>` : ''}</div>` : ''}
+    ${g?.vad || b.description ? `<p class="lead">${esc(g?.vad || b.description)}</p>` : ''}
     ${g?.varning ? `<div class="notice">⚠️ ${esc(g.varning)}</div>` : ''}
-    ${sec('Du behöver', g?.utrustning?.length ? `<div class="chips" style="flex-wrap:wrap">${g.utrustning.map(u => `<span class="chip" style="cursor:default">${esc(u)}</span>`).join('')}</div>` : '')}
-    ${sec('Så tränar du', g?.steg?.length ? `<ol class="steps">${g.steg.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : '')}
-    ${sec('Nivåer', b.levels?.length ? `<div class="card" style="padding:8px 12px">
-      ${dog ? `<div class="small" style="margin-bottom:4px">Tryck på den nivå <b>${esc(dog.name)}</b> klarar i dag. Passen startar sedan där.</div>` : ''}
-      <ul class="ladder ${dog ? 'pick big' : ''}">${b.levels.map(l => `<li ${dog ? `data-setlv="${l.nr}"` : ''} class="${level && l.nr < level ? 'done' : level && l.nr === level ? 'cur' : ''}"><span class="n">${l.nr}</span><span class="grow">${esc(l.text)}</span>${level === l.nr ? '<span class="pill orange">I dag</span>' : ''}</li>`).join('')}</ul>
-      ${dog && level ? '<button class="btn ghost small" data-setlv="0">Inte börjat</button>' : ''}
-      <div class="small muted" style="margin-top:6px">Gå vidare när hunden lyckas 5 av 5. Stanna vid 4 av 5. Gör det lättare vid 3 eller färre.</div></div>` : '')}
-    ${sec('Vanliga fel', g?.fel?.length ? `<div class="list">${g.fel.map(f => `<div class="item"><span class="ico">✗</span><div class="grow small">${esc(f)}</div></div>`).join('')}</div>` : '')}
-    ${sec('Tips', g?.tips?.length ? `<div class="list">${g.tips.map(f => `<div class="item"><span class="ico">💡</span><div class="grow small">${esc(f)}</div></div>`).join('')}</div>` : '')}
-    ${!g && !b.description ? '<div class="card small muted">Ingen förklaring finns ännu för den här övningen.</div>' : ''}`;
+    ${b.levels?.length ? `<div class="card guidelv">
+      ${dog ? `<div class="step1"><span class="num">1</span><b>${level ? `${esc(dog.name)} är på nivå ${level} av ${b.levels.length}` : `Var är ${esc(dog.name)} i dag?`}</b></div>
+        <div class="small muted" style="margin:2px 0 8px">${level ? 'Tryck på en annan nivå om det har ändrats.' : 'Tryck på det steg hunden klarar säkert i dag.'}</div>`
+        : '<b>Nivåer, från lätt till svårt</b>'}
+      ${ladder}
+      ${dog && level ? '<button class="linkbtn small" data-setlv="0">Har inte börjat än</button>' : ''}
+      <div class="small muted" style="margin-top:6px">Gå vidare när hunden lyckas 5 av 5. Stanna kvar vid 4. Gör det lättare vid 3 eller färre.</div></div>` : ''}
+    ${dog ? `<div class="step1" style="margin:14px 0 6px"><span class="num">2</span><b>Träna${cur ? `: ${esc(cur.text)}` : ''}</b></div>
+      <a class="btn block" href="#/pass/ny?hund=${dog.id}&ovning=${b.id}:${level || 1}" data-train>▶ Starta ett pass med ${esc(dog.name)}</a>` : ''}
+    ${how ? `<details class="box" style="margin-top:14px"><summary>📋 Så tränar du</summary><div style="padding-top:8px">${how}</div></details>` : ''}
+    ${pit ? `<details class="box"><summary>💡 Vanliga fel och tips</summary><div class="list" style="margin-top:8px">${pit}</div></details>` : ''}
+    ${b.technique ? `<div class="small muted" style="margin-top:8px">Teknik: ${esc(b.technique)}${g?.varfor ? '. ' + esc(g.varfor) : ''}</div>` : ''}
+    ${!g && !b.description && !b.levels?.length ? '<div class="card small muted">Ingen förklaring finns ännu för den här övningen.</div>' : ''}`;
 }
 
 async function setLevel(dog, b, lv) {
@@ -48,7 +57,6 @@ export async function viewExercise(app, id) {
   const { d, level } = await dogLevel(b);
   app.innerHTML = `<div class="small muted" style="margin:0 2px 8px">${discIcon(b.discipline_id)} ${esc(discName(b.discipline_id))}${d && level ? ` · ${esc(d.name)} är på nivå ${level}` : ''}</div>
     ${body(b, level, d)}
-    ${d ? `<div class="btns"><a class="btn" href="#/pass/ny?hund=${d.id}&ovning=${b.id}:${level || 1}">▶ Träna med ${esc(d.name)}</a></div>` : ''}
     <h2>📷 Bilder och film</h2><div id="omed"><p class="muted small">Hämtar…</p></div>
     ${b.owner_id === state.user.id ? `<div class="btns"><a class="btn secondary" href="#/bibliotek/${b.id}">Ändra övningen</a></div>` : ''}`;
   if (d) bindLevels(app, d, b, () => viewExercise(app, id));
@@ -63,6 +71,7 @@ export async function openGuide(id, onChange) {
   openModal(`<div class="row between"><h2 style="margin:0">${discIcon(b.discipline_id)} ${esc(b.name)}</h2><button class="btn ghost small" id="cl">✕</button></div>
     <div style="margin-top:8px">${body(b, level, d)}</div><div class="btns"><button class="btn secondary" id="cl2">Stäng</button></div>`, s => {
     $('#cl', s).onclick = closeModal; $('#cl2', s).onclick = closeModal;
+    const t = $('[data-train]', s); if (t) t.addEventListener('click', closeModal);
     if (d) bindLevels(s, d, b, () => { onChange && onChange(); openGuide(id, onChange); });
   });
 }

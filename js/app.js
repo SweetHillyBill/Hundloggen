@@ -73,6 +73,7 @@ async function route() {
     const m = path.match(re);
     if (m) {
       $$('#tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+      const fab = $('#plusBtn'); if (fab && state.user) fab.hidden = !/^#\/(|pass|uppgifter|vanner|grupper|hundar\/[0-9a-f-]{36}(\?.*)?)$/.test(location.hash.split('?')[0].replace(/^#?$/, '#/') === '#/' ? '#/' : location.hash.replace(/\?.*$/, ''));
       $('#gearBtn').classList.toggle('on', tab === 'installningar');
       window.scrollTo(0, 0);
       try { await fn(params, m); } catch (e) { console.error(e); app.innerHTML = `<div class="empty">Något gick fel: ${esc(friendlyError(e))}</div>`; }
@@ -373,7 +374,7 @@ function newPasswordDialog() {
 
 // ============ inloggning ============
 function viewAuth(mode = 'in') {
-  $('#tabbar').hidden = true; $('#gearBtn').hidden = true; setTitle('Nosboken');
+  $('#tabbar').hidden = true; $('#gearBtn').hidden = true; $('#plusBtn').hidden = true; setTitle('Nosboken');
   const q = new URLSearchParams(location.search);
   const code = q.get('inbjudan') || q.get('kod') || '';
   if (code && mode === 'in' && !viewAuth._shown) { viewAuth._shown = true; mode = 'ny'; }
@@ -423,7 +424,7 @@ function viewAuth(mode = 'in') {
 // ============ start ============
 async function start(session) {
   state.user = session.user;
-  $('#tabbar').hidden = false; $('#gearBtn').hidden = false; $('#plusBtn').onclick = openAdd;
+  $('#tabbar').hidden = false; $('#gearBtn').hidden = false; $('#plusBtn').onclick = openAdd; $('#plusBtn').hidden = false;
   try { await loadBase(); }
   catch (e) {
     const c = cacheGet('base');
