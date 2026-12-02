@@ -37,7 +37,7 @@ const KAP = [
   ]],
   ['🏆', 'Meriter och mål', [
     ['Lägg in ett resultat', 'Gå till hunden, fliken <b>Meriter</b>, och tryck <b>＋ Lägg till merit</b>. Fyll i tävlingen och poängen för varje moment.'],
-    ['Skanna protokollet', 'Tryck <b>📷 Skanna protokoll</b> och fota domarprotokollet. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
+    ['Läs in protokollet', 'Tryck <b>📷 Fota</b> för att fota domarprotokollet, eller <b>🖼️ Från bilder</b> om du redan har en bild på det. Appen fyller i momenten åt dig. Kontrollera och tryck <b>Spara</b>.'],
     ['Mål', 'Under fliken <b>Mål</b> trycker du <b>＋ Lägg till tävlingsmål</b> och väljer klassen ni siktar på. Appen visar vad som krävs och hur nära ni är.'],
     ['Förslag på träning', 'På startsidan visas förslag utifrån resultat, svaga moment och tidigare pass.'],
   ]],

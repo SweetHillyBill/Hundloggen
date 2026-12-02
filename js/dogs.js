@@ -289,8 +289,10 @@ function resultForm(app, d, x = null) {
     <div class="mgrid2"><select class="mb"><option value="">Koppla till övning</option>${bOpts.map(b => `<option value="${b.id}" ${m.behavior_id === b.id ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select>
       <input class="mk2" value="${esc(m.comment || '')}" placeholder="Domarens kommentar"><button type="button" class="btn ghost small mdel">✕</button></div></div>`;
   const render = () => openModal(`<h2>${x ? 'Ändra merit' : 'Ny merit'}</h2>
-    <div class="scanbox"><label class="btn secondary block" style="margin:0">📷 Skanna protokoll<input type="file" id="scan" accept="image/*" capture="environment" hidden></label>
-      <div class="small muted" id="scanInfo">Fota domarprotokollet så fyller appen i moment, poäng och kommentarer. Kontrollera innan du sparar.</div></div>
+    <div class="scanbox"><b>Läs in protokollet</b>
+      <div class="grid2" style="margin-top:8px"><label class="btn secondary" style="margin:0">📷 Fota<input type="file" id="scan" accept="image/*" capture="environment" hidden></label>
+        <label class="btn secondary" style="margin:0">🖼️ Från bilder<input type="file" id="scan2" accept="image/*" hidden></label></div>
+      <div class="small muted" id="scanInfo">Fota domarprotokollet eller välj en bild du redan har. Appen fyller i moment, poäng och kommentarer. Kontrollera innan du sparar.</div></div>
     <form id="rf">
     <div class="chips" id="rk">${Object.entries(RK).map(([k, t]) => `<button type="button" class="chip ${v.kind === k ? 'on' : ''}" data-k="${k}">${RI[k]} ${t.split(' ')[0]}</button>`).join('')}</div>
     <label>Namn på tävling, prov eller titel</label><input name="event_name" value="${esc(v.event_name || '')}" placeholder="t.ex. SBK Sörmland viltspårprov">
@@ -322,6 +324,7 @@ function resultForm(app, d, x = null) {
     if (x) filesBlock($('#rfiles', s), { result_id: x.id }, { dog_id: d.id, result_id: x.id, kind: 'protokoll' });
     else $('#addPf', s).onclick = () => { read(s); addFileDialog({ dog_id: d.id, lockDog: true, kind: 'protokoll', deferred: true }, p => { if (p) pending.push(p); render(); }); };
     $$('.mdel', s).forEach((b, i) => b.onclick = () => { read(s); v.moments.splice(i, 1); render(); });
+    $('#scan2', s).onchange = e => $('#scan', s).onchange(e);
     $('#scan', s).onchange = async e => {
       const file = e.target.files[0]; if (!file) return;
       read(s); const info = $('#scanInfo', s); const t0 = Date.now();
