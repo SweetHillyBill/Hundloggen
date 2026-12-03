@@ -541,7 +541,9 @@ function bindPicker(app) {
   };
 }
 
-function autoDecision(e) { if (!e.manual) e.decision = suggestion(e.trials); }
+// Repetition: övning på lägre nivå än hunden redan har. Påverkar aldrig hundens nivå.
+const isRep = e => !!(e.behavior_id && e.level && (ed.progressMap?.[e.behavior_id] || 0) > e.level);
+function autoDecision(e) { if (isRep(e)) { e.decision = null; return; } if (!e.manual) e.decision = suggestion(e.trials); }
 
 function exerciseCard(e, i, planned) {
   const b = behavior(e.behavior_id);
@@ -550,20 +552,22 @@ function exerciseCard(e, i, planned) {
   const sug = suggestion(e.trials);
   const ok = e.trials.filter(Boolean).length, n = e.trials.length;
   const showNotes = e._notes || e.reward || e.notes;
+  const rep = isRep(e), cur = ed.progressMap?.[e.behavior_id] || 0;
   return `<div class="card ex" data-i="${i}">
     <div class="exhead">${b ? `<span>${discIcon(b.discipline_id)}</span>` : ''}<strong class="grow"${b ? ` data-ov="${b.id}" style="cursor:pointer"` : ''}>${esc(e.title)}${b ? ' <span class="muted small">ⓘ</span>' : ''}</strong>
       ${levels.length ? `<button class="badge lvlbtn" style="border:0;cursor:pointer">Nivå ${e.level}/${levels.length} ▾</button>` : ''}
       <button class="btn ghost small rm" title="Ta bort">✕</button></div>
+    ${rep && !e._lvl ? `<div class="notice" style="margin:6px 0">🔁 <b>Repetition.</b> Ni tränar nivå ${e.level} igen. Hundens nivå (${cur}) påverkas inte.</div>` : ''}
     ${lv && !e._lvl ? `<div class="task"><div class="tlabel">${planned ? 'Ni ska träna' : 'Gör så här nu'}</div><div class="ttext">${esc(lv.text)}</div>
       ${planned ? '' : `<div class="thow">Gör övningen en gång. Tryck sedan <b>Lyckades</b> eller <b>Missade</b>. Gör ungefär fem försök.</div>`}
       ${b ? `<button type="button" class="linkbtn howbtn" data-how="${b.id}">📖 Visa hur man tränar ${esc(e.title)}</button>` : ''}</div>` : ''}
     ${!lv && !e._lvl && !planned ? '<div class="thow">Gör övningen en gång. Tryck sedan <b>Lyckades</b> eller <b>Missade</b>.</div>' : ''}
-    ${e._lvl ? `<ul class="ladder">${levels.map(l => `<li data-lv="${l.nr}" style="cursor:pointer" class="${l.nr < e.level ? 'done' : l.nr === e.level ? 'cur' : ''}"><span class="n">${l.nr}</span><span>${esc(l.text)}</span></li>`).join('')}</ul>` : ''}
+    ${e._lvl ? `${cur > 1 ? `<div class="small muted" style="margin:6px 2px">Välj en lägre nivå för att repetera. Det påverkar inte hundens nivå (${cur}).</div>` : ''}<ul class="ladder">${levels.map(l => `<li data-lv="${l.nr}" style="cursor:pointer" class="${l.nr < e.level ? 'done' : l.nr === e.level ? 'cur' : ''}"><span class="n">${l.nr}</span><span>${esc(l.text)}${cur && l.nr < cur ? ' <span class="muted small">· repetition</span>' : l.nr === cur ? ' <span class="muted small">· hundens nivå</span>' : ''}</span></li>`).join('')}</ul>` : ''}
     ${planned ? '' : `
       <div class="trials">${e.trials.map(t => `<span class="trial ${t ? 'y' : 'n'}">${t ? '✓' : '✗'}</span>`).join('')}</div>
       <div class="bigbtns lbl"><button class="y" aria-label="Lyckades"><span>✓</span>Lyckades</button><button class="n" aria-label="Missade"><span>✗</span>Missade</button><button class="u" aria-label="Ångra senaste"><span>↶</span>Ångra</button></div>
-      <div class="tcount">${n ? `<b>${ok} av ${n}</b> lyckades` : 'Inga försök ännu'}${b && levels.length && n < 5 ? `. ${5 - n === 1 ? 'Ett försök' : `${5 - n} försök`} kvar till ett förslag om nästa steg.` : ''}</div>
-      ${b && levels.length && n >= 5 ? `<div class="suggest">Senaste 5: ${e.trials.slice(-5).filter(Boolean).length} av 5 → <b>${DEC[sug]}</b>${sug === 'hoj' && e.level >= levels.length ? ' (högsta nivån är nådd)' : ''}</div>
+      <div class="tcount">${n ? `<b>${ok} av ${n}</b> lyckades` : 'Inga försök ännu'}${b && levels.length && n < 5 && !rep ? `. ${5 - n === 1 ? 'Ett försök' : `${5 - n} försök`} kvar till ett förslag om nästa steg.` : ''}</div>
+      ${b && levels.length && n >= 5 && !rep ? `<div class="suggest">Senaste 5: ${e.trials.slice(-5).filter(Boolean).length} av 5 → <b>${DEC[sug]}</b>${sug === 'hoj' && e.level >= levels.length ? ' (högsta nivån är nådd)' : ''}</div>
         <div class="decision">${['sank', 'stanna', 'hoj'].map(d => `<button type="button" data-d="${d}" class="${e.decision === d ? 'on' : ''}">${{ sank: 'Sänk', stanna: 'Stanna', hoj: 'Höj' }[d]}</button>`).join('')}</div>` : ''}
       ${showNotes ? `<div class="grid2"><div><label>Belöning</label><input class="reward" value="${esc(e.reward || '')}" placeholder="korv, kamp"></div>
         <div><label>Anteckning</label><input class="exnotes" value="${esc(e.notes || '')}"></div></div>`
@@ -626,7 +630,7 @@ async function save(app) {
     reward: e.reward || null, notes: e.notes || null, decision: e.decision || null, position: i }));
   const progress = [];
   if (done) for (const e of ed.exercises) {
-    if (!e.behavior_id || !e.decision || !e.level) continue;
+    if (!e.behavior_id || !e.decision || !e.level || isRep(e)) continue;
     const max = behavior(e.behavior_id)?.levels?.length || e.level;
     const lvl = e.decision === 'hoj' ? Math.min(e.level + 1, max) : e.decision === 'sank' ? Math.max(e.level - 1, 1) : e.level;
     progress.push({ dog_id: s.dog_id, behavior_id: e.behavior_id, level: lvl });

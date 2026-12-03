@@ -16,6 +16,7 @@ const KAP = [
     ['Starta ett pass', 'Tryck på den stora knappen <b>＋ Träna (hundens namn) nu</b> på startsidan. Överst ser du tre steg: <b>1 Välj övning</b>, <b>2 Träna</b>, <b>3 Spara</b>. Steget du är på lyser grönt.'],
     ['1 Välj övning', 'Välj gren och tryck <b>Välj</b> vid övningen. Tryck <b>?</b> för att läsa om övningen först. Du kan välja flera.'],
     ['2 Träna', 'I den gröna rutan <b>Gör så här nu</b> står vad hunden ska klara. Gör övningen en gång och tryck <b>Lyckades</b> eller <b>Missade</b>. <b>Ångra</b> tar bort det senaste. Efter fem försök föreslår appen om nivån ska höjas, stå kvar eller sänkas.'],
+    ['Repetera en äldre nivå', 'Tryck på <b>Nivå</b> på övningen i passet och välj en lägre nivå. Då står det <b>Repetition</b> på övningen. Du loggar försöken som vanligt, men hundens nivå påverkas inte och appen föreslår ingen ändring.'],
     ['Läs om en övning', 'Tryck på övningens namn (med <b>ⓘ</b>) så kommer en förklaring och alla nivåer.'],
     ['3 Spara', 'Tryck <b>Spara passet</b> längst ner. Datum, plats, bilder och anteckningar är valfria. Saknas nät sparas passet automatiskt när nätet kommer tillbaka.'],
     ['Utkast', 'Lämnar du ett pass innan du sparat finns det kvar som utkast på startsidan. Tryck på det för att fortsätta.'],
