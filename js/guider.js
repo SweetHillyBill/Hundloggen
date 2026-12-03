@@ -868,6 +868,7 @@ export const GUIDER = {
 ]
 },
 "bruks_sok|Figurantsök": {
+"los": true,
 "vad": "Hunden söker av ett skogsområde i slag åt sidorna och hittar gömda figuranter.",
 "varfor": "Huvudmomentet i sökhundsgruppen.",
 "utrustning": [
@@ -889,7 +890,8 @@ export const GUIDER = {
 "Låt figuranterna vara med i träningsgruppen i appen."
 ]
 },
-"bruks_sok|Markering (rulle eller skall)": {
+"bruks_sok|Markering (skall eller bringsel)": {
+"los": true,
 "vad": "Hunden visar dig att den hittat en figurant genom att ta en rulle i munnen eller genom att skalla vid figuranten.",
 "varfor": "Utan markering vet föraren inte att hunden hittat.",
 "utrustning": [
@@ -912,6 +914,7 @@ export const GUIDER = {
 ]
 },
 "bruks_rapport|Rapportföring": {
+"los": true,
 "vad": "Hunden springer mellan två förare och bär budskap fram och tillbaka över längre sträckor i terräng.",
 "varfor": "Specialmoment i rapporthundsgruppen.",
 "utrustning": [
@@ -934,7 +937,8 @@ export const GUIDER = {
 "Båda förarna behöver vara viktiga för hunden."
 ]
 },
-"bruks_patrull|Patrullering och markering": {
+"bruks_patrull|Patrullering på stig": {
+"los": true,
 "vad": "Hunden arbetar framför föraren i terräng, tar vittring av människor på avstånd och markerar med kroppen var de finns.",
 "varfor": "Specialmoment i patrullhundsgruppen.",
 "utrustning": [
@@ -956,29 +960,30 @@ export const GUIDER = {
 "Notera vindriktning i loggen."
 ]
 },
-"bruks_skydd|Skyddsarbete": {
-"vad": "Hunden griper, bevakar och släpper på signal under kontrollerade former med figurant.",
-"varfor": "Specialmoment i skyddshundsgruppen och IGP.",
+"bruks_skydd|Skyddsträning hos instruktör": {
+"vad": "Här loggar du skyddsträningen som sker i klubben med licensierad instruktör och auktoriserad figurant.",
+"varfor": "Skyddsmomenten kräver brukshundras, mentalbeskrivning och skyddslicens. De ska bara tränas under ledning.",
 "utrustning": [
-"Utbildad figurant",
-"Ärm och bitkudde"
+"Skyddslicens för tävling",
+"Klubbens skyddsinstruktör och figurant"
 ],
 "steg": [
-"Träna endast med utbildad figurant och instruktör.",
-"Bygg grepp och lust med bitkudde.",
-"Lär släpp på signal med belöning.",
-"Bygg bevakning och kontroll.",
-"Sätt ihop moment stegvis."
+"Kontakta klubbens skyddsansvarige och gå SBK:s teoriutbildning för skyddslicens.",
+"Träna skyddsmomenten bara på klubbens skyddsträning.",
+"Logga varje pass här och skriv instruktörens kommentarer i anteckningen.",
+"Träna kontroll, lydnad och följsamhet hemma, i grundlydnaden.",
+"Sätt nivå efter vad instruktören bedömer att ni är redo för."
 ],
 "fel": [
-"Att träna utan instruktör.",
+"Att träna skyddsmoment utan instruktör.",
 "Att använda tvång."
 ],
 "tips": [
-"Kontroll och släpp är lika viktigt som greppet."
+"Kontroll och lugn är lika viktigt som allt annat i skydd."
 ],
-"varning": "Skyddsträning ska ske i klubb med utbildad figurant."
+"varning": "Nosboken beskriver inte hur skyddsmomenten lärs in. Det ska ske i klubb med licensierad instruktör."
 },
+
 "bruks_lydnad|Uppletande av föremål": {
 "vad": "Hunden söker av en ruta och hämtar små föremål som en främmande person har hanterat.",
 "varfor": "Moment i bruksprovets lydnadsdel.",
@@ -1840,5 +1845,419 @@ export const GUIDER = {
 ],
 "varning": "Träning med levande vilt får bara ske i godkänt provgryt under ledning.",
 "los": false
+},
+"bruks_lydnad|Linförighet och fritt följ": {
+"vad": "Hunden går tätt vid förarens vänstra sida med uppmärksamhet, först i koppel och sedan utan.",
+"varfor": "Ingår i alla klasser: linförighet i appell och lägre, fritt följ i högre och elit.",
+"utrustning": [
+"Koppel",
+"Godis eller leksak"
+],
+"steg": [
+"Belöna hunden i rätt position vid ditt vänstra ben.",
+"Gå några steg och belöna medan hunden har kontakt.",
+"Lägg till vändningar och tempoväxlingar.",
+"Gör samma sak utan koppel.",
+"Gör hela mönstret och belöna först efteråt."
+],
+"fel": [
+"Att gå för långt innan belöning.",
+"Att hålla koppel spänt."
+],
+"tips": [
+"Korta, roliga sekvenser ger bäst kontakt."
+]
+},
+"bruks_lydnad|Inkallning med ställande och läggande": {
+"vad": "Hunden kommer på inkallning och stannar eller lägger sig på signal under farten.",
+"varfor": "Inkallning i alla klasser, med ställande i högre och läggande i elit.",
+"utrustning": [
+"Godis eller leksak",
+"Medhjälpare"
+],
+"steg": [
+"Träna inkallning på 10 meter och belöna stort.",
+"Öka avståndet.",
+"Lär ställande på stället vid din sida.",
+"Kasta belöningen framför hunden när den stannar.",
+"Kombinera i full fart."
+],
+"fel": [
+"Att alltid stanna hunden, då tappar den farten.",
+"Att belöna bakom hunden."
+],
+"tips": [
+"Varva inkallningar utan ställande med sådana med ställande."
+]
+},
+"bruks_lydnad|Framåtsändande": {
+"vad": "Hunden springer rakt bort från föraren och lägger sig på signal.",
+"varfor": "Moment i högre och elitklass.",
+"utrustning": [
+"Markering, till exempel en kon",
+"Godis eller leksak"
+],
+"steg": [
+"Lägg belöningen synligt vid en markering 5 meter bort.",
+"Skicka hunden och belöna vid markeringen.",
+"Öka avståndet till 20 till 30 meter.",
+"Ge liggsignal när hunden är framme.",
+"Ta bort den synliga belöningen."
+],
+"fel": [
+"Att skicka för långt för tidigt."
+],
+"tips": [
+"Rak start ger rak linje."
+]
+},
+"bruks_lydnad|Skall på kommando": {
+"vad": "Hunden skäller några gånger på kommando och tystnar på signal.",
+"varfor": "Moment i högre och elitklass, och grund för skallmarkering i sök.",
+"utrustning": [
+"Leksak"
+],
+"steg": [
+"Håll leksaken stilla och vänta på ett skall, belöna direkt.",
+"Lägg till kommandot.",
+"Lär tyst signal.",
+"Träna med hunden vid sidan och på avstånd."
+],
+"fel": [
+"Att belöna gnäll."
+],
+"tips": [
+"Korta pass, hunden blir lätt för ivrig."
+]
+},
+"bruks_lydnad|Apportering": {
+"vad": "Hunden hämtar och lämnar apporten i handen, även tunga föremål och metall.",
+"varfor": "Apportering finns i lägre, högre och elitklass, och i appellklass från 2027.",
+"utrustning": [
+"Apportbock",
+"Tungt föremål",
+"Metallapport"
+],
+"steg": [
+"Belöna hunden för att ta apportbocken.",
+"Lär hunden hålla och lämna i hand.",
+"Kasta kort och lägg till sittande avlämning.",
+"Byt till tungt föremål.",
+"Träna metallapport och hopp med apport."
+],
+"fel": [
+"Att rycka apporten ur munnen."
+],
+"tips": [
+"Metall känns ovant, börja med en kort stund."
+]
+},
+"bruks_lydnad|Hopp över hinder": {
+"vad": "Hunden hoppar över hindret på kommando och stannar på andra sidan.",
+"varfor": "Ingår i alla klasser.",
+"utrustning": [
+"Hopphinder med justerbar höjd"
+],
+"steg": [
+"Låt hunden gå över ett lågt hinder för godis.",
+"Lägg till kommando.",
+"Lär kvarstannande på andra sidan.",
+"Höj hindret gradvis.",
+"Hopp fram och tillbaka."
+],
+"fel": [
+"Att höja för fort, särskilt för unga hundar."
+],
+"tips": [
+"Vänta med full höjd tills hunden är vuxen."
+]
+},
+"bruks_lydnad|Budföring": {
+"vad": "Hunden springer till en känd person och tillbaka på kommando.",
+"varfor": "Specialmoment i appellklass och lägre klass, och grunden för rapport.",
+"utrustning": [
+"Två personer hunden känner",
+"Godis i båda ändar"
+],
+"steg": [
+"Låt hunden springa 20 meter till en känd person som belönar.",
+"Skicka tillbaka hunden till föraren.",
+"Öka till 50 och sedan 100 meter.",
+"Lägg till skott på avstånd."
+],
+"fel": [
+"Att låta hunden stanna och nosa längs vägen."
+],
+"tips": [
+"Byt personer så att hunden inte bara springer till en."
+],
+"los": true
+},
+"bruks_spar|Påsläpp": {
+"vad": "Hunden tar upp spåret lugnt vid starten och följer de första metrarna.",
+"varfor": "Påsläppet bedöms över cirka 60 meter i spårgruppens lägre klass.",
+"utrustning": [
+"Spårsele och spårlina",
+"Startpinne"
+],
+"steg": [
+"Lägg godis tätt i de första stegen.",
+"Låt hunden lugnt nosa in sig vid starten.",
+"Ta bort godiset efterhand.",
+"Starta utan synlig markering."
+],
+"fel": [
+"Att stressa hunden vid starten."
+],
+"tips": [
+"Samma rutin varje gång: sele, lugn, start."
+]
+},
+"bruks_spar|Vinklar": {
+"vad": "Hunden hittar spårets nya riktning i vinklar.",
+"varfor": "Alla spår har vinklar, och elitklassen kräver minst en spetsig vinkel.",
+"utrustning": [
+"Spårlina",
+"Pinnar för att märka vinklar"
+],
+"steg": [
+"Lägg en mjuk sväng med extra godis efter.",
+"Gå över till räta vinklar.",
+"Lägg vinklar i medvind och sidvind.",
+"Prova spetsig vinkel."
+],
+"fel": [
+"Att hjälpa hunden med linan."
+],
+"tips": [
+"Märk vinklarna själv så att du vet var de är."
+]
+},
+"bruks_spar|Tappt och återtag": {
+"vad": "Hunden hittar tillbaka efter en tappt och väljer rätt vid korsande spår.",
+"varfor": "Riktiga spår korsas av stigar, människor och vilt.",
+"utrustning": [
+"Spårlina",
+"Medhjälpare som lägger korsande spår"
+],
+"steg": [
+"Låt hunden själv hitta tillbaka efter en kort tappt.",
+"Lägg spår över en stig.",
+"Låt en medhjälpare korsa spåret.",
+"Träna förbi viltspår."
+],
+"fel": [
+"Att dra hunden tillbaka till spåret."
+],
+"tips": [
+"Stå still och låt hunden arbeta."
+]
+},
+"bruks_sok|Återgång och framtagande": {
+"vad": "Hunden springer tillbaka till föraren efter markeringen och leder föraren till figuranten.",
+"varfor": "Ingår i markeringen i sökgruppen.",
+"utrustning": [
+"Bringsel, om du använder det",
+"Figurant"
+],
+"steg": [
+"Låt hunden springa en kort sträcka tillbaka och belöna.",
+"Öka avståndet.",
+"Låt hunden leda dig till figuranten.",
+"Träna i tät skog."
+],
+"fel": [
+"Att belöna innan ni är framme hos figuranten."
+],
+"tips": [
+"Välj en markeringsmetod och håll fast vid den."
+],
+"los": true
+},
+"bruks_sok|Sökslag och systematik": {
+"vad": "Hunden söker av området i slag åt båda sidor från mittlinjen.",
+"varfor": "Ett systematiskt sök hittar alla figuranter i tid.",
+"utrustning": [
+"Mittlinje i terrängen",
+"Figuranter"
+],
+"steg": [
+"Skicka hunden 20 meter åt sidan till en figurant.",
+"Gör slag åt båda sidor.",
+"Öka till 50 meter.",
+"Låt hunden söka hela området."
+],
+"fel": [
+"Att gå för fort längs mittlinjen."
+],
+"tips": [
+"Lugn förare ger systematisk hund."
+],
+"los": true
+},
+"bruks_sok|Uthållighet i söket": {
+"vad": "Hunden håller fart och intresse under hela söktiden.",
+"varfor": "Söktiden är 8 minuter i lägre och 17 minuter i elitklass.",
+"utrustning": [
+"Figuranter",
+"Klocka"
+],
+"steg": [
+"Börja med korta sök.",
+"Öka tiden gradvis.",
+"Lägg den sista figuranten långt bort.",
+"Träna konditionen vid sidan."
+],
+"fel": [
+"Att alltid lägga figuranten nära."
+],
+"tips": [
+"Logga söktiden i appen."
+],
+"los": true
+},
+"bruks_rapport|Stationsarbete": {
+"vad": "Hunden är lugn hos den andra föraren och startar direkt på nytt kommando.",
+"varfor": "Rapporten kräver flera starter mellan två förare.",
+"utrustning": [
+"Rapporthylsa",
+"Två förare"
+],
+"steg": [
+"Låt hunden vila lugnt hos den andra föraren.",
+"Byt rapporthylsa.",
+"Skicka iväg direkt.",
+"Lägg till fler stationer."
+],
+"fel": [
+"Att hålla kvar hunden för länge."
+],
+"tips": [
+"Båda förarna ska belöna likadant."
+],
+"los": true
+},
+"bruks_rapport|Störningar och skott": {
+"vad": "Hunden håller kursen förbi människor, vilt och skott.",
+"varfor": "Två skyttar skjuter längs sträckan på prov.",
+"utrustning": [
+"Medhjälpare",
+"Startpistol"
+],
+"steg": [
+"Skott på långt håll.",
+"En person längs sträckan.",
+"Två skyttar.",
+"Träna förbi vilt."
+],
+"fel": [
+"Att lägga störningar för tidigt."
+],
+"tips": [
+"Lägg störningen tidigt på sträckan först."
+],
+"los": true
+},
+"bruks_rapport|Kondition och förlängning": {
+"vad": "Hunden orkar springa hela sträckan i jämnt tempo.",
+"varfor": "Maxtiden är 18 minuter i lägre och 36 minuter i elitklass.",
+"utrustning": [
+"GPS halsband"
+],
+"steg": [
+"Jogga med hunden.",
+"Förläng sträckorna gradvis.",
+"Träna i kuperad terräng.",
+"Logga tiderna."
+],
+"fel": [
+"Att öka för mycket på en gång."
+],
+"tips": [
+"Vila och vatten efter långa pass."
+],
+"los": true
+},
+"bruks_patrull|Ljudmarkering": {
+"vad": "Hunden reagerar på ljud från en gömd person och visar riktningen genom att stå stilla.",
+"varfor": "SBK:s patrullhundkurs lägger mest tid här, 24 timmar.",
+"utrustning": [
+"Figurant som gör ljud",
+"Belöning hos figuranten"
+],
+"steg": [
+"Låt figuranten göra ett tydligt ljud nära.",
+"Belöna när hunden stannar och tittar mot ljudet.",
+"Öka avståndet.",
+"Gör ljudet svagare."
+],
+"fel": [
+"Att låta hunden springa iväg mot ljudet."
+],
+"tips": [
+"Markeringen är en stilla hund som pekar."
+],
+"los": true
+},
+"bruks_patrull|Vindmarkering": {
+"vad": "Hunden känner vittring av en gömd person i vinden och visar riktningen.",
+"varfor": "Vindmarkering är en av huvuddelarna i patrullering.",
+"utrustning": [
+"Figurant i motvind"
+],
+"steg": [
+"Placera figuranten 10 meter i motvind.",
+"Belöna när hunden stannar mot vittringen.",
+"Öka avståndet.",
+"Träna i svag vind."
+],
+"fel": [
+"Att placera figuranten i medvind."
+],
+"tips": [
+"Lär dig läsa vinden med en tändare eller ett band."
+],
+"los": true
+},
+"bruks_patrull|Patrullering med spårupptag": {
+"vad": "Hunden tar upp ett spår som korsar patrullstigen och följer det.",
+"varfor": "Eget moment i patrullgruppen.",
+"utrustning": [
+"Spårlina",
+"Medhjälpare"
+],
+"steg": [
+"Lägg ett tydligt spår över stigen.",
+"Låt hunden ta upp det i lina.",
+"Öka spårets ålder.",
+"Träna på tid."
+],
+"fel": [
+"Att visa hunden var spåret går."
+],
+"tips": [
+"Följ med lugnt."
+],
+"los": true
+},
+"bruks_patrull|Halten och skottkontroll": {
+"vad": "Hunden är tyst och stilla vid stopp och när det skjuts.",
+"varfor": "Patrullhunden ska inte avslöja patrullen.",
+"utrustning": [
+"Startpistol",
+"Medhjälpare"
+],
+"steg": [
+"Belöna lugn vid korta stopp.",
+"Skott på långt avstånd.",
+"Skott närmare.",
+"Lång väntan."
+],
+"fel": [
+"Att belöna en hund som gnäller."
+],
+"tips": [
+"Lugn belöning, inte lek."
+]
 }
 };

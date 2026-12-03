@@ -39,6 +39,12 @@ const KAP = [
     ['Koppla till passet', 'I passet trycker du <b>👣 Hämta lagt spår</b>, så hamnar längd, ålder och karta i passet.'],
     ['Satellitkarta', 'Tryck på lagerknappen uppe till höger i kartan och välj <b>Flygfoto</b>.'],
   ]],
+  ['🐕‍🦺', 'Bruks', [
+    ['Så är bruksgrenarna uppbyggda', 'Under kategorin <b>Bruks</b> finns en gemensam <b>grundlydnad</b> och grenarna <b>spår</b>, <b>sök</b>, <b>rapport</b>, <b>patrull</b> och <b>skydd</b>. Grundlydnaden innehåller det som ingår i alla bruksprov: linförighet och fritt följ, platsliggande med skott, inkallning, framåtsändande, krypande, skall, apportering, hopp, budföring och uppletande av föremål.'],
+    ['Nivåerna följer klasserna', 'Varje övning har fem nivåer. Nivå 1 är inlärning, nivå 2 motsvarar appellklass, nivå 3 lägre klass, nivå 4 högre klass och nivå 5 elitklass.'],
+    ['Prov', 'Under <b>Tävlingsmål</b> kan du välja appellklass, lägre, högre eller elitklass i spår, sök och rapport, och lägre till elit i patrull. Appen räknar in grundlydnaden när den visar hur redo ni är. Kontrollera alltid aktuella regler hos Svenska Brukshundklubben. Nya regler väntas gälla från 2027.'],
+    ['Skydd', 'Skyddsträning sker bara i klubb med licensierad instruktör och figurant. I appen loggar du passen och sätter nivå efter instruktörens bedömning.'],
+  ]],
   ['🦌', 'Jakthund', [
     ['Så är jaktgrenarna uppbyggda', 'Under kategorin <b>Jakt</b> finns tre lager. <b>1 Grundträning</b> passar alla jakthundar: inkallning från vilt, stopp på visselpipa, skottvänjning, viltrenhet och skogsvana. <b>2 Viltspår</b> passar alla raser och leder fram till SKK:s viltspårprov. <b>3 Grenen för din hundtyp</b>: apporterande hund, stötande fågelhund (spaniel), stående fågelhund, drivande hund, ställande hund, trädskällare eller grythund.'],
     ['Kom igång', 'Gå till hunden, <b>Ändra</b>, och tryck på <b>Jakthund: grundträning</b>, <b>Viltspår</b> och grenen för din hundtyp så att de blir gröna. Sätt sedan hundens nivå i varje övning.'],
